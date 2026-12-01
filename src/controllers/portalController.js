@@ -121,18 +121,114 @@ exports.getCustomerPortalDashboard = async (req, res) => {
 };
 
 /**
- * Accept or Reject Quotation (Section 14.5)
+ * Accept, Negotiate/Revise, or Decline Quotation (Real-Industry B2B Lifecycle)
+ * When Accepted: E-signs quote, auto-generates Proforma Invoice & Deliverable Project Sprint!
  */
 exports.respondQuotation = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { action, reason } = req.body;
-    const quotation = await Quotation.findOne({ _id: req.params.id, tenantId });
+    const { action, reason, targetBudget, signedByName, signedByMobile } = req.body;
+    const idParam = req.params.id;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(idParam);
+
+    const quotation = await Quotation.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { quotationNumber: idParam }
+      ]
+    });
 
     if (!quotation) return res.status(404).json({ success: false, message: 'Quotation not found' });
 
-    quotation.status = action === 'accept' ? 'Accepted' : 'Rejected';
-    if (reason) quotation.rejectionReason = reason;
+    const actorName = (signedByName || req.user?.name || 'Customer').trim();
+    const actorMobile = (signedByMobile || req.user?.mobile || '').trim();
+
+    let createdProject = null;
+    let createdInvoice = null;
+
+    if (action === 'accept') {
+      quotation.status = 'Accepted';
+      quotation.clientSignature = {
+        signedByName: actorName,
+        signedByMobile: actorMobile,
+        signedAt: new Date(),
+        remarks: reason || 'Accepted & E-Signed via Customer Portal'
+      };
+
+      // Auto-convert Quotation -> Contracted Deliverable Project (if not already converted)
+      if (!quotation.convertedProject) {
+        const prjCount = await Project.countDocuments({ tenantId });
+        const projectId = `PRJ-${prjCount + 3001}`;
+        const milestones = (quotation.lineItems || []).map((li, idx) => ({
+          title: li.product || `Deliverable Phase ${idx + 1}`,
+          sprintTag: `Sprint ${idx + 1}`,
+          description: li.description || '',
+          status: idx === 0 ? 'In Progress' : 'Pending'
+        }));
+
+        createdProject = await Project.create({
+          tenantId,
+          projectId,
+          customer: quotation.customer,
+          opportunity: quotation.opportunity,
+          name: quotation.title || `${quotation.quotationNumber} Engagement`,
+          description: `Auto-launched from accepted proposal ${quotation.quotationNumber}. ${quotation.termsAndConditions || ''}`.trim(),
+          deliveryLeadName: quotation.preparedByName || 'Vikram Mehta (Delivery Lead)',
+          currentSprint: 'Sprint 1 • Contracted Kickoff',
+          budget: quotation.totalAmount || 0,
+          projectValue: quotation.totalAmount || 0,
+          priority: 'High',
+          status: 'In Progress',
+          progress: 10,
+          milestones,
+          projectManager: req.user._id
+        });
+        quotation.convertedProject = createdProject._id;
+      }
+
+      // Auto-generate Initial Tax / Proforma Invoice (if not already converted)
+      if (!quotation.convertedInvoice) {
+        const invCount = await Invoice.countDocuments({ tenantId });
+        const invoiceNumber = `INV-${invCount + 5001}`;
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 15);
+
+        createdInvoice = await Invoice.create({
+          tenantId,
+          invoiceNumber,
+          customer: quotation.customer,
+          opportunity: quotation.opportunity,
+          quotation: quotation._id,
+          project: quotation.convertedProject,
+          dueDate,
+          lineItems: quotation.lineItems || [],
+          subtotal: quotation.subtotal || 0,
+          taxTotal: quotation.taxTotal || 0,
+          totalAmount: quotation.totalAmount || 0,
+          amountPaid: 0,
+          balanceDue: quotation.totalAmount || 0,
+          paymentTerms: 'Net 15 Days',
+          status: 'Issued',
+          createdBy: req.user._id
+        });
+        quotation.convertedInvoice = createdInvoice._id;
+      }
+    } else if (action === 'revise') {
+      quotation.status = 'Revised';
+      quotation.revisionNotes = reason || 'Revision requested by client.';
+      quotation.negotiationHistory.push({
+        requestedByName: actorName,
+        requestedByMobile: actorMobile,
+        ...(targetBudget ? { targetBudget: Number(targetBudget) } : {}),
+        message: reason || 'Requested commercial/scope revision.'
+      });
+    } else {
+      quotation.status = 'Rejected';
+      if (reason) quotation.rejectionReason = reason;
+    }
+
     await quotation.save();
 
     await Activity.create({
@@ -140,11 +236,17 @@ exports.respondQuotation = async (req, res) => {
       customer: quotation.customer,
       type: 'Quotation',
       title: `Quotation ${quotation.status}`,
-      description: `Quotation ${quotation.quotationNumber} was ${quotation.status.toLowerCase()} by customer.`,
+      description: `Quotation ${quotation.quotationNumber} marked ${quotation.status} by ${actorName}${actorMobile ? ` (${actorMobile})` : ''}.`,
       performedBy: req.user._id
     });
 
-    res.status(200).json({ success: true, message: `Quotation ${quotation.status} successfully`, data: quotation });
+    res.status(200).json({
+      success: true,
+      message: `Quotation ${quotation.status} successfully`,
+      data: quotation,
+      convertedProject: createdProject,
+      convertedInvoice: createdInvoice
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

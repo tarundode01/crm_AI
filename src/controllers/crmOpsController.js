@@ -85,47 +85,112 @@ exports.updateOpportunityStage = async (req, res) => {
 exports.createQuotation = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { customerId, opportunityId, validDays = 15, lineItems, termsAndConditions } = req.body;
+    const {
+      customerId,
+      opportunityId,
+      title,
+      preparedByName,
+      validDays = 15,
+      lineItems = [],
+      paymentMilestones = [],
+      termsAndConditions,
+      status = 'Sent'
+    } = req.body;
+
+    let targetCustomerId = req.user?.role === 'Customer Portal User'
+      ? (req.user.customerId || customerId)
+      : (customerId || req.user?.customerId);
+
+    if (!targetCustomerId || !require('mongoose').Types.ObjectId.isValid(targetCustomerId)) {
+      const customerRecord = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(targetCustomerId ? [{ customerId: targetCustomerId }] : [])
+        ]
+      }).lean();
+      if (customerRecord) {
+        targetCustomerId = customerRecord._id;
+      }
+    }
+
+    if (!targetCustomerId) {
+      return res.status(400).json({ success: false, message: 'Customer could not be resolved for quotation.' });
+    }
 
     const count = await Quotation.countDocuments({ tenantId });
-    const quotationNumber = `QTN-${(count + 1001)}`;
+    const quotationNumber = `QTN-${count + 1001}`;
 
     const validUntil = new Date();
-    validUntil.setDate(validUntil.getDate() + validDays);
+    validUntil.setDate(validUntil.getDate() + (Number(validDays) || 15));
 
     let subtotal = 0;
+    let discountTotal = 0;
     let taxTotal = 0;
-    const processedItems = (lineItems || []).map(item => {
-      const lineSubtotal = (item.quantity || 1) * (item.unitPrice || 0) - (item.discount || 0);
-      const tax = (lineSubtotal * (item.taxPercent || 18)) / 100;
+    const processedItems = (lineItems || []).map((item) => {
+      const qty = Number(item.quantity) || 1;
+      const unitPrice = Number(item.unitPrice) || 0;
+      const disc = Number(item.discount) || 0;
+      const taxPct = item.taxPercent !== undefined ? Number(item.taxPercent) : 18;
+      const lineSubtotal = Math.max(0, qty * unitPrice - disc);
+      const tax = Math.round((lineSubtotal * taxPct) / 100);
       const total = lineSubtotal + tax;
       subtotal += lineSubtotal;
+      discountTotal += disc;
       taxTotal += tax;
-      return { ...item, subtotal: lineSubtotal, taxAmount: tax, total };
+      return {
+        product: item.product || 'Enterprise Software Deliverable',
+        description: item.description || '',
+        quantity: qty,
+        unitPrice,
+        discount: disc,
+        taxPercent: taxPct,
+        subtotal: lineSubtotal,
+        taxAmount: tax,
+        total
+      };
     });
 
     const totalAmount = subtotal + taxTotal;
+    const normalizedMilestones = Array.isArray(paymentMilestones) && paymentMilestones.length > 0
+      ? paymentMilestones.map((m) => ({
+          milestoneName: m.milestoneName || 'Sprint Milestone',
+          percentage: Number(m.percentage) || 0,
+          amount: m.amount !== undefined ? Number(m.amount) : Math.round((totalAmount * (Number(m.percentage) || 0)) / 100),
+          ...(m.dueDate ? { dueDate: m.dueDate } : {}),
+          status: 'Pending'
+        }))
+      : [
+          { milestoneName: 'Kickoff & Architecture Advance (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
+          { milestoneName: 'Staging & UAT Delivery (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
+          { milestoneName: 'Production Go-Live Handover (20%)', percentage: 20, amount: totalAmount - Math.round(totalAmount * 0.4) * 2, status: 'Pending' }
+        ];
 
     const quotation = await Quotation.create({
       tenantId,
       quotationNumber,
-      customer: customerId,
+      title: (title || processedItems[0]?.product || 'Enterprise Commercial Proposal').trim(),
+      preparedByName: preparedByName || 'Vikram Mehta (Commercial Director)',
+      customer: targetCustomerId,
       opportunity: opportunityId,
       validUntil,
       lineItems: processedItems,
       subtotal,
+      discountTotal,
       taxTotal,
       totalAmount,
-      termsAndConditions: termsAndConditions || 'Payment 50% advance, balance on completion.',
+      paymentMilestones: normalizedMilestones,
+      status,
+      termsAndConditions: termsAndConditions || 'Payment milestones as per schedule. GST 18% included. Proposal valid for 15 days.',
       createdBy: req.user._id
     });
 
     await Activity.create({
       tenantId,
-      customer: customerId,
+      customer: targetCustomerId,
       type: 'Quotation',
       title: 'Quotation Created',
-      description: `Quotation ${quotationNumber} worth ₹${totalAmount} prepared.`,
+      description: `Quotation ${quotationNumber} (${quotation.title}) worth ₹${totalAmount.toLocaleString('en-IN')} prepared.`,
       performedBy: req.user._id
     });
 

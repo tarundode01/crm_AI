@@ -17,6 +17,8 @@ const quotationSchema = new mongoose.Schema(
     tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
     quotationNumber: { type: String, required: true }, // QTN-1001
     version: { type: Number, default: 1 },
+    title: { type: String, trim: true },
+    preparedByName: { type: String, default: 'Vikram Mehta (Commercial Director)' },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
     opportunity: { type: mongoose.Schema.Types.ObjectId, ref: 'Opportunity' },
     quotationDate: { type: Date, default: Date.now },
@@ -42,6 +44,23 @@ const quotationSchema = new mongoose.Schema(
       default: 'Draft',
       index: true
     },
+    clientSignature: {
+      signedByName: String,
+      signedByMobile: String,
+      signedAt: Date,
+      remarks: String
+    },
+    negotiationHistory: [
+      {
+        requestedByName: String,
+        requestedByMobile: String,
+        targetBudget: Number,
+        message: String,
+        createdAt: { type: Date, default: Date.now }
+      }
+    ],
+    convertedProject: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+    convertedInvoice: { type: mongoose.Schema.Types.ObjectId, ref: 'Invoice' },
     rejectionReason: { type: String },
     revisionNotes: { type: String },
     pdfUrl: { type: String },
