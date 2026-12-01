@@ -1,4 +1,5 @@
 const Customer = require('../models/Customer');
+const User = require('../models/User');
 const Opportunity = require('../models/Opportunity');
 const Quotation = require('../models/Quotation');
 const Invoice = require('../models/Invoice');
@@ -79,9 +80,23 @@ exports.getCustomerPortalDashboard = async (req, res) => {
           firstName: customer.firstName,
           lastName: customer.lastName,
           companyName: customer.companyName,
+          customerType: customer.customerType,
           email: customer.email,
+          alternateEmail: customer.alternateEmail,
           mobile: customer.mobile,
+          alternateMobile: customer.alternateMobile,
+          websiteUrl: customer.websiteUrl,
+          industryType: customer.industryType,
+          businessCategory: customer.businessCategory,
+          companySize: customer.companySize,
+          designation: customer.designation,
+          description: customer.description,
           gstNumber: customer.gstNumber,
+          panNumber: customer.panNumber,
+          companyRegistrationNumber: customer.companyRegistrationNumber,
+          kycStatus: customer.kycStatus || (customer.gstNumber ? 'Verified' : 'Pending Review'),
+          decisionMakerInfo: customer.decisionMakerInfo,
+          authorizedContacts: customer.authorizedContacts || [],
           profilePhoto: customer.profilePhoto,
           addresses: customer.addresses,
           status: customer.status,
@@ -289,21 +304,141 @@ exports.submitFeedback = async (req, res) => {
 };
 
 /**
- * Update Customer Profile Info & Preferences (Section 14.3)
+ * Update Customer Profile Info, Tax KYC, Addresses & Stakeholders (Section 14.3)
  */
 exports.updateMyProfile = async (req, res) => {
   try {
+    const mongoose = require('mongoose');
     const tenantId = req.tenantId;
-    const customerId = req.user.customerId;
-    const { name, email, mobile, addresses, communicationPreferences } = req.body;
+    let customerId = req.user?.customerId;
+
+    if (!customerId || !mongoose.Types.ObjectId.isValid(customerId)) {
+      const resolved = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(customerId ? [{ customerId }] : [])
+        ]
+      }).lean();
+      if (resolved) customerId = resolved._id;
+    }
+
+    if (!customerId) {
+      return res.status(404).json({ success: false, message: 'Customer profile could not be resolved' });
+    }
+
+    const {
+      name,
+      email,
+      alternateEmail,
+      mobile,
+      alternateMobile,
+      companyName,
+      customerType,
+      websiteUrl,
+      industryType,
+      businessCategory,
+      companySize,
+      designation,
+      description,
+      gstNumber,
+      panNumber,
+      companyRegistrationNumber,
+      addresses,
+      decisionMakerInfo,
+      authorizedContacts,
+      communicationPreferences
+    } = req.body;
+
+    const computedKyc = gstNumber && panNumber ? 'Verified' : gstNumber ? 'Pending Review' : undefined;
+
+    const updatePayload = {
+      ...(name !== undefined && { name }),
+      ...(email !== undefined && { email: String(email).toLowerCase().trim() }),
+      ...(alternateEmail !== undefined && { alternateEmail: String(alternateEmail).toLowerCase().trim() }),
+      ...(mobile !== undefined && { mobile }),
+      ...(alternateMobile !== undefined && { alternateMobile }),
+      ...(companyName !== undefined && { companyName }),
+      ...(customerType !== undefined && { customerType }),
+      ...(websiteUrl !== undefined && { websiteUrl }),
+      ...(industryType !== undefined && { industryType }),
+      ...(businessCategory !== undefined && { businessCategory }),
+      ...(companySize !== undefined && { companySize }),
+      ...(designation !== undefined && { designation }),
+      ...(description !== undefined && { description }),
+      ...(gstNumber !== undefined && { gstNumber: String(gstNumber).toUpperCase().trim() }),
+      ...(panNumber !== undefined && { panNumber: String(panNumber).toUpperCase().trim() }),
+      ...(companyRegistrationNumber !== undefined && { companyRegistrationNumber }),
+      ...(computedKyc && { kycStatus: computedKyc }),
+      ...(Array.isArray(addresses) && { addresses }),
+      ...(decisionMakerInfo !== undefined && { decisionMakerInfo }),
+      ...(Array.isArray(authorizedContacts) && { authorizedContacts }),
+      ...(communicationPreferences !== undefined && { communicationPreferences }),
+      updatedBy: req.user?._id
+    };
 
     const customer = await Customer.findOneAndUpdate(
       { _id: customerId, tenantId },
-      { name, email, mobile, addresses, communicationPreferences },
-      { new: true }
+      { $set: updatePayload },
+      { new: true, runValidators: true }
     );
 
-    res.status(200).json({ success: true, data: customer });
+    if (!customer) {
+      return res.status(404).json({ success: false, message: 'Customer record not found' });
+    }
+
+    // Keep linked Portal User document synchronized
+    if (req.user?._id) {
+      await User.findByIdAndUpdate(req.user._id, {
+        ...(name ? { name } : {}),
+        ...(mobile ? { mobile } : {})
+      }).catch(() => {});
+    }
+
+    await Activity.create({
+      tenantId,
+      customer: customer._id,
+      type: 'Note',
+      title: 'Company Profile & KYC Updated',
+      description: `Organization identity (${customer.companyName || customer.name}) updated via Customer Portal.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: customer._id,
+        customerId: customer.customerId,
+        name: customer.name,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        companyName: customer.companyName,
+        customerType: customer.customerType,
+        email: customer.email,
+        alternateEmail: customer.alternateEmail,
+        mobile: customer.mobile,
+        alternateMobile: customer.alternateMobile,
+        websiteUrl: customer.websiteUrl,
+        industryType: customer.industryType,
+        businessCategory: customer.businessCategory,
+        companySize: customer.companySize,
+        designation: customer.designation,
+        description: customer.description,
+        gstNumber: customer.gstNumber,
+        panNumber: customer.panNumber,
+        companyRegistrationNumber: customer.companyRegistrationNumber,
+        kycStatus: customer.kycStatus,
+        decisionMakerInfo: customer.decisionMakerInfo,
+        authorizedContacts: customer.authorizedContacts || [],
+        profilePhoto: customer.profilePhoto,
+        addresses: customer.addresses,
+        status: customer.status,
+        healthStatus: customer.healthStatus,
+        riskIndicator: customer.riskIndicator,
+        engagementScore: customer.engagementScore,
+        communicationPreferences: customer.communicationPreferences
+      }
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

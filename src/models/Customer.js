@@ -38,6 +38,11 @@ const customerSchema = new mongoose.Schema(
     gstNumber: { type: String, uppercase: true, trim: true },
     panNumber: { type: String, uppercase: true, trim: true },
     companyRegistrationNumber: { type: String, trim: true },
+    kycStatus: {
+      type: String,
+      enum: ['Verified', 'Pending Review', 'Incomplete'],
+      default: 'Pending Review'
+    },
     industryType: { type: String },
     companySize: { type: String, enum: ['1-10', '11-50', '51-200', '201-500', '500+'], default: '1-10' },
     designation: { type: String },
@@ -47,6 +52,15 @@ const customerSchema = new mongoose.Schema(
       email: String,
       designation: String
     },
+    authorizedContacts: [
+      {
+        name: { type: String, trim: true },
+        role: { type: String, trim: true },
+        email: { type: String, lowercase: true, trim: true },
+        mobile: { type: String, trim: true },
+        isPrimary: { type: Boolean, default: false }
+      }
+    ],
     businessRequirements: { type: String },
 
     // 1.5 Customer Status
