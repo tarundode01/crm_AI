@@ -11,6 +11,8 @@ const {
   createProject,
   updateProject,
   approveProject,
+  reviewProjectMilestone,
+  requestProjectChange,
   deleteProject,
   createTicket,
   replyTicket,
@@ -43,6 +45,8 @@ router.put('/payments/:id/verify', verifyPayment);
 router.post('/projects', createProject);
 router.put('/projects/:id', updateProject);
 router.post('/projects/:id/approve', approveProject);
+router.post('/projects/:id/milestones/:milestoneId/review', reviewProjectMilestone);
+router.post('/projects/:id/change-request', requestProjectChange);
 router.delete('/projects/:id', deleteProject);
 
 // Support Tickets & Enquiries CRUD

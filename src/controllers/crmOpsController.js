@@ -244,6 +244,10 @@ exports.createProject = async (req, res) => {
       expectedCompletionDate,
       priority,
       status,
+      deliveryLeadName,
+      currentSprint,
+      stagingUrl,
+      repositoryOrDocsUrl,
       milestones = []
     } = req.body;
 
@@ -272,12 +276,16 @@ exports.createProject = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Customer could not be resolved for this project.' });
     }
 
+    const allowedMilestoneStatuses = ['Pending', 'In Progress', 'Ready for Review', 'Changes Requested', 'Completed'];
     const normalizedMilestones = Array.isArray(milestones)
-      ? milestones.filter(m => m && (m.title || m.name)).map(m => ({
+      ? milestones.filter(m => m && (m.title || m.name)).map((m, idx) => ({
           title: (m.title || m.name).trim(),
+          sprintTag: m.sprintTag || `Sprint ${idx + 1}`,
           description: m.description || '',
+          deliverableUrl: m.deliverableUrl || '',
+          releaseNotes: m.releaseNotes || '',
           ...(m.dueDate ? { dueDate: m.dueDate } : {}),
-          status: ['Pending', 'In Progress', 'Completed'].includes(m.status) ? m.status : 'Pending',
+          status: allowedMilestoneStatuses.includes(m.status) ? m.status : 'Pending',
           ...(m.status === 'Completed' ? { completedAt: new Date() } : {})
         }))
       : [];
@@ -296,6 +304,10 @@ exports.createProject = async (req, res) => {
       customer: targetCustomerId,
       name: name.trim(),
       description: description || '',
+      deliveryLeadName: deliveryLeadName || 'Vikram Mehta (Delivery Lead)',
+      currentSprint: currentSprint || 'Sprint 1 • Architecture & Setup',
+      stagingUrl: stagingUrl || '',
+      repositoryOrDocsUrl: repositoryOrDocsUrl || '',
       budget: Number(budget) || 0,
       projectValue: Number(budget) || 0,
       ...(expectedCompletionDate ? { expectedCompletionDate } : {}),
@@ -344,12 +356,20 @@ exports.updateProject = async (req, res) => {
       priority,
       status,
       progress,
+      deliveryLeadName,
+      currentSprint,
+      stagingUrl,
+      repositoryOrDocsUrl,
       milestones
     } = req.body;
 
     const updateFields = {};
     if (name !== undefined) updateFields.name = String(name).trim();
     if (description !== undefined) updateFields.description = description;
+    if (deliveryLeadName !== undefined) updateFields.deliveryLeadName = deliveryLeadName;
+    if (currentSprint !== undefined) updateFields.currentSprint = currentSprint;
+    if (stagingUrl !== undefined) updateFields.stagingUrl = stagingUrl;
+    if (repositoryOrDocsUrl !== undefined) updateFields.repositoryOrDocsUrl = repositoryOrDocsUrl;
     if (budget !== undefined) {
       updateFields.budget = Number(budget) || 0;
       updateFields.projectValue = Number(budget) || 0;
@@ -366,14 +386,19 @@ exports.updateProject = async (req, res) => {
     }
 
     if (Array.isArray(milestones)) {
+      const allowedStatuses = ['Pending', 'In Progress', 'Ready for Review', 'Changes Requested', 'Completed'];
       const normalizedMilestones = milestones
         .filter(m => m && (m.title || m.name))
-        .map(m => ({
+        .map((m, idx) => ({
           ...(m._id && require('mongoose').Types.ObjectId.isValid(m._id) ? { _id: m._id } : {}),
           title: (m.title || m.name).trim(),
+          sprintTag: m.sprintTag || `Sprint ${idx + 1}`,
           description: m.description || '',
+          deliverableUrl: m.deliverableUrl || '',
+          releaseNotes: m.releaseNotes || '',
           ...(m.dueDate ? { dueDate: m.dueDate } : {}),
-          status: ['Pending', 'In Progress', 'Completed'].includes(m.status) ? m.status : 'Pending',
+          status: allowedStatuses.includes(m.status) ? m.status : 'Pending',
+          ...(m.clientReview ? { clientReview: m.clientReview } : {}),
           ...(m.status === 'Completed' ? { completedAt: m.completedAt || new Date() } : {})
         }));
       updateFields.milestones = normalizedMilestones;
@@ -414,12 +439,17 @@ exports.approveProject = async (req, res) => {
       ]
     };
 
-    const { isApproved = true, feedback = '' } = req.body;
+    const { isApproved = true, feedback = '', approvedByName, approvedByMobile } = req.body;
+    const signerName = (approvedByName || req.user?.name || 'Customer').trim();
+    const signerMobile = (approvedByMobile || req.user?.mobile || '').trim();
+
     const project = await Project.findOneAndUpdate(
       query,
       {
         customerApproval: {
           isApproved: Boolean(isApproved),
+          approvedByName: signerName,
+          approvedByMobile: signerMobile,
           approvedAt: new Date(),
           feedback
         },
@@ -437,11 +467,141 @@ exports.approveProject = async (req, res) => {
       customer: project.customer,
       type: 'StatusChange',
       title: isApproved ? 'Deliverable Approved by Client' : 'Client Review Feedback Logged',
-      description: `${project.projectId} (${project.name}): ${feedback || (isApproved ? 'Approved & Signed Off' : 'Revision requested')}`,
+      description: `${project.projectId} (${project.name}) by ${signerName}${signerMobile ? ` (${signerMobile})` : ''}: ${feedback || (isApproved ? 'Approved & Signed Off' : 'Revision requested')}`,
       performedBy: req.user._id
     });
 
     res.status(200).json({ success: true, message: 'Client sign-off saved', data: project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Client Per-Milestone UAT Review (Approve Milestone or Request Revision)
+ * POST /api/v1/crm/projects/:id/milestones/:milestoneId/review
+ */
+exports.reviewProjectMilestone = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { id, milestoneId } = req.params;
+    const { decision = 'Approved', comment = '', reviewedByName, reviewedByMobile } = req.body;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(id);
+
+    const project = await Project.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: id }] : []),
+        { projectId: id }
+      ]
+    });
+
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found.' });
+    }
+
+    const ms = project.milestones.id(milestoneId) || project.milestones[Number(milestoneId)];
+    if (!ms) {
+      return res.status(404).json({ success: false, message: 'Milestone not found.' });
+    }
+
+    const isApproved = decision === 'Approved';
+    const reviewerName = (reviewedByName || req.user?.name || 'Customer').trim();
+    const reviewerMobile = (reviewedByMobile || req.user?.mobile || '').trim();
+
+    ms.status = isApproved ? 'Completed' : 'Changes Requested';
+    if (isApproved) ms.completedAt = new Date();
+    ms.clientReview = {
+      decision: isApproved ? 'Approved' : 'Changes Requested',
+      reviewedByName: reviewerName,
+      reviewedByMobile: reviewerMobile,
+      reviewedAt: new Date(),
+      comment: comment.trim()
+    };
+
+    const doneCount = project.milestones.filter(m => m.status === 'Completed').length;
+    if (project.milestones.length > 0) {
+      project.progress = Math.round((doneCount / project.milestones.length) * 100);
+    }
+    if (!isApproved) {
+      project.status = 'In Progress';
+    } else if (project.progress === 100) {
+      project.status = 'Under Review';
+    }
+
+    await project.save();
+
+    await Activity.create({
+      tenantId,
+      customer: project.customer,
+      type: 'StatusChange',
+      title: isApproved ? 'Milestone Approved (UAT)' : 'Milestone Revision Requested',
+      description: `${project.projectId} • ${ms.title}: ${decision} by ${reviewerName}${reviewerMobile ? ` (${reviewerMobile})` : ''}${comment ? ` — ${comment}` : ''}`,
+      performedBy: req.user._id
+    });
+
+    res.status(200).json({ success: true, message: `Milestone ${decision}`, data: project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Client Formal Scope Change Request on Active Project
+ * POST /api/v1/crm/projects/:id/change-request
+ */
+exports.requestProjectChange = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { id } = req.params;
+    const { title, description, priority = 'Medium', requestedByName, requestedByMobile } = req.body;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(id);
+
+    if (!title || !description) {
+      return res.status(400).json({ success: false, message: 'Change request title and description are required.' });
+    }
+
+    const project = await Project.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: id }] : []),
+        { projectId: id }
+      ]
+    });
+
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found.' });
+    }
+
+    const requesterName = (requestedByName || req.user?.name || 'Customer').trim();
+    const requesterMobile = (requestedByMobile || req.user?.mobile || '').trim();
+    const requestId = `CR-${(project.changeRequests?.length || 0) + 101}`;
+
+    project.changeRequests.push({
+      requestId,
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      requestedBy: req.user._id,
+      requestedByName: requesterName,
+      requestedByMobile: requesterMobile,
+      status: 'Submitted'
+    });
+
+    await project.save();
+
+    await Activity.create({
+      tenantId,
+      customer: project.customer,
+      type: 'Note',
+      title: 'Scope Change Request Submitted',
+      description: `${project.projectId} (${requestId}): ${title.trim()} by ${requesterName}${requesterMobile ? ` (${requesterMobile})` : ''}`,
+      performedBy: req.user._id
+    });
+
+    res.status(201).json({ success: true, message: 'Change request logged', data: project });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
