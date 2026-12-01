@@ -647,7 +647,12 @@ exports.createTicket = async (req, res) => {
       category,
       priority,
       contactName,
-      contactMobile
+      contactMobile,
+      projectId,
+      projectCode,
+      projectName,
+      relatedEnquiryRef,
+      relatedEnquiryTitle
     } = req.body;
 
     // Resolve customer ID: Portal users are strictly bound to their own customer profile
@@ -705,6 +710,11 @@ exports.createTicket = async (req, res) => {
       raisedByName: finalName,
       raisedByMobile: finalMobile,
       raisedByEmail: finalEmail,
+      ...(projectId && require('mongoose').Types.ObjectId.isValid(projectId) ? { project: projectId } : {}),
+      ...(projectCode ? { projectCode } : {}),
+      ...(projectName ? { projectName } : {}),
+      ...(relatedEnquiryRef ? { relatedEnquiryRef } : {}),
+      ...(relatedEnquiryTitle ? { relatedEnquiryTitle } : {}),
       title: finalTitle,
       description,
       category: finalCategory,
@@ -798,7 +808,19 @@ exports.replyTicket = async (req, res) => {
 exports.updateTicket = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { title, subject, description, category, priority, status } = req.body;
+    const {
+      title,
+      subject,
+      description,
+      category,
+      priority,
+      status,
+      projectId,
+      projectCode,
+      projectName,
+      relatedEnquiryRef,
+      relatedEnquiryTitle
+    } = req.body;
     const finalTitle = title || subject;
 
     const idParam = req.params.id;
@@ -819,6 +841,11 @@ exports.updateTicket = async (req, res) => {
       ...(category && { category }),
       ...(priority && { priority }),
       ...(status && { status }),
+      ...(projectId !== undefined && (projectId && require('mongoose').Types.ObjectId.isValid(projectId) ? { project: projectId } : { project: null })),
+      ...(projectCode !== undefined && { projectCode }),
+      ...(projectName !== undefined && { projectName }),
+      ...(relatedEnquiryRef !== undefined && { relatedEnquiryRef }),
+      ...(relatedEnquiryTitle !== undefined && { relatedEnquiryTitle }),
     };
 
     const ticket = await SupportTicket.findOneAndUpdate(

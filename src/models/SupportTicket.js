@@ -22,6 +22,10 @@ const supportTicketSchema = new mongoose.Schema(
     raisedByMobile: { type: String, trim: true },
     raisedByEmail: { type: String, lowercase: true, trim: true },
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+    projectCode: { type: String, trim: true },
+    projectName: { type: String, trim: true },
+    relatedEnquiryRef: { type: String, trim: true },
+    relatedEnquiryTitle: { type: String, trim: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     category: {
