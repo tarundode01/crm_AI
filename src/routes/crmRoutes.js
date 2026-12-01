@@ -1,0 +1,53 @@
+const express = require('express');
+const router = express.Router();
+const {
+  createOpportunity,
+  updateOpportunityStage,
+  createQuotation,
+  updateQuotationStatus,
+  recordPayment,
+  verifyPayment,
+  createProject,
+  createTicket,
+  replyTicket,
+  updateTicket,
+  deleteTicket
+} = require('../controllers/crmOpsController');
+const {
+  getCustomerPortalDashboard,
+  respondQuotation,
+  submitFeedback,
+  updateMyProfile
+} = require('../controllers/portalController');
+const { protect } = require('../middleware/auth');
+
+router.use(protect);
+
+// Opportunities
+router.post('/opportunities', createOpportunity);
+router.put('/opportunities/:id/stage', updateOpportunityStage);
+
+// Quotations
+router.post('/quotations', createQuotation);
+router.put('/quotations/:id/status', updateQuotationStatus);
+
+// Payments (Strict Verification)
+router.post('/payments', recordPayment);
+router.put('/payments/:id/verify', verifyPayment);
+
+// Projects
+router.post('/projects', createProject);
+
+// Support Tickets & Enquiries CRUD
+router.post('/tickets', createTicket);
+router.post('/tickets/:id/reply', replyTicket);
+router.put('/tickets/:id', updateTicket);
+router.delete('/tickets/:id', deleteTicket);
+
+// Customer Portal Self-Service (Section 14)
+router.get('/portal/dashboard', getCustomerPortalDashboard);
+router.post('/portal/quotations/:id/respond', respondQuotation);
+router.post('/portal/feedback', submitFeedback);
+router.put('/portal/profile', updateMyProfile);
+
+module.exports = router;

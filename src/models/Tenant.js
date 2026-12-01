@@ -1,0 +1,22 @@
+const mongoose = require('mongoose');
+
+const tenantSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    plan: { type: String, enum: ['starter', 'professional', 'enterprise'], default: 'enterprise' },
+    status: { type: String, enum: ['active', 'suspended', 'cancelled'], default: 'active' },
+    settings: {
+      currency: { type: String, default: 'INR' },
+      timezone: { type: String, default: 'Asia/Kolkata' },
+      leadPrefix: { type: String, default: 'LEAD-' },
+      customerPrefix: { type: String, default: 'CUST-' },
+      quotationPrefix: { type: String, default: 'QTN-' },
+      invoicePrefix: { type: String, default: 'INV-' },
+      ticketPrefix: { type: String, default: 'TCK-' }
+    }
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Tenant', tenantSchema);
