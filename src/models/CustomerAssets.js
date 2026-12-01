@@ -87,21 +87,88 @@ const feedbackSchema = new mongoose.Schema(
 feedbackSchema.index({ tenantId: 1, customer: 1 });
 const CustomerFeedback = mongoose.model('CustomerFeedback', feedbackSchema);
 
-// Section 19: Contracts & Agreements
+// Section 19: Contracts & Agreements (Enterprise CLM)
 const contractSchema = new mongoose.Schema(
   {
     tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
     contractNumber: { type: String, required: true },
+    contractType: {
+      type: String,
+      enum: [
+        'MSA (Master Service Agreement)',
+        'NDA (Non-Disclosure Agreement)',
+        'SOW (Statement of Work)',
+        'SLA (Service Level Agreement)',
+        'DPA (Data Processing Addendum)',
+        'AMC / Retainer'
+      ],
+      default: 'MSA (Master Service Agreement)'
+    },
     title: { type: String, required: true },
     description: { type: String },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+    projectCode: { type: String },
+    projectName: { type: String },
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
-    contractValue: { type: Number, required: true },
+    contractValue: { type: Number, required: true, default: 0 },
+    autoRenew: { type: Boolean, default: false },
+    slaTerms: {
+      uptimeGuarantee: { type: String, default: '99.9% Enterprise SLA' },
+      responseTimeP1: { type: String, default: '15 Minutes Critical SLA' },
+      supportWindow: { type: String, default: '24x7 Priority Desk' },
+      jurisdiction: { type: String, default: 'Indore / Mumbai, India' }
+    },
+    clauses: [
+      {
+        heading: { type: String },
+        summary: { type: String }
+      }
+    ],
+    vendorSignatory: {
+      name: { type: String, default: 'Vikram Mehta' },
+      designation: { type: String, default: 'Account Director' },
+      signedAt: { type: Date, default: Date.now }
+    },
+    clientSignature: {
+      signedByName: { type: String },
+      signedByDesignation: { type: String },
+      signedByMobile: { type: String },
+      signedAt: { type: Date },
+      remarks: { type: String }
+    },
+    amendmentHistory: [
+      {
+        actor: { type: String },
+        action: { type: String },
+        note: { type: String },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
+    renewalHistory: [
+      {
+        actor: { type: String },
+        previousEndDate: { type: String },
+        newEndDate: { type: String },
+        renewedValue: { type: Number },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
     status: {
       type: String,
-      enum: ['Draft', 'Pending Approval', 'Sent for Signature', 'Active', 'Expiring', 'Expired', 'Renewed', 'Cancelled'],
-      default: 'Active',
+      enum: [
+        'Draft',
+        'Pending Approval',
+        'Sent for Signature',
+        'Amendment Requested',
+        'Active',
+        'Expiring',
+        'Expired',
+        'Renewed',
+        'Cancelled'
+      ],
+      default: 'Sent for Signature',
       index: true
     },
     documentUrl: { type: String }

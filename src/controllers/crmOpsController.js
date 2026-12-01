@@ -6,7 +6,7 @@ const Project = require('../models/Project');
 const SupportTicket = require('../models/SupportTicket');
 const { Meeting, Task, Activity } = require('../models/CRMOperations');
 const Customer = require('../models/Customer');
-const { CustomerDocument } = require('../models/CustomerAssets');
+const { CustomerDocument, CustomerContract } = require('../models/CustomerAssets');
 
 /**
  * 3. Opportunity & Lead Operations (Section 3)
@@ -1341,6 +1341,243 @@ exports.deleteDocument = async (req, res) => {
     }
 
     res.status(200).json({ success: true, message: 'Document removed from vault', data: doc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * 12. Enterprise Legal Agreements, MSAs, NDAs & SLAs (Contract Lifecycle Management — Section 19)
+ */
+exports.createContract = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const {
+      customerId,
+      contractType = 'MSA (Master Service Agreement)',
+      title,
+      description,
+      projectId,
+      projectCode,
+      projectName,
+      startDate,
+      endDate,
+      contractValue = 0,
+      autoRenew = false,
+      slaTerms,
+      clauses = [],
+      status = 'Sent for Signature'
+    } = req.body;
+
+    let targetCustomerId = req.user?.role === 'Customer Portal User'
+      ? (req.user.customerId || customerId)
+      : (customerId || req.user?.customerId);
+
+    if (!targetCustomerId || !mongoose.Types.ObjectId.isValid(targetCustomerId)) {
+      const customerRecord = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(targetCustomerId ? [{ customerId: targetCustomerId }] : [])
+        ]
+      }).lean();
+      if (customerRecord) {
+        targetCustomerId = customerRecord._id;
+      }
+    }
+
+    if (!targetCustomerId) {
+      return res.status(400).json({ success: false, message: 'Customer could not be resolved for legal contract.' });
+    }
+
+    const count = await CustomerContract.countDocuments({ tenantId });
+    const year = new Date().getFullYear();
+    const contractNumber = `CON-${year}-${count + 101}`;
+
+    const defaultClauses = Array.isArray(clauses) && clauses.length > 0
+      ? clauses.filter(c => c && c.heading)
+      : [
+          {
+            heading: 'Confidentiality & Mutual NDA',
+            summary: 'Both parties agree to strict ISO-27001 confidentiality regarding proprietary source code, data & commercial pricing.'
+          },
+          {
+            heading: 'Intellectual Property & Code Ownership',
+            summary: '100% custom software IP and deliverables transfer to Client upon milestone settlement.'
+          },
+          {
+            heading: 'SLA & Critical Response Remedies',
+            summary: '99.9% platform uptime guarantee with 15-minute P1 escalation response window.'
+          }
+        ];
+
+    const contract = await CustomerContract.create({
+      tenantId,
+      customer: targetCustomerId,
+      contractNumber,
+      contractType,
+      title: title || `${contractType} — Enterprise Engagement`,
+      description,
+      ...(projectId && mongoose.Types.ObjectId.isValid(projectId) ? { project: projectId } : {}),
+      projectCode,
+      projectName,
+      startDate: startDate ? new Date(startDate) : new Date(),
+      endDate: endDate ? new Date(endDate) : new Date(Date.now() + 365 * 86400000),
+      contractValue: Number(contractValue) || 0,
+      autoRenew: Boolean(autoRenew),
+      slaTerms: slaTerms || {
+        uptimeGuarantee: '99.9% Enterprise SLA',
+        responseTimeP1: '15 Minutes Critical SLA',
+        supportWindow: '24x7 Priority Desk',
+        jurisdiction: 'Indore / Mumbai, India'
+      },
+      clauses: defaultClauses,
+      status
+    });
+
+    await Activity.create({
+      tenantId,
+      customer: targetCustomerId,
+      type: 'Note',
+      title: `Legal Agreement Drafted: ${contract.contractNumber}`,
+      description: `${contract.title} (${contract.contractType}) initiated for client review & e-signature.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(201).json({ success: true, data: contract });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.respondContract = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+    const {
+      action,
+      signedByName,
+      signedByDesignation,
+      signedByMobile,
+      remarks,
+      reason,
+      newEndDate,
+      renewedValue,
+      autoRenew,
+      actorName
+    } = req.body;
+
+    const contract = await CustomerContract.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { contractNumber: idParam }
+      ]
+    });
+
+    if (!contract) {
+      return res.status(404).json({ success: false, message: 'Legal contract not found' });
+    }
+
+    const actor = actorName || signedByName || req.user?.name || 'Authorized Signatory';
+
+    if (action === 'sign') {
+      contract.status = 'Active';
+      contract.clientSignature = {
+        signedByName: actor,
+        signedByDesignation: signedByDesignation || 'Authorized Signatory',
+        signedByMobile: signedByMobile || req.user?.mobile || '',
+        signedAt: new Date(),
+        remarks: remarks || 'Digitally e-signed and executed via Customer Portal'
+      };
+      contract.amendmentHistory = Array.isArray(contract.amendmentHistory) ? contract.amendmentHistory : [];
+      contract.amendmentHistory.push({
+        actor,
+        action: 'Digitally Executed',
+        note: `E-signed by ${actor} (${signedByDesignation || 'Authorized Signatory'})`,
+        timestamp: new Date()
+      });
+    } else if (action === 'request_amendment') {
+      contract.status = 'Amendment Requested';
+      contract.amendmentHistory = Array.isArray(contract.amendmentHistory) ? contract.amendmentHistory : [];
+      contract.amendmentHistory.push({
+        actor,
+        action: 'Redline / Amendment Requested',
+        note: reason || remarks || 'Clause adjustment requested by client legal team',
+        timestamp: new Date()
+      });
+    } else if (action === 'renew') {
+      const prevEnd = contract.endDate ? new Date(contract.endDate).toISOString().split('T')[0] : '';
+      const nextEnd = newEndDate
+        ? new Date(newEndDate)
+        : new Date((contract.endDate ? new Date(contract.endDate).getTime() : Date.now()) + 365 * 86400000);
+      contract.renewalHistory = Array.isArray(contract.renewalHistory) ? contract.renewalHistory : [];
+      contract.renewalHistory.push({
+        actor,
+        previousEndDate: prevEnd,
+        newEndDate: nextEnd.toISOString().split('T')[0],
+        renewedValue: renewedValue !== undefined ? Number(renewedValue) : contract.contractValue,
+        timestamp: new Date()
+      });
+      contract.endDate = nextEnd;
+      if (renewedValue !== undefined) contract.contractValue = Number(renewedValue);
+      if (autoRenew !== undefined) contract.autoRenew = Boolean(autoRenew);
+      contract.status = 'Renewed';
+    } else if (action === 'terminate') {
+      contract.status = 'Cancelled';
+      contract.amendmentHistory = Array.isArray(contract.amendmentHistory) ? contract.amendmentHistory : [];
+      contract.amendmentHistory.push({
+        actor,
+        action: 'Termination / Voided',
+        note: reason || 'Terminated via Customer Portal',
+        timestamp: new Date()
+      });
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid contract action' });
+    }
+
+    await contract.save();
+
+    await Activity.create({
+      tenantId,
+      customer: contract.customer,
+      type: 'Note',
+      title: `Contract ${contract.status}: ${contract.contractNumber}`,
+      description: `${contract.title} updated (${action}) by ${actor}.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(200).json({ success: true, data: contract });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteContract = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+
+    const contract = await CustomerContract.findOneAndDelete({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { contractNumber: idParam }
+      ]
+    });
+
+    if (!contract) {
+      return res.status(404).json({ success: false, message: 'Legal contract not found' });
+    }
+
+    res.status(200).json({ success: true, message: 'Contract removed', data: contract });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

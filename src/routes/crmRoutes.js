@@ -22,7 +22,10 @@ const {
   respondMeeting,
   createDocument,
   respondDocument,
-  deleteDocument
+  deleteDocument,
+  createContract,
+  respondContract,
+  deleteContract
 } = require('../controllers/crmOpsController');
 const {
   getCustomerPortalDashboard,
@@ -68,6 +71,11 @@ router.post('/meetings/:id/respond', respondMeeting);
 router.post('/documents', createDocument);
 router.post('/documents/:id/action', respondDocument);
 router.delete('/documents/:id', deleteDocument);
+
+// Master Legal Contracts, MSAs, NDAs & SLAs (CLM)
+router.post('/contracts', createContract);
+router.post('/contracts/:id/action', respondContract);
+router.delete('/contracts/:id', deleteContract);
 
 // Customer Portal Self-Service (Section 14)
 router.get('/portal/dashboard', getCustomerPortalDashboard);
