@@ -231,29 +231,243 @@ exports.verifyPayment = async (req, res) => {
 };
 
 /**
- * 8. Project Operations (Section 8)
+ * 8. Project & Deliverable Sprint Operations (Section 8)
  */
 exports.createProject = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { customerId, name, description, budget, expectedCompletionDate, milestones } = req.body;
+    const {
+      customerId,
+      name,
+      description,
+      budget,
+      expectedCompletionDate,
+      priority,
+      status,
+      milestones = []
+    } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Project / Deliverable name is required.' });
+    }
+
+    let targetCustomerId = req.user?.role === 'Customer Portal User'
+      ? (req.user.customerId || customerId)
+      : (customerId || req.user?.customerId);
+
+    if (!targetCustomerId || !require('mongoose').Types.ObjectId.isValid(targetCustomerId)) {
+      const customerRecord = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(targetCustomerId ? [{ customerId: targetCustomerId }] : [])
+        ]
+      }).lean();
+      if (customerRecord) {
+        targetCustomerId = customerRecord._id;
+      }
+    }
+
+    if (!targetCustomerId) {
+      return res.status(400).json({ success: false, message: 'Customer could not be resolved for this project.' });
+    }
+
+    const normalizedMilestones = Array.isArray(milestones)
+      ? milestones.filter(m => m && (m.title || m.name)).map(m => ({
+          title: (m.title || m.name).trim(),
+          description: m.description || '',
+          ...(m.dueDate ? { dueDate: m.dueDate } : {}),
+          status: ['Pending', 'In Progress', 'Completed'].includes(m.status) ? m.status : 'Pending',
+          ...(m.status === 'Completed' ? { completedAt: new Date() } : {})
+        }))
+      : [];
+
+    const completedMs = normalizedMilestones.filter(m => m.status === 'Completed').length;
+    const computedProgress = normalizedMilestones.length > 0
+      ? Math.round((completedMs / normalizedMilestones.length) * 100)
+      : (status === 'Completed' ? 100 : 15);
 
     const count = await Project.countDocuments({ tenantId });
-    const projectId = `PRJ-${(count + 3001)}`;
+    const projectId = `PRJ-${count + 3001}`;
 
     const project = await Project.create({
       tenantId,
       projectId,
-      customer: customerId,
-      name,
-      description,
-      budget: budget || 0,
-      expectedCompletionDate,
-      milestones: milestones || [],
+      customer: targetCustomerId,
+      name: name.trim(),
+      description: description || '',
+      budget: Number(budget) || 0,
+      projectValue: Number(budget) || 0,
+      ...(expectedCompletionDate ? { expectedCompletionDate } : {}),
+      priority: priority || 'Medium',
+      status: status || 'In Progress',
+      progress: computedProgress,
+      milestones: normalizedMilestones,
       projectManager: req.user._id
     });
 
+    await Activity.create({
+      tenantId,
+      customer: targetCustomerId,
+      type: 'StatusChange',
+      title: 'Deliverable Sprint Created',
+      description: `Project ${projectId}: ${project.name} added with ${normalizedMilestones.length} milestone(s).`,
+      performedBy: req.user._id
+    });
+
     res.status(201).json({ success: true, data: project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.updateProject = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(idParam);
+
+    const query = {
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { projectId: idParam }
+      ]
+    };
+
+    const {
+      name,
+      description,
+      budget,
+      expectedCompletionDate,
+      priority,
+      status,
+      progress,
+      milestones
+    } = req.body;
+
+    const updateFields = {};
+    if (name !== undefined) updateFields.name = String(name).trim();
+    if (description !== undefined) updateFields.description = description;
+    if (budget !== undefined) {
+      updateFields.budget = Number(budget) || 0;
+      updateFields.projectValue = Number(budget) || 0;
+    }
+    if (expectedCompletionDate !== undefined) {
+      updateFields.expectedCompletionDate = expectedCompletionDate || null;
+    }
+    if (priority !== undefined) updateFields.priority = priority;
+    if (status !== undefined) {
+      updateFields.status = status;
+      if (status === 'Completed') {
+        updateFields.actualCompletionDate = new Date();
+      }
+    }
+
+    if (Array.isArray(milestones)) {
+      const normalizedMilestones = milestones
+        .filter(m => m && (m.title || m.name))
+        .map(m => ({
+          ...(m._id && require('mongoose').Types.ObjectId.isValid(m._id) ? { _id: m._id } : {}),
+          title: (m.title || m.name).trim(),
+          description: m.description || '',
+          ...(m.dueDate ? { dueDate: m.dueDate } : {}),
+          status: ['Pending', 'In Progress', 'Completed'].includes(m.status) ? m.status : 'Pending',
+          ...(m.status === 'Completed' ? { completedAt: m.completedAt || new Date() } : {})
+        }));
+      updateFields.milestones = normalizedMilestones;
+
+      if (progress === undefined && normalizedMilestones.length > 0) {
+        const doneCount = normalizedMilestones.filter(m => m.status === 'Completed').length;
+        updateFields.progress = Math.round((doneCount / normalizedMilestones.length) * 100);
+      }
+    }
+
+    if (progress !== undefined) {
+      updateFields.progress = Math.max(0, Math.min(100, Number(progress) || 0));
+    }
+
+    const project = await Project.findOneAndUpdate(query, updateFields, { new: true, runValidators: true });
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project / Deliverable not found.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Project updated successfully', data: project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.approveProject = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(idParam);
+
+    const query = {
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { projectId: idParam }
+      ]
+    };
+
+    const { isApproved = true, feedback = '' } = req.body;
+    const project = await Project.findOneAndUpdate(
+      query,
+      {
+        customerApproval: {
+          isApproved: Boolean(isApproved),
+          approvedAt: new Date(),
+          feedback
+        },
+        ...(isApproved ? { status: 'Completed', progress: 100, actualCompletionDate: new Date() } : { status: 'Under Review' })
+      },
+      { new: true }
+    );
+
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found.' });
+    }
+
+    await Activity.create({
+      tenantId,
+      customer: project.customer,
+      type: 'StatusChange',
+      title: isApproved ? 'Deliverable Approved by Client' : 'Client Review Feedback Logged',
+      description: `${project.projectId} (${project.name}): ${feedback || (isApproved ? 'Approved & Signed Off' : 'Revision requested')}`,
+      performedBy: req.user._id
+    });
+
+    res.status(200).json({ success: true, message: 'Client sign-off saved', data: project });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteProject = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(idParam);
+
+    const query = {
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { projectId: idParam }
+      ]
+    };
+
+    const project = await Project.findOneAndDelete(query);
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Project deleted successfully', data: project });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

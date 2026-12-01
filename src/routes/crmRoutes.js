@@ -7,7 +7,11 @@ const {
   updateQuotationStatus,
   recordPayment,
   verifyPayment,
+  // Projects & Deliverable Sprints CRUD
   createProject,
+  updateProject,
+  approveProject,
+  deleteProject,
   createTicket,
   replyTicket,
   updateTicket,
@@ -35,8 +39,11 @@ router.put('/quotations/:id/status', updateQuotationStatus);
 router.post('/payments', recordPayment);
 router.put('/payments/:id/verify', verifyPayment);
 
-// Projects
+// Projects & Deliverable Sprints CRUD
 router.post('/projects', createProject);
+router.put('/projects/:id', updateProject);
+router.post('/projects/:id/approve', approveProject);
+router.delete('/projects/:id', deleteProject);
 
 // Support Tickets & Enquiries CRUD
 router.post('/tickets', createTicket);
