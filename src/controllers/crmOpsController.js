@@ -6,6 +6,7 @@ const Project = require('../models/Project');
 const SupportTicket = require('../models/SupportTicket');
 const { Meeting, Task, Activity } = require('../models/CRMOperations');
 const Customer = require('../models/Customer');
+const { CustomerDocument } = require('../models/CustomerAssets');
 
 /**
  * 3. Opportunity & Lead Operations (Section 3)
@@ -1151,6 +1152,195 @@ exports.respondMeeting = async (req, res) => {
     });
 
     res.status(200).json({ success: true, data: meeting });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * 11. Enterprise Document Repository / DMS Vault Operations (Section 9)
+ */
+exports.createDocument = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const {
+      customerId,
+      title,
+      description,
+      category = 'Project Documents',
+      projectId,
+      projectCode,
+      projectName,
+      fileName,
+      fileUrl,
+      fileSize = '1.0 MB',
+      fileType = 'PDF',
+      version = 'v1.0',
+      isConfidential = true,
+      uploadedByName,
+      uploadedByMobile,
+      expiryDate,
+      status = 'Pending Verification'
+    } = req.body;
+
+    let targetCustomerId = req.user?.role === 'Customer Portal User'
+      ? (req.user.customerId || customerId)
+      : (customerId || req.user?.customerId);
+
+    if (!targetCustomerId || !mongoose.Types.ObjectId.isValid(targetCustomerId)) {
+      const customerRecord = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(targetCustomerId ? [{ customerId: targetCustomerId }] : [])
+        ]
+      }).lean();
+      if (customerRecord) {
+        targetCustomerId = customerRecord._id;
+      }
+    }
+
+    if (!targetCustomerId) {
+      return res.status(400).json({ success: false, message: 'Customer could not be resolved for document upload.' });
+    }
+
+    const count = await CustomerDocument.countDocuments({ tenantId });
+    const documentId = `DOC-${count + 101}`;
+    const resolvedFileUrl =
+      (fileUrl && String(fileUrl).trim()) ||
+      `https://vault.crm-ai.enterprise/files/${documentId.toLowerCase()}-${Date.now()}.${String(fileType || 'pdf').toLowerCase()}`;
+
+    const doc = await CustomerDocument.create({
+      tenantId,
+      customer: targetCustomerId,
+      documentId,
+      title: title || fileName || `${category} Asset`,
+      description,
+      category,
+      ...(projectId && mongoose.Types.ObjectId.isValid(projectId) ? { project: projectId } : {}),
+      projectCode,
+      projectName,
+      fileName: fileName || `${documentId}.${String(fileType || 'pdf').toLowerCase()}`,
+      fileUrl: resolvedFileUrl,
+      fileSize,
+      fileType: String(fileType || 'PDF').toUpperCase(),
+      version,
+      isConfidential: Boolean(isConfidential),
+      uploadedByName: uploadedByName || req.user?.name || 'Client Stakeholder',
+      uploadedByMobile: uploadedByMobile || req.user?.mobile || '',
+      expiryDate: expiryDate ? new Date(expiryDate) : undefined,
+      status,
+      uploadedBy: req.user?._id
+    });
+
+    await Activity.create({
+      tenantId,
+      customer: targetCustomerId,
+      type: 'Note',
+      title: `Document Uploaded: ${doc.documentId}`,
+      description: `${doc.title} (${doc.category} • ${doc.version}) added to Document Repository.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(201).json({ success: true, data: doc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.respondDocument = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+    const { action, reason, fileUrl, fileSize, version, actorName } = req.body;
+
+    const doc = await CustomerDocument.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { documentId: idParam }
+      ]
+    });
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Document not found' });
+    }
+
+    const actor = actorName || req.user?.name || 'Reviewer';
+
+    if (action === 'verify') {
+      doc.status = 'Verified';
+      doc.reviewedByName = actor;
+      doc.reviewRemarks = reason || 'Verified for compliance & project execution.';
+      doc.reviewedAt = new Date();
+    } else if (action === 'reject') {
+      doc.status = 'Rejected';
+      doc.reviewedByName = actor;
+      doc.rejectionReason = reason || 'Flagged for re-upload with clear readable scan.';
+      doc.reviewedAt = new Date();
+    } else if (action === 'new_version') {
+      doc.versionHistory = Array.isArray(doc.versionHistory) ? doc.versionHistory : [];
+      doc.versionHistory.push({
+        version: doc.version || 'v1.0',
+        fileUrl: doc.fileUrl,
+        fileSize: doc.fileSize,
+        updatedByName: actor,
+        notes: reason || 'Superseded by newer revision',
+        uploadedAt: new Date()
+      });
+      if (fileUrl) doc.fileUrl = fileUrl;
+      if (fileSize) doc.fileSize = fileSize;
+      doc.version = version || `v${doc.versionHistory.length + 1}.0`;
+      doc.status = 'Pending Verification';
+    } else if (action === 'archive') {
+      doc.status = 'Archived';
+      doc.reviewRemarks = reason || doc.reviewRemarks;
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid document action' });
+    }
+
+    await doc.save();
+
+    await Activity.create({
+      tenantId,
+      customer: doc.customer,
+      type: 'Note',
+      title: `Document ${doc.status}: ${doc.documentId}`,
+      description: `${doc.title} updated (${action}) by ${actor}.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(200).json({ success: true, data: doc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteDocument = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+
+    const doc = await CustomerDocument.findOneAndDelete({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { documentId: idParam }
+      ]
+    });
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Document not found' });
+    }
+
+    res.status(200).json({ success: true, message: 'Document removed from vault', data: doc });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

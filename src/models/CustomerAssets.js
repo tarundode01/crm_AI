@@ -1,12 +1,13 @@
 const mongoose = require('mongoose');
 
-// Section 9: Customer Documents
+// Section 9: Customer Documents (Enterprise DMS Vault)
 const documentSchema = new mongoose.Schema(
   {
     tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
     documentId: { type: String, required: true },
     title: { type: String, required: true, trim: true },
+    description: { type: String },
     category: {
       type: String,
       enum: [
@@ -24,15 +25,37 @@ const documentSchema = new mongoose.Schema(
         'Support Attachments',
         'Other Documents'
       ],
-      default: 'Agreements'
+      default: 'Project Documents'
     },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+    projectCode: { type: String },
+    projectName: { type: String },
+    fileName: { type: String },
     fileUrl: { type: String, required: true },
     fileSize: { type: String, default: '1.2 MB' },
     fileType: { type: String, default: 'PDF' },
+    version: { type: String, default: 'v1.0' },
+    isConfidential: { type: Boolean, default: true },
+    uploadedByName: { type: String },
+    uploadedByMobile: { type: String },
+    reviewedByName: { type: String },
+    reviewRemarks: { type: String },
+    rejectionReason: { type: String },
+    reviewedAt: { type: Date },
+    versionHistory: [
+      {
+        version: { type: String },
+        fileUrl: { type: String },
+        fileSize: { type: String },
+        updatedByName: { type: String },
+        notes: { type: String },
+        uploadedAt: { type: Date, default: Date.now }
+      }
+    ],
     status: {
       type: String,
       enum: ['Uploaded', 'Pending Verification', 'Verified', 'Rejected', 'Expired', 'Archived'],
-      default: 'Verified',
+      default: 'Pending Verification',
       index: true
     },
     expiryDate: { type: Date },
