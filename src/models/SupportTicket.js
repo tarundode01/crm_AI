@@ -3,6 +3,9 @@ const mongoose = require('mongoose');
 const ticketReplySchema = new mongoose.Schema({
   sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   senderRole: { type: String, enum: ['Customer', 'Support Executive', 'Admin'], default: 'Support Executive' },
+  senderName: { type: String, trim: true },
+  senderMobile: { type: String, trim: true },
+  senderEmail: { type: String, lowercase: true, trim: true },
   message: { type: String, required: true },
   attachments: [{ fileName: String, fileUrl: String }],
   isInternalNote: { type: Boolean, default: false },
@@ -14,6 +17,10 @@ const supportTicketSchema = new mongoose.Schema(
     tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
     ticketId: { type: String, required: true }, // TCK-9001
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
+    raisedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    raisedByName: { type: String, trim: true },
+    raisedByMobile: { type: String, trim: true },
+    raisedByEmail: { type: String, lowercase: true, trim: true },
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true },

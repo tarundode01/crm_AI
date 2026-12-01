@@ -479,16 +479,25 @@ exports.deleteProject = async (req, res) => {
 exports.createTicket = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    let { customerId, title, subject, description, category, priority } = req.body;
+    let {
+      customerId,
+      title,
+      subject,
+      description,
+      category,
+      priority,
+      contactName,
+      contactMobile
+    } = req.body;
 
     // Resolve customer ID: Portal users are strictly bound to their own customer profile
     let targetCustomerId = req.user?.role === 'Customer Portal User'
       ? (req.user.customerId || customerId)
       : (customerId || req.user?.customerId);
 
+    let customerRecord = null;
     if (!targetCustomerId || !require('mongoose').Types.ObjectId.isValid(targetCustomerId)) {
-      // Find customer by user email or customerId string
-      const customerRecord = await Customer.findOne({
+      customerRecord = await Customer.findOne({
         tenantId,
         $or: [
           ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
@@ -499,6 +508,8 @@ exports.createTicket = async (req, res) => {
       if (customerRecord) {
         targetCustomerId = customerRecord._id;
       }
+    } else {
+      customerRecord = await Customer.findOne({ _id: targetCustomerId, tenantId }).lean();
     }
 
     if (!targetCustomerId) {
@@ -508,16 +519,38 @@ exports.createTicket = async (req, res) => {
     const count = await SupportTicket.countDocuments({ tenantId });
     const ticketId = `TCK-${count + 9001}`;
     const finalTitle = title || subject || 'General Project Enquiry';
+    const finalCategory = category || 'General Enquiry';
+    const finalName = (contactName || req.user?.name || customerRecord?.name || 'Customer').trim();
+    const finalMobile = (contactMobile || req.user?.mobile || customerRecord?.mobile || '').trim();
+    const finalEmail = (req.user?.email || customerRecord?.email || '').toLowerCase();
+
+    const initialReplies = [];
+    if (description && finalCategory !== 'General Enquiry') {
+      initialReplies.push({
+        sender: req.user._id,
+        senderRole: req.user.role === 'Customer Portal User' ? 'Customer' : 'Support Executive',
+        senderName: finalName,
+        senderMobile: finalMobile,
+        senderEmail: finalEmail,
+        message: description,
+        isInternalNote: false
+      });
+    }
 
     const ticket = await SupportTicket.create({
       tenantId,
       ticketId,
       customer: targetCustomerId,
+      raisedBy: req.user._id,
+      raisedByName: finalName,
+      raisedByMobile: finalMobile,
+      raisedByEmail: finalEmail,
       title: finalTitle,
       description,
-      category: category || 'General Enquiry',
+      category: finalCategory,
       priority: priority || 'Medium',
-      assignedTo: req.user._id
+      assignedTo: req.user._id,
+      replies: initialReplies
     });
 
     await Activity.create({
@@ -525,7 +558,7 @@ exports.createTicket = async (req, res) => {
       customer: targetCustomerId,
       type: 'Ticket',
       title: 'Ticket Raised',
-      description: `Support Ticket ${ticketId}: ${finalTitle}`,
+      description: `Support Ticket ${ticketId}: ${finalTitle} (by ${finalName}${finalMobile ? ` • ${finalMobile}` : ''})`,
       performedBy: req.user._id
     });
 
@@ -538,15 +571,43 @@ exports.createTicket = async (req, res) => {
 exports.replyTicket = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { message, isInternalNote = false } = req.body;
+    const { message, isInternalNote = false, senderName, senderMobile } = req.body;
 
-    const ticket = await SupportTicket.findOne({ _id: req.params.id, tenantId });
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, message: 'Message text is required.' });
+    }
+
+    const idParam = req.params.id;
+    const isObjectId = require('mongoose').Types.ObjectId.isValid(idParam);
+    const ticketQuery = {
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { ticketId: idParam }
+      ]
+    };
+
+    const ticket = await SupportTicket.findOne(ticketQuery);
     if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found' });
+
+    let customerRecord = null;
+    if (!senderMobile && !req.user?.mobile && ticket.customer) {
+      customerRecord = await Customer.findById(ticket.customer).select('mobile name email').lean();
+    }
+
+    const resolvedName = (senderName || req.user?.name || customerRecord?.name || 'Customer').trim();
+    const resolvedMobile = (senderMobile || req.user?.mobile || ticket.raisedByMobile || customerRecord?.mobile || '').trim();
+    const resolvedEmail = (req.user?.email || customerRecord?.email || '').toLowerCase();
+    const senderRole = req.user.role === 'Customer Portal User' ? 'Customer' : 'Support Executive';
 
     ticket.replies.push({
       sender: req.user._id,
-      senderRole: req.user.role === 'Customer Portal User' ? 'Customer' : 'Support Executive',
-      message,
+      senderRole,
+      senderName: resolvedName,
+      senderMobile: resolvedMobile,
+      senderEmail: resolvedEmail,
+      message: String(message).trim(),
       isInternalNote
     });
 
@@ -555,6 +616,16 @@ exports.replyTicket = async (req, res) => {
     }
 
     await ticket.save();
+
+    await Activity.create({
+      tenantId,
+      customer: ticket.customer,
+      type: 'Ticket',
+      title: 'Ticket Chat Message',
+      description: `${ticket.ticketId} message by ${resolvedName}${resolvedMobile ? ` (${resolvedMobile})` : ''}: ${String(message).trim().slice(0, 80)}`,
+      performedBy: req.user._id
+    });
+
     res.status(200).json({ success: true, data: ticket });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
