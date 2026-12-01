@@ -952,3 +952,206 @@ exports.deleteTicket = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+/**
+ * 10. Enterprise Meetings, Sprint Syncs & Architecture Calls (Real-Industry Scheduling Lifecycle)
+ */
+exports.createMeeting = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const {
+      customerId,
+      title,
+      description,
+      meetingType = 'Sprint Review',
+      projectId,
+      projectCode,
+      projectName,
+      hostName = 'Vikram Mehta (Account Director)',
+      requestedByName,
+      requestedByMobile,
+      date,
+      startTime = '11:00 AM',
+      endTime = '11:45 AM',
+      timezone = 'IST (Asia/Kolkata)',
+      platform = 'Google Meet',
+      location,
+      onlineMeetingLink,
+      agendaItems = [],
+      notes,
+      status = 'Scheduled'
+    } = req.body;
+
+    let targetCustomerId = req.user?.role === 'Customer Portal User'
+      ? (req.user.customerId || customerId)
+      : (customerId || req.user?.customerId);
+
+    if (!targetCustomerId || !mongoose.Types.ObjectId.isValid(targetCustomerId)) {
+      const customerRecord = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(targetCustomerId ? [{ customerId: targetCustomerId }] : [])
+        ]
+      }).lean();
+      if (customerRecord) {
+        targetCustomerId = customerRecord._id;
+      }
+    }
+
+    if (!targetCustomerId) {
+      return res.status(400).json({ success: false, message: 'Customer could not be resolved for meeting.' });
+    }
+
+    const count = await Meeting.countDocuments({ tenantId });
+    const meetingId = `MTG-${count + 501}`;
+    const validRoomSlug = `crm-sync-${meetingId.toLowerCase()}-${Date.now().toString(36).slice(-4)}`;
+    const resolvedLink =
+      onlineMeetingLink?.trim() ||
+      (platform === 'Google Meet'
+        ? `https://meet.google.com/${validRoomSlug.slice(0, 3)}-${validRoomSlug.slice(4, 8)}-${validRoomSlug.slice(9, 12)}`
+        : platform === 'Zoom'
+        ? `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 8999999999)}`
+        : platform === 'Microsoft Teams'
+        ? `https://teams.microsoft.com/l/meetup-join/${validRoomSlug}`
+        : '');
+
+    const meeting = await Meeting.create({
+      tenantId,
+      meetingId,
+      title: title || `${meetingType} — Client Sync`,
+      description,
+      meetingType,
+      customer: targetCustomerId,
+      ...(projectId && mongoose.Types.ObjectId.isValid(projectId) ? { project: projectId } : {}),
+      projectCode,
+      projectName,
+      assignedEmployee: req.user?._id,
+      hostName,
+      requestedByName: requestedByName || req.user?.name || 'Client Stakeholder',
+      requestedByMobile: requestedByMobile || req.user?.mobile || '',
+      date: date ? new Date(date) : new Date(Date.now() + 86400000),
+      startTime,
+      endTime,
+      timezone,
+      platform,
+      location: location || platform,
+      onlineMeetingLink: resolvedLink,
+      agendaItems: Array.isArray(agendaItems)
+        ? agendaItems.filter(a => a && a.topic).map(a => ({
+            topic: a.topic,
+            owner: a.owner || hostName,
+            durationMins: Number(a.durationMins) || 15
+          }))
+        : [],
+      notes,
+      status
+    });
+
+    await Activity.create({
+      tenantId,
+      customer: targetCustomerId,
+      type: 'Meeting',
+      title: `Meeting Scheduled: ${meeting.meetingId}`,
+      description: `${meeting.title} (${platform}) scheduled for ${startTime} on ${new Date(meeting.date).toDateString()}.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(201).json({ success: true, data: meeting });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.respondMeeting = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    const idParam = req.params.id;
+    const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+    const {
+      action,
+      date,
+      startTime,
+      endTime,
+      reason,
+      momSummary,
+      outcome,
+      actionItems,
+      actionItemIndex,
+      actorName
+    } = req.body;
+
+    const meeting = await Meeting.findOne({
+      tenantId,
+      ...(req.user?.role === 'Customer Portal User' && req.user?.customerId ? { customer: req.user.customerId } : {}),
+      $or: [
+        ...(isObjectId ? [{ _id: idParam }] : []),
+        { meetingId: idParam }
+      ]
+    });
+
+    if (!meeting) {
+      return res.status(404).json({ success: false, message: 'Meeting not found' });
+    }
+
+    const actor = actorName || req.user?.name || 'Customer Stakeholder';
+
+    if (action === 'confirm') {
+      meeting.status = 'Confirmed';
+      meeting.notes = reason ? `${meeting.notes ? `${meeting.notes}\n` : ''}[Confirmed by ${actor}]: ${reason}` : meeting.notes;
+    } else if (action === 'reschedule') {
+      meeting.rescheduleHistory = Array.isArray(meeting.rescheduleHistory) ? meeting.rescheduleHistory : [];
+      meeting.rescheduleHistory.push({
+        actor,
+        previousDate: meeting.date ? new Date(meeting.date).toISOString().split('T')[0] : '',
+        previousTime: `${meeting.startTime} - ${meeting.endTime}`,
+        newDate: date || '',
+        newTime: `${startTime || meeting.startTime} - ${endTime || meeting.endTime}`,
+        reason: reason || 'Schedule adjusted by participant',
+        timestamp: new Date()
+      });
+      if (date) meeting.date = new Date(date);
+      if (startTime) meeting.startTime = startTime;
+      if (endTime) meeting.endTime = endTime;
+      meeting.status = 'Rescheduled';
+    } else if (action === 'complete') {
+      meeting.status = 'Completed';
+      if (momSummary !== undefined) meeting.momSummary = momSummary;
+      if (outcome !== undefined) meeting.outcome = outcome;
+      if (Array.isArray(actionItems)) {
+        meeting.actionItems = actionItems.filter(it => it && it.task).map(it => ({
+          task: it.task,
+          owner: it.owner || actor,
+          dueDate: it.dueDate || '',
+          completed: Boolean(it.completed)
+        }));
+      }
+    } else if (action === 'cancel') {
+      meeting.status = 'Cancelled';
+      meeting.cancellationReason = reason || 'Cancelled by participant';
+    } else if (action === 'toggle_action_item' && typeof actionItemIndex === 'number') {
+      if (Array.isArray(meeting.actionItems) && meeting.actionItems[actionItemIndex]) {
+        meeting.actionItems[actionItemIndex].completed = !meeting.actionItems[actionItemIndex].completed;
+      }
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid meeting action' });
+    }
+
+    await meeting.save();
+
+    await Activity.create({
+      tenantId,
+      customer: meeting.customer,
+      type: 'Meeting',
+      title: `Meeting ${meeting.status}: ${meeting.meetingId}`,
+      description: `${meeting.title} updated (${action}) by ${actor}.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(200).json({ success: true, data: meeting });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

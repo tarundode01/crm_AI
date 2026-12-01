@@ -17,7 +17,9 @@ const {
   createTicket,
   replyTicket,
   updateTicket,
-  deleteTicket
+  deleteTicket,
+  createMeeting,
+  respondMeeting
 } = require('../controllers/crmOpsController');
 const {
   getCustomerPortalDashboard,
@@ -54,6 +56,10 @@ router.post('/tickets', createTicket);
 router.post('/tickets/:id/reply', replyTicket);
 router.put('/tickets/:id', updateTicket);
 router.delete('/tickets/:id', deleteTicket);
+
+// Meetings, Sprint Syncs & Architecture Calls
+router.post('/meetings', createMeeting);
+router.post('/meetings/:id/respond', respondMeeting);
 
 // Customer Portal Self-Service (Section 14)
 router.get('/portal/dashboard', getCustomerPortalDashboard);

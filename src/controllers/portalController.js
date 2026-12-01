@@ -56,7 +56,7 @@ exports.getCustomerPortalDashboard = async (req, res) => {
       Quotation.find({ tenantId, customer: customer._id }).sort({ createdAt: -1 }).lean(),
       Invoice.find({ tenantId, customer: customer._id }).sort({ createdAt: -1 }).lean(),
       Payment.find({ tenantId, customer: customer._id }).sort({ paymentDate: -1 }).lean(),
-      Meeting.find({ tenantId, customer: customer._id, date: { $gte: new Date(Date.now() - 86400000) } }).sort({ date: 1 }).lean(),
+      Meeting.find({ tenantId, customer: customer._id }).sort({ date: -1, createdAt: -1 }).lean(),
       SupportTicket.find({ tenantId, customer: customer._id }).sort({ createdAt: -1 }).lean(),
       Activity.find({ tenantId, customer: customer._id }).sort({ createdAt: -1 }).limit(20).lean(),
       CustomerDocument.find({ tenantId, customer: customer._id }).sort({ createdAt: -1 }).lean(),
@@ -98,7 +98,7 @@ exports.getCustomerPortalDashboard = async (req, res) => {
           completedProjectsCount: completedProjects.length,
           pendingQuotationsCount: quotations.filter(q => q.status === 'Sent' || q.status === 'Draft').length,
           openTicketsCount: tickets.filter(t => t.status !== 'Resolved' && t.status !== 'Closed').length,
-          upcomingMeetingsCount: upcomingMeetings.length,
+          upcomingMeetingsCount: upcomingMeetings.filter(m => !['Completed', 'Cancelled'].includes(m.status)).length,
           documentsCount: documents.length,
           contractsCount: contracts.length
         },

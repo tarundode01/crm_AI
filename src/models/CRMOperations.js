@@ -7,19 +7,72 @@ const meetingSchema = new mongoose.Schema(
     meetingId: { type: String, required: true },
     title: { type: String, required: true, trim: true },
     description: { type: String },
+    meetingType: {
+      type: String,
+      enum: [
+        'Sprint Review',
+        'Architecture Sync',
+        'Kickoff Call',
+        'UAT Demo',
+        'Executive Business Review',
+        'Support Escalation',
+        'General Sync'
+      ],
+      default: 'Sprint Review'
+    },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
     opportunity: { type: mongoose.Schema.Types.ObjectId, ref: 'Opportunity' },
-    assignedEmployee: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project' },
+    projectCode: { type: String },
+    projectName: { type: String },
+    assignedEmployee: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    hostName: { type: String, default: 'Vikram Mehta (Account Director)' },
+    requestedByName: { type: String },
+    requestedByMobile: { type: String },
     date: { type: Date, required: true },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
+    timezone: { type: String, default: 'IST (Asia/Kolkata)' },
+    platform: {
+      type: String,
+      enum: ['Google Meet', 'Zoom', 'Microsoft Teams', 'In-Person Office', 'Phone Call'],
+      default: 'Google Meet'
+    },
     location: { type: String, default: 'Google Meet' },
     onlineMeetingLink: { type: String },
+    agendaItems: [
+      {
+        topic: { type: String },
+        owner: { type: String },
+        durationMins: { type: Number, default: 15 }
+      }
+    ],
+    actionItems: [
+      {
+        task: { type: String },
+        owner: { type: String },
+        dueDate: { type: String },
+        completed: { type: Boolean, default: false }
+      }
+    ],
+    momSummary: { type: String },
     notes: { type: String },
     outcome: { type: String },
+    cancellationReason: { type: String },
+    rescheduleHistory: [
+      {
+        actor: { type: String },
+        previousDate: { type: String },
+        previousTime: { type: String },
+        newDate: { type: String },
+        newTime: { type: String },
+        reason: { type: String },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
     status: {
       type: String,
-      enum: ['Scheduled', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Rescheduled', 'No-show'],
+      enum: ['Requested', 'Scheduled', 'Confirmed', 'In Progress', 'Completed', 'Cancelled', 'Rescheduled', 'No-show'],
       default: 'Scheduled',
       index: true
     }
