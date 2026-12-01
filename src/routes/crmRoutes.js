@@ -31,7 +31,9 @@ const {
   getCustomerPortalDashboard,
   respondQuotation,
   submitFeedback,
-  updateMyProfile
+  updateMyProfile,
+  updatePortalSettings,
+  changePortalPassword
 } = require('../controllers/portalController');
 const { protect } = require('../middleware/auth');
 
@@ -82,5 +84,7 @@ router.get('/portal/dashboard', getCustomerPortalDashboard);
 router.post('/portal/quotations/:id/respond', respondQuotation);
 router.post('/portal/feedback', submitFeedback);
 router.put('/portal/profile', updateMyProfile);
+router.put('/portal/settings', updatePortalSettings);
+router.post('/portal/change-password', changePortalPassword);
 
 module.exports = router;

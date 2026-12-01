@@ -114,7 +114,27 @@ const customerSchema = new mongoose.Schema(
       whatsappConsent: { type: Boolean, default: true },
       emailConsent: { type: Boolean, default: true },
       smsConsent: { type: Boolean, default: true },
-      doNotContact: { type: Boolean, default: false }
+      doNotContact: { type: Boolean, default: false },
+      digestFrequency: { type: String, enum: ['Instant', 'Daily Summary', 'Weekly Digest'], default: 'Instant' },
+      quietHoursEnabled: { type: Boolean, default: false },
+      quietHoursStart: { type: String, default: '21:00' },
+      quietHoursEnd: { type: String, default: '08:00' },
+      alertTriggers: {
+        quotationAlerts: { type: Boolean, default: true },
+        invoicePaymentAlerts: { type: Boolean, default: true },
+        milestoneUatAlerts: { type: Boolean, default: true },
+        meetingReminders: { type: Boolean, default: true },
+        ticketSlaAlerts: { type: Boolean, default: true }
+      }
+    },
+
+    // 4.5 Portal Security & Privacy Settings
+    portalSecuritySettings: {
+      twoFactorEnabled: { type: Boolean, default: false },
+      loginAlertEmail: { type: Boolean, default: true },
+      sessionTimeoutMinutes: { type: Number, default: 60 },
+      dataExportConsent: { type: Boolean, default: true },
+      lastPasswordChangedAt: { type: Date }
     },
 
     // 15. Customer Segmentation

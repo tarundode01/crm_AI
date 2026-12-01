@@ -103,7 +103,8 @@ exports.getCustomerPortalDashboard = async (req, res) => {
           healthStatus: customer.healthStatus,
           riskIndicator: customer.riskIndicator,
           engagementScore: customer.engagementScore,
-          communicationPreferences: customer.communicationPreferences
+          communicationPreferences: customer.communicationPreferences,
+          portalSecuritySettings: customer.portalSecuritySettings
         },
         kpis: {
           totalDealValue,
@@ -436,8 +437,135 @@ exports.updateMyProfile = async (req, res) => {
         healthStatus: customer.healthStatus,
         riskIndicator: customer.riskIndicator,
         engagementScore: customer.engagementScore,
-        communicationPreferences: customer.communicationPreferences
+        communicationPreferences: customer.communicationPreferences,
+        portalSecuritySettings: customer.portalSecuritySettings
       }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Update Enterprise Notification Alerts, Quiet Hours & Security Preferences
+ */
+exports.updatePortalSettings = async (req, res) => {
+  try {
+    const mongoose = require('mongoose');
+    const tenantId = req.tenantId;
+    let customerId = req.user?.customerId;
+
+    if (!customerId || !mongoose.Types.ObjectId.isValid(customerId)) {
+      const resolved = await Customer.findOne({
+        tenantId,
+        $or: [
+          ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+          ...(customerId ? [{ customerId }] : [])
+        ]
+      }).lean();
+      if (resolved) customerId = resolved._id;
+    }
+
+    if (!customerId) {
+      return res.status(404).json({ success: false, message: 'Customer account not found' });
+    }
+
+    const { communicationPreferences, portalSecuritySettings } = req.body;
+    const existing = await Customer.findOne({ _id: customerId, tenantId });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Customer record not found' });
+    }
+
+    if (communicationPreferences) {
+      const currComm = existing.communicationPreferences ? existing.communicationPreferences.toObject?.() || existing.communicationPreferences : {};
+      const currTriggers = currComm.alertTriggers || {};
+      existing.communicationPreferences = {
+        ...currComm,
+        ...communicationPreferences,
+        alertTriggers: {
+          ...currTriggers,
+          ...(communicationPreferences.alertTriggers || {})
+        }
+      };
+    }
+
+    if (portalSecuritySettings) {
+      const currSec = existing.portalSecuritySettings ? existing.portalSecuritySettings.toObject?.() || existing.portalSecuritySettings : {};
+      existing.portalSecuritySettings = {
+        ...currSec,
+        ...portalSecuritySettings
+      };
+    }
+
+    existing.updatedBy = req.user?._id;
+    await existing.save();
+
+    await Activity.create({
+      tenantId,
+      customer: existing._id,
+      type: 'Note',
+      title: 'Notification & Security Settings Updated',
+      description: `Alert channels & portal security controls updated by ${req.user?.name || 'Customer'}.`,
+      performedBy: req.user?._id
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        communicationPreferences: existing.communicationPreferences,
+        portalSecuritySettings: existing.portalSecuritySettings
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Change Customer Portal Login Password Securely
+ */
+exports.changePortalPassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword || String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password and a new password (min 6 characters) are required.'
+      });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Authenticated user record not found' });
+    }
+
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    if (user.customerId) {
+      await Customer.findOneAndUpdate(
+        { _id: user.customerId, tenantId: req.tenantId },
+        { $set: { 'portalSecuritySettings.lastPasswordChangedAt': new Date() } }
+      ).catch(() => {});
+    }
+
+    await Activity.create({
+      tenantId: req.tenantId,
+      customer: user.customerId,
+      type: 'Note',
+      title: 'Portal Password Changed',
+      description: `Account login password updated securely by ${user.name}.`,
+      performedBy: user._id
+    }).catch(() => {});
+
+    res.status(200).json({
+      success: true,
+      message: 'Portal password updated successfully.'
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
