@@ -94,6 +94,13 @@ const callLogSchema = new mongoose.Schema(
     },
     notes: { type: String },
     recordingUrl: { type: String },
+    recordingDataUrl: { type: String },
+    recordingMimeType: { type: String },
+    recordingDurationSeconds: { type: Number, default: 0 },
+    sentToSenior: { type: Boolean, default: false },
+    sentToSeniorAt: { type: Date },
+    seniorManagerName: { type: String },
+    seniorReviewNote: { type: String },
     calledAt: { type: Date, default: Date.now, index: true }
   },
   { timestamps: true }

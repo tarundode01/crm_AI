@@ -22,6 +22,7 @@ const {
   createSalesMeeting,
   salesMeetingAction,
   logSalesCall,
+  sendCallRecordingToSenior,
   notificationsAction,
   updateEmployeeProfile,
   changeEmployeePassword,
@@ -74,6 +75,7 @@ router.post('/meetings/:id/action', salesMeetingAction);
 
 // Calls
 router.post('/calls', logSalesCall);
+router.post('/calls/:id/send-senior', sendCallRecordingToSenior);
 
 // Notifications
 router.post('/notifications/action', notificationsAction);

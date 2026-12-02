@@ -1099,24 +1099,47 @@ exports.salesMeetingAction = async (req, res) => {
  */
 exports.logSalesCall = async (req, res) => {
   try {
-    const { leadId, customerName, phone, direction = 'Outgoing', durationSeconds = 180, callStatus = 'Completed', outcome = 'Connected', notes } = req.body;
+    const {
+      leadId,
+      customerName,
+      phone,
+      direction = 'Outgoing',
+      durationSeconds = 180,
+      callStatus = 'Completed',
+      outcome = 'Connected',
+      notes,
+      recordingUrl,
+      recordingDataUrl,
+      recordingMimeType,
+      recordingDurationSeconds = 0,
+      sendToSenior = false,
+      seniorManagerName,
+      seniorReviewNote
+    } = req.body;
     if (!customerName || !phone) return res.status(400).json({ success: false, message: 'Customer name and phone are required.' });
 
     const leadDoc = leadId && mongoose.Types.ObjectId.isValid(leadId) ? await SalesLead.findById(leadId) : null;
     const count = await CallLog.countDocuments({ tenantId: req.tenantId });
+    const callCode = `CALL-${count + 8001}`;
+    const mgrName = seniorManagerName || req.user.reportingManagerName || 'Senior Sales Manager';
+    const effectiveDur = Number(recordingDurationSeconds) > 0 ? Number(recordingDurationSeconds) : (Number(durationSeconds) || 0);
+
     const call = await CallLog.create({
       tenantId: req.tenantId,
-      callId: `CALL-${count + 8001}`,
+      callId: callCode,
       employee: req.user._id,
       employeeName: req.user.name,
       ...(leadDoc ? { lead: leadDoc._id, leadCode: leadDoc.leadId } : {}),
       customerName: leadDoc?.customerName || customerName,
       phone,
       direction,
-      durationSeconds: Number(durationSeconds) || 0,
+      durationSeconds: effectiveDur,
       callStatus,
       outcome,
-      notes
+      notes,
+      ...(recordingUrl ? { recordingUrl } : {}),
+      ...(recordingDataUrl ? { recordingDataUrl, recordingMimeType: recordingMimeType || 'audio/webm', recordingDurationSeconds: effectiveDur } : {}),
+      ...(sendToSenior ? { sentToSenior: true, sentToSeniorAt: new Date(), seniorManagerName: mgrName, seniorReviewNote: seniorReviewNote || 'Submitted by Sales Executive' } : {})
     });
 
     if (leadDoc) {
@@ -1128,14 +1151,77 @@ exports.logSalesCall = async (req, res) => {
       }
       leadDoc.timeline.unshift({
         type: 'Call',
-        title: `${direction} Call — ${outcome}`,
-        description: `${Math.round((Number(durationSeconds) || 0) / 60)}m • ${notes || 'Logged from Sales Desk'}`,
+        title: `${direction} Call — ${outcome}${recordingDataUrl || recordingUrl ? ' (Recorded)' : ''}`,
+        description: `${effectiveDur}s • ${notes || 'Logged from Sales Desk'}${sendToSenior ? ` • Recording shared with ${mgrName}` : ''}`,
         actorName: req.user.name
       });
       await leadDoc.save();
     }
 
+    if (sendToSenior) {
+      const notifCount = await EmployeeNotification.countDocuments({ tenantId: req.tenantId });
+      await EmployeeNotification.create({
+        tenantId: req.tenantId,
+        notifId: `NTF-${notifCount + 9001}`,
+        employee: req.user._id,
+        category: 'Lead',
+        title: `Recording Sent to ${mgrName}`,
+        message: `Call ${callCode} recording with ${call.customerName} (${phone}) forwarded for senior review.`,
+        relatedType: 'CallLog',
+        relatedId: String(call._id)
+      });
+    }
+
     res.status(201).json({ success: true, data: call });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.sendCallRecordingToSenior = async (req, res) => {
+  try {
+    const call = await CallLog.findOne({ _id: req.params.id, tenantId: req.tenantId, employee: req.user._id });
+    if (!call) return res.status(404).json({ success: false, message: 'Call record not found.' });
+
+    const mgrName = req.body.seniorManagerName || req.user.reportingManagerName || 'Senior Sales Manager';
+    call.sentToSenior = true;
+    call.sentToSeniorAt = new Date();
+    call.seniorManagerName = mgrName;
+    if (req.body.note) call.seniorReviewNote = req.body.note;
+    await call.save();
+
+    if (call.lead) {
+      await SalesLead.updateOne(
+        { _id: call.lead },
+        {
+          $push: {
+            timeline: {
+              $each: [{
+                type: 'Call',
+                title: `Call Recording Shared with ${mgrName}`,
+                description: `${call.callId} (${call.customerName}) — ${call.seniorReviewNote || 'Submitted for senior feedback'}`,
+                actorName: req.user.name
+              }],
+              $position: 0
+            }
+          }
+        }
+      ).exec();
+    }
+
+    const notifCount = await EmployeeNotification.countDocuments({ tenantId: req.tenantId });
+    await EmployeeNotification.create({
+      tenantId: req.tenantId,
+      notifId: `NTF-${notifCount + 9001}`,
+      employee: req.user._id,
+      category: 'Lead',
+      title: `Recording Forwarded to ${mgrName}`,
+      message: `${call.callId} audio recording for ${call.customerName} is now shared with ${mgrName}.`,
+      relatedType: 'CallLog',
+      relatedId: String(call._id)
+    });
+
+    res.status(200).json({ success: true, data: call });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
