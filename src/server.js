@@ -12,6 +12,7 @@ const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const customerRoutes = require('./routes/customerRoutes');
 const crmRoutes = require('./routes/crmRoutes');
+const salesRoutes = require('./routes/salesRoutes');
 
 const app = express();
 
@@ -106,6 +107,7 @@ app.get('/health', (req, res) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/customers', customerRoutes);
 app.use('/api/v1/crm', crmRoutes);
+app.use('/api/v1/sales', salesRoutes);
 
 // 404 Handler for unknown routes
 app.use((req, res) => {

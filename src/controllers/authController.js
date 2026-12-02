@@ -98,9 +98,18 @@ exports.login = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        mobile: user.mobile,
         role: user.role,
         tenantId: user.tenantId,
-        customerId: user.customerId
+        customerId: user.customerId,
+        employeeId: user.employeeId,
+        designation: user.designation,
+        department: user.department,
+        reportingManagerName: user.reportingManagerName,
+        availabilityStatus: user.availabilityStatus,
+        monthlySalesTarget: user.monthlySalesTarget,
+        joiningDate: user.joiningDate,
+        permissions: user.permissions || []
       }
     });
   } catch (err) {
@@ -184,6 +193,72 @@ exports.registerCustomer = async (req, res) => {
         role: user.role,
         tenantId: user.tenantId,
         customerId: customer._id
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Register Sales Employee (Shared Multi-Tenant SaaS Auth)
+ * POST /api/v1/auth/register-sales
+ */
+exports.registerSalesEmployee = async (req, res) => {
+  try {
+    const { name, email, password, mobile, designation, department, monthlySalesTarget } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
+    }
+
+    let tenant = await Tenant.findOne().lean();
+    if (!tenant) {
+      tenant = await Tenant.create({ name: 'Balaji Enterprise', slug: 'balaji' });
+    }
+
+    const existingUser = await User.findOne({ tenantId: tenant._id, email: email.toLowerCase() }).select('_id').lean();
+    if (existingUser) {
+      return res.status(400).json({ success: false, message: 'An employee account with this email already exists.' });
+    }
+
+    const empCode = `EMP-${Date.now().toString().slice(-5)}`;
+    const user = await User.create({
+      tenantId: tenant._id,
+      name,
+      email: email.toLowerCase(),
+      password,
+      mobile: mobile || '+91 98200 11223',
+      role: 'Sales Executive',
+      employeeId: empCode,
+      designation: designation || 'Senior Sales Executive',
+      department: department || 'Enterprise Sales & Revenue',
+      reportingManagerName: 'Vikram Mehta (VP Sales)',
+      availabilityStatus: 'Available',
+      monthlySalesTarget: Number(monthlySalesTarget) || 500000,
+      permissions: ['view', 'create', 'edit', 'export']
+    });
+
+    const token = signToken(user._id);
+
+    res.status(201).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        mobile: user.mobile,
+        role: user.role,
+        tenantId: user.tenantId,
+        employeeId: user.employeeId,
+        designation: user.designation,
+        department: user.department,
+        reportingManagerName: user.reportingManagerName,
+        availabilityStatus: user.availabilityStatus,
+        monthlySalesTarget: user.monthlySalesTarget,
+        joiningDate: user.joiningDate,
+        permissions: user.permissions
       }
     });
   } catch (err) {

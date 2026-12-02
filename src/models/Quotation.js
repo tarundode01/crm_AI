@@ -21,6 +21,8 @@ const quotationSchema = new mongoose.Schema(
     preparedByName: { type: String, default: 'Vikram Mehta (Commercial Director)' },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
     opportunity: { type: mongoose.Schema.Types.ObjectId, ref: 'Opportunity' },
+    salesLead: { type: mongoose.Schema.Types.ObjectId, ref: 'SalesLead' },
+    salesDeal: { type: mongoose.Schema.Types.ObjectId, ref: 'SalesDeal' },
     quotationDate: { type: Date, default: Date.now },
     validUntil: { type: Date, required: true },
     lineItems: [lineItemSchema],
@@ -29,6 +31,9 @@ const quotationSchema = new mongoose.Schema(
     taxTotal: { type: Number, default: 0 },
     totalAmount: { type: Number, default: 0 },
     termsAndConditions: { type: String },
+    deliveryDetails: { type: String },
+    submittedForApprovalAt: { type: Date },
+    approvedByName: { type: String },
     paymentMilestones: [
       {
         milestoneName: String,
@@ -40,7 +45,7 @@ const quotationSchema = new mongoose.Schema(
     ],
     status: {
       type: String,
-      enum: ['Draft', 'Sent', 'Viewed', 'Accepted', 'Rejected', 'Expired', 'Revised', 'Cancelled'],
+      enum: ['Draft', 'Pending Approval', 'Approved', 'Sent', 'Viewed', 'Accepted', 'Rejected', 'Revision Requested', 'Expired', 'Revised', 'Cancelled'],
       default: 'Draft',
       index: true
     },

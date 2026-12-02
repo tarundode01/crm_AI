@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { registerTenant, registerCustomer, login, getMe } = require('../controllers/authController');
+const { registerTenant, registerCustomer, registerSalesEmployee, login, getMe } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
 router.post('/register-tenant', registerTenant);
 router.post('/register-customer', registerCustomer);
+router.post('/register-sales', registerSalesEmployee);
 router.post('/login', login);
 router.get('/me', protect, getMe);
 

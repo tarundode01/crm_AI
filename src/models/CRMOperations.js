@@ -16,7 +16,14 @@ const meetingSchema = new mongoose.Schema(
         'UAT Demo',
         'Executive Business Review',
         'Support Escalation',
-        'General Sync'
+        'General Sync',
+        'Online Meeting',
+        'Offline Meeting',
+        'Product Demo',
+        'Sales Discussion',
+        'Requirement Discussion',
+        'Negotiation Meeting',
+        'Follow-up Meeting'
       ],
       default: 'Sprint Review'
     },
@@ -104,7 +111,13 @@ const taskSchema = new mongoose.Schema(
         'Document Collection',
         'Project Discussion',
         'Support Follow-up',
-        'Custom Task'
+        'Custom Task',
+        'Customer Call',
+        'Send Quotation',
+        'Product Demo',
+        'Requirement Collection',
+        'Payment Follow-up',
+        'General Sales Task'
       ],
       default: 'Phone Call'
     },
