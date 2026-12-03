@@ -4,11 +4,8 @@ const SalesLead = require('../models/SalesLead');
 const SalesDeal = require('../models/SalesDeal');
 const Customer = require('../models/Customer');
 const Quotation = require('../models/Quotation');
-const Task = require('../models/Task');
-const FollowUp = require('../models/FollowUp');
-const Meeting = require('../models/Meeting');
-const CallLog = require('../models/CallLog');
-const EmployeeNotification = require('../models/EmployeeNotification');
+const { Meeting, Task } = require('../models/CRMOperations');
+const { FollowUp, CallLog, EmployeeNotification } = require('../models/SalesWorkspaceAssets');
 
 const isToday = (dt) => {
   if (!dt) return false;
