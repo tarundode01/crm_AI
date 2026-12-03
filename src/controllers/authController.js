@@ -206,7 +206,8 @@ exports.registerCustomer = async (req, res) => {
  */
 exports.registerSalesEmployee = async (req, res) => {
   try {
-    const { name, email, password, mobile, designation, department, monthlySalesTarget } = req.body;
+    const { name, email, password, mobile, designation, department, monthlySalesTarget, role } = req.body;
+    const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : 'Sales Executive';
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
@@ -229,14 +230,14 @@ exports.registerSalesEmployee = async (req, res) => {
       email: email.toLowerCase(),
       password,
       mobile: mobile || '+91 98200 11223',
-      role: 'Sales Executive',
+      role: allowedRole,
       employeeId: empCode,
-      designation: designation || 'Senior Sales Executive',
+      designation: designation || (allowedRole === 'Sales Manager' ? 'Sales Manager' : 'Senior Sales Executive'),
       department: department || 'Enterprise Sales & Revenue',
-      reportingManagerName: 'Vikram Mehta (VP Sales)',
+      reportingManagerName: allowedRole === 'Sales Manager' ? 'Business Admin / VP Sales' : 'Vikram Mehta (VP Sales)',
       availabilityStatus: 'Available',
-      monthlySalesTarget: Number(monthlySalesTarget) || 500000,
-      permissions: ['view', 'create', 'edit', 'export']
+      monthlySalesTarget: Number(monthlySalesTarget) || (allowedRole === 'Sales Manager' ? 2500000 : 500000),
+      permissions: allowedRole === 'Sales Manager' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
     });
 
     const token = signToken(user._id);
