@@ -206,8 +206,12 @@ exports.registerCustomer = async (req, res) => {
  */
 exports.registerSalesEmployee = async (req, res) => {
   try {
-    const { name, email, password, mobile, designation, department, monthlySalesTarget, role } = req.body;
+    const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey } = req.body;
     const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : 'Sales Executive';
+
+    if (allowedRole === 'Sales Manager' && String(managerSecretKey || '').trim() !== (process.env.MANAGER_SECRET_KEY || '123456789')) {
+      return res.status(403).json({ success: false, message: 'Invalid Sales Manager Security Key.' });
+    }
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
