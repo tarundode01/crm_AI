@@ -1661,12 +1661,17 @@ exports.submitPublicCustomerLead = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Customer name and phone are required' });
     }
 
-    const safeTenant = String(tenantId || 'default').trim() || 'default';
-    const count = await SalesLead.countDocuments({ tenantId: safeTenant });
+    let resolvedTenantId = String(tenantId || '').trim();
+    if (!resolvedTenantId || resolvedTenantId === 'default' || !/^[0-9a-fA-F]{24}$/.test(resolvedTenantId)) {
+      const Tenant = require('../models/Tenant');
+      const defaultTenant = await Tenant.findOne().select('_id').lean();
+      resolvedTenantId = defaultTenant?._id || 'default';
+    }
+    const count = await SalesLead.countDocuments({ tenantId: resolvedTenantId });
     const leadId = `LD-${count + 1001}`;
 
     const lead = await SalesLead.create({
-      tenantId: safeTenant,
+      tenantId: resolvedTenantId,
       leadId,
       customerName: String(customerName).trim(),
       companyName: companyName ? String(companyName).trim() : '',
