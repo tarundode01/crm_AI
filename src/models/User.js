@@ -33,6 +33,7 @@ const userSchema = new mongoose.Schema(
     monthlySalesTarget: { type: Number, default: 500000 },
     avatar: { type: String },
     isActive: { type: Boolean, default: true },
+    accountStatus: { type: String, enum: ['Pending', 'Approved', 'Rejected'], default: 'Approved' },
     lastLogin: { type: Date },
     activeSessions: [{ device: String, ip: String, tokenHash: String, loggedInAt: Date }]
   },

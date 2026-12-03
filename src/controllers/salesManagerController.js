@@ -36,6 +36,7 @@ exports.getManagerDashboard = async (req, res) => {
       User.find({
         tenantId,
         role: { $in: ['Sales Executive', 'Sales Employee', 'Sales Manager'] },
+        accountStatus: { $nin: ['Pending', 'Rejected'] },
         isActive: { $ne: false },
       })
         .select('-password -__v')
@@ -370,5 +371,43 @@ exports.sendAnnouncement = async (req, res) => {
     res.status(201).json({ success: true, message: `Announcement sent to ${targets.length} team member(s).` });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+// GET /api/v1/sales-manager/account-requests
+exports.getAccountRequests = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const requests = await User.find({ tenantId, role: 'Sales Executive' })
+      .select('name email mobile employeeId designation department accountStatus createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.status(200).json({ success: true, data: requests });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// PATCH /api/v1/sales-manager/account-requests/:employeeId
+exports.updateAccountRequest = async (req, res) => {
+  try {
+    const tenantId = req.user.tenantId;
+    const { employeeId } = req.params;
+    const { status } = req.body;
+    if (!['Approved', 'Rejected', 'Pending'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status' });
+    }
+    const updated = await User.findOneAndUpdate(
+      { _id: employeeId, tenantId, role: 'Sales Executive' },
+      { $set: { accountStatus: status, isActive: status !== 'Rejected' } },
+      { new: true }
+    ).select('name email employeeId accountStatus');
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Employee request not found' });
+    }
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

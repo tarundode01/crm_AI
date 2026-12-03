@@ -8,6 +8,8 @@ const {
   setEmployeeTarget,
   assignTask,
   sendAnnouncement,
+  getAccountRequests,
+  updateAccountRequest,
 } = require('../controllers/salesManagerController');
 
 // Strict RBAC: Only Sales Manager or Admin can access any Sales Manager endpoint
@@ -19,5 +21,7 @@ router.post('/quotations/:id/review', reviewQuotation);
 router.post('/targets', setEmployeeTarget);
 router.post('/tasks', assignTask);
 router.post('/announcements', sendAnnouncement);
+router.get('/account-requests', getAccountRequests);
+router.patch('/account-requests/:employeeId', updateAccountRequest);
 
 module.exports = router;

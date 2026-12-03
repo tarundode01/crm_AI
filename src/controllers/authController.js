@@ -85,6 +85,12 @@ exports.login = async (req, res) => {
     if (!user.isActive) {
       return res.status(403).json({ success: false, message: 'Your account has been deactivated. Contact Admin.' });
     }
+    if (user.accountStatus === 'Pending') {
+      return res.status(403).json({ success: false, accountStatus: 'Pending', message: 'Your account is pending Sales Manager approval.' });
+    }
+    if (user.accountStatus === 'Rejected') {
+      return res.status(403).json({ success: false, accountStatus: 'Rejected', message: 'Your account request was rejected by the Sales Manager.' });
+    }
 
     // High performance background non-blocking lastLogin update
     User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }).exec();
@@ -241,8 +247,26 @@ exports.registerSalesEmployee = async (req, res) => {
       reportingManagerName: allowedRole === 'Sales Manager' ? 'Business Admin / VP Sales' : 'Vikram Mehta (VP Sales)',
       availabilityStatus: 'Available',
       monthlySalesTarget: Number(monthlySalesTarget) || (allowedRole === 'Sales Manager' ? 2500000 : 500000),
+      accountStatus: allowedRole === 'Sales Manager' ? 'Approved' : 'Pending',
       permissions: allowedRole === 'Sales Manager' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
     });
+
+    if (allowedRole !== 'Sales Manager') {
+      return res.status(201).json({
+        success: true,
+        pendingApproval: true,
+        message: 'Account request submitted! Waiting for Sales Manager approval.',
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          tenantId: user.tenantId,
+          employeeId: user.employeeId,
+          accountStatus: user.accountStatus
+        }
+      });
+    }
 
     const token = signToken(user._id);
 
@@ -281,5 +305,25 @@ exports.getMe = async (req, res) => {
     res.status(200).json({ success: true, data: user });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+/**
+ * Live Account Approval Status Check (for pending Sales Executives)
+ */
+exports.getAccountStatus = async (req, res) => {
+  try {
+    const email = String(req.query.email || '').toLowerCase().trim();
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+    const user = await User.findOne({ email }).select('name email role accountStatus employeeId').lean();
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+    return res.status(200).json({ success: true, data: user });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

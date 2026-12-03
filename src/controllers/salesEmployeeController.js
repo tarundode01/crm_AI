@@ -266,9 +266,9 @@ exports.createLead = async (req, res) => {
       specialInstructions,
       priority,
       leadScore: scoreBase,
-      lifecycleStage: 'Assigned',
-      assignedTo: emp._id,
-      assignedToName: emp.name,
+      lifecycleStage: req.body.assignedTo ? 'Assigned' : 'New',
+      assignedTo: req.body.assignedTo || null,
+      assignedToName: req.body.assignedTo ? emp.name : 'Unassigned',
       slaDeadlineAt: new Date(Date.now() + 30 * 60000), // 30 min SLA response rule
       isDuplicateFlagged: Boolean(dupMatch),
       duplicateOfLeadId: dupMatch?.leadId,
@@ -793,10 +793,23 @@ exports.salesQuotationAction = async (req, res) => {
     const quotation = await Quotation.findOne({ _id: req.params.id, tenantId: req.tenantId, createdBy: req.user._id });
     if (!quotation) return res.status(404).json({ success: false, message: 'Quotation not found.' });
 
-    const { action, notes } = req.body;
+    const { action, notes, title, customerName, items, subtotal, discountAmount, taxAmount, totalAmount, deliveryDetails, termsAndConditions } = req.body;
     const canSendDirect = req.user.role === 'Admin' || req.user.role === 'Sales Manager' || (req.user.permissions || []).includes('approve');
 
-    if (action === 'submit_approval') {
+    if (action === 'edit') {
+      if (title !== undefined) quotation.title = title;
+      if (customerName !== undefined) quotation.customerName = customerName;
+      if (Array.isArray(items)) quotation.items = items;
+      if (subtotal !== undefined) quotation.subtotal = subtotal;
+      if (discountAmount !== undefined) quotation.discountAmount = discountAmount;
+      if (taxAmount !== undefined) quotation.taxAmount = taxAmount;
+      if (totalAmount !== undefined) quotation.totalAmount = totalAmount;
+      if (deliveryDetails !== undefined) quotation.deliveryDetails = deliveryDetails;
+      if (termsAndConditions !== undefined) quotation.termsAndConditions = termsAndConditions;
+    } else if (action === 'delete') {
+      await Quotation.deleteOne({ _id: quotation._id, tenantId: req.tenantId });
+      return res.status(200).json({ success: true, message: 'Quotation deleted.' });
+    } else if (action === 'submit_approval') {
       quotation.status = 'Pending Approval';
       quotation.submittedForApprovalAt = new Date();
     } else if (action === 'send_customer') {
@@ -953,8 +966,12 @@ exports.completeOrRescheduleFollowUp = async (req, res) => {
         reason: reason || 'Rescheduled by Sales Executive',
         actorName: req.user.name
       });
-      if (newDate) fu.followUpDate = new Date(newDate);
+      if (newDate) {
+        const parsed = new Date(String(newDate).includes('T') ? newDate : `${newDate}T12:00:00`);
+        if (!Number.isNaN(parsed.getTime())) fu.followUpDate = parsed;
+      }
       if (newTime) fu.followUpTime = newTime;
+      if (reason) fu.note = reason;
       fu.status = 'Rescheduled';
       await fu.save();
       return res.status(200).json({ success: true, data: fu });
@@ -1304,8 +1321,8 @@ exports.aiSalesAssist = async (req, res) => {
       const nextBestAction = !lead.firstContactedAt
         ? 'PRIORITY SLA: Call customer immediately to record initial requirement & confirm buying timeline.'
         : lead.lifecycleStage === 'Qualified'
-        ? 'Convert Lead to Pipeline Deal and draft formal GST Quotation for Manager Approval.'
-        : 'Schedule a 15-minute Product Demo + follow-up reminder.';
+          ? 'Convert Lead to Pipeline Deal and draft formal GST Quotation for Manager Approval.'
+          : 'Schedule a 15-minute Product Demo + follow-up reminder.';
 
       return res.status(200).json({ success: true, data: { mode, summary, draft, nextBestAction } });
     }
@@ -1620,5 +1637,63 @@ exports.seedSalesDemoWorkspace = async (req, res) => {
     res.status(201).json({ success: true, message: 'Sample enterprise sales data seeded cleanly.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+// Public SaaS Customer Portal Lead Submission (Tenant-Isolated, routes to Sales Manager first)
+exports.submitPublicCustomerLead = async (req, res) => {
+  try {
+    const {
+      tenantId = 'default',
+      customerName,
+      companyName,
+      phone,
+      email,
+      source = 'SaaS Customer Portal',
+      productInterestedIn = 'CRM Enterprise Suite',
+      estimatedBudget = 0,
+      businessRequirements = '',
+      priority = 'High'
+    } = req.body;
+
+    if (!customerName || !phone) {
+      return res.status(400).json({ success: false, message: 'Customer name and phone are required' });
+    }
+
+    const safeTenant = String(tenantId || 'default').trim() || 'default';
+    const count = await SalesLead.countDocuments({ tenantId: safeTenant });
+    const leadId = `LD-${count + 1001}`;
+
+    const lead = await SalesLead.create({
+      tenantId: safeTenant,
+      leadId,
+      customerName: String(customerName).trim(),
+      companyName: companyName ? String(companyName).trim() : '',
+      phone: String(phone).trim(),
+      email: email ? String(email).toLowerCase().trim() : undefined,
+      source,
+      sourcePlatform: source,
+      productInterestedIn,
+      estimatedBudget: Number(estimatedBudget) || 0,
+      businessRequirements,
+      priority,
+      leadScore: Number(estimatedBudget) >= 200000 ? 85 : 70,
+      lifecycleStage: 'New',
+      assignedTo: null,
+      assignedToName: 'Unassigned',
+      slaDeadlineAt: new Date(Date.now() + 30 * 60000),
+      timeline: [
+        {
+          type: 'Created',
+          title: `SaaS Customer Portal Lead (${source})`,
+          description: `${customerName}${companyName ? ` (${companyName})` : ''} submitted an inquiry for ${productInterestedIn}.`
+        }
+      ]
+    });
+
+    return res.status(201).json({ success: true, data: { leadId: lead.leadId, tenantId: lead.tenantId } });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Failed to submit customer lead', error: error.message });
   }
 };

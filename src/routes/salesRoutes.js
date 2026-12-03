@@ -27,9 +27,13 @@ const {
   updateEmployeeProfile,
   changeEmployeePassword,
   aiSalesAssist,
-  seedSalesDemoWorkspace
+  seedSalesDemoWorkspace,
+  submitPublicCustomerLead
 } = require('../controllers/salesEmployeeController');
 const { protect, authorize } = require('../middleware/auth');
+
+// Public SaaS Customer Portal Lead Submission (Tenant-Isolated, goes to Manager first)
+router.post('/public-lead', submitPublicCustomerLead);
 
 // Protect all Sales Employee workspace routes & strictly block unauthorized Customer Portal Users
 router.use(protect);
