@@ -1145,8 +1145,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                     <input
                       type="text"
-                      value={teamSearch}
-                      onChange={(e) => setTeamSearch(e.target.value)}
+                      value={teamSalesSearch}
+                      onChange={(e) => setTeamSalesSearch(e.target.value)}
                       placeholder="Search by name, email, employee ID, designation..."
                       className="sales-input"
                       style={{ flex: '1 1 260px', maxWidth: '380px', background: '#FFFFFF' }}
