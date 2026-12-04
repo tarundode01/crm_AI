@@ -2589,12 +2589,12 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
                     <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase', marginBottom: '4px' }}>Total Team Calls</div>
                     <div style={{ fontSize: '28px', fontWeight: 900, color: '#0F172A' }}>{totalCalls}</div>
-                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalDuration > 0 ? `${Math.floor(totalDuration / 60)}m ${totalDuration % 60}s` total talk time : '—'}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalDuration > 0 ? `${Math.floor(totalDuration / 60)}m ${totalDuration % 60}s total talk time` : '—'}</div>
                   </div>
                   <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
                     <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase', marginBottom: '4px' }}>Completed Calls</div>
                     <div style={{ fontSize: '28px', fontWeight: 900, color: '#059669' }}>{completedCalls}</div>
-                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalCalls > 0 ? `${Math.round((completedCalls / totalCalls) * 100)}%` success : '0%'} success rate</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalCalls > 0 ? `${Math.round((completedCalls / totalCalls) * 100)}% success rate` : '0% success rate'}</div>
                   </div>
                   <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #FFF1F2, #FFFFFF)', borderLeft: '4px solid #E11D48' }}>
                     <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', textTransform: 'uppercase', marginBottom: '4px' }}>Missed Calls</div>
