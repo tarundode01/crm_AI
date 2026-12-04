@@ -1060,12 +1060,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 2: TEAM & TARGETS */}
           {tab === 'team' && (() => {
-            // Team state for view mode & search
-            const [teamViewMode, setTeamViewMode] = React.useState<'table' | 'cards'>('table');
-            const [teamSearch, setTeamSearch] = React.useState('');
-
             const filteredTeam = teamMembers.filter((m: any) => {
-              const q = teamSearch.trim().toLowerCase();
+              const q = teamSalesSearch.trim().toLowerCase();
               if (!q) return true;
               return (
                 (m.name || '').toLowerCase().includes(q) ||
@@ -1131,15 +1127,15 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
                       <button
                         type="button"
-                        onClick={() => setTeamViewMode('table')}
-                        style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}
+                        onClick={() => setTeamSalesViewMode('table')}
+                        style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamSalesViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamSalesViewMode === 'table' ? '#FFFFFF' : '#475569' }}
                       >
                         Table
                       </button>
                       <button
                         type="button"
-                        onClick={() => setTeamViewMode('cards')}
-                        style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}
+                        onClick={() => setTeamSalesViewMode('cards')}
+                        style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamSalesViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamSalesViewMode === 'cards' ? '#FFFFFF' : '#475569' }}
                       >
                         Cards
                       </button>
@@ -1165,7 +1161,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {/* TABLE VIEW (DEFAULT) */}
-                  {teamViewMode === 'table' ? (
+                  {teamSalesViewMode === 'table' ? (
                     <div className="sales-table-wrap" style={{ borderTop: '1px solid #E2E8F0' }}>
                       <table className="sales-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
