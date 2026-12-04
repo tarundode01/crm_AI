@@ -7,12 +7,14 @@ node_modules/
 .env.development
 .env.production
 .env.*.local
+!.env.example
 
 # Build outputs
 dist/
 build/
 .vercel/
 .next/
+coverage/
 
 # Logs & OS files
 logs/
@@ -30,5 +32,4 @@ Thumbs.db
 *.swo
 
 # Misc
-coverage/
 .turbo/
