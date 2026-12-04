@@ -56,7 +56,7 @@ exports.createOpportunity = async (req, res) => {
         companyName: cust?.companyName || '',
         phone: cust?.mobile || cust?.phone || req.user?.mobile || 'N/A',
         email: cust?.email || req.user?.email || undefined,
-        source: 'Customer Portal',
+        source: 'Website',
         sourcePlatform: 'Customer Portal',
         productInterestedIn: productInterestedIn || title || 'Enterprise CRM',
         estimatedBudget: Number(budget) || 0,

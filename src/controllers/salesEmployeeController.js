@@ -1650,7 +1650,7 @@ exports.submitPublicCustomerLead = async (req, res) => {
       companyName,
       phone,
       email,
-      source = 'SaaS Customer Portal',
+      source = 'Website',
       productInterestedIn = 'CRM Enterprise Suite',
       estimatedBudget = 0,
       businessRequirements = '',
