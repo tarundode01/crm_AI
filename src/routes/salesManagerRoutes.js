@@ -10,6 +10,7 @@ const {
   sendAnnouncement,
   getAccountRequests,
   updateAccountRequest,
+  clearDemoData,
 } = require('../controllers/salesManagerController');
 
 // Strict RBAC: Only Sales Manager or Admin can access any Sales Manager endpoint
@@ -23,5 +24,6 @@ router.post('/tasks', assignTask);
 router.post('/announcements', sendAnnouncement);
 router.get('/account-requests', getAccountRequests);
 router.patch('/account-requests/:employeeId', updateAccountRequest);
+router.delete('/demo-data', clearDemoData);
 
 module.exports = router;

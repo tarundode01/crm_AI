@@ -412,3 +412,16 @@ exports.updateAccountRequest = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+
+// DELETE /api/v1/sales-manager/demo-data
+exports.clearDemoData = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const demoNames = ['Rohan Kulkarni', 'Ananya Verma', 'Siddharth Joshi'];
+    const result = await SalesLead.deleteMany({ tenantId, customerName: { $in: demoNames } });
+    return res.status(200).json({ success: true, deletedCount: result.deletedCount || 0 });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
