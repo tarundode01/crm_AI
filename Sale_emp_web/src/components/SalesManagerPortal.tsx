@@ -2692,20 +2692,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
               </div>
             );
-          })()}                            </div>
-                            <div style={{ fontSize: '11px', fontWeight: 800, color: stStyle.color }}>{f.status}</div>
-                          </div>
-                        );
-                      })}
-                      {followUps.length === 0 && (
-                        <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8' }}>No follow-ups scheduled.</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
           })()}
+        </main>
 
           {/* TAB 7: TASKS & ANNOUNCEMENTS */}
           {tab === 'announcements' && (
