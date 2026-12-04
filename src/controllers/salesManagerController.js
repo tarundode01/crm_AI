@@ -216,6 +216,7 @@ exports.assignLeads = async (req, res) => {
 
     await EmployeeNotification.create({
       tenantId: req.tenantId,
+      notifId: `NTF-${Date.now().toString().slice(-6)}`,
       employee: emp._id,
       category: 'Lead',
       title: `${leadIds.length} Lead(s) Assigned`,
@@ -292,6 +293,7 @@ exports.setEmployeeTarget = async (req, res) => {
 
     await EmployeeNotification.create({
       tenantId: req.tenantId,
+      notifId: `NTF-${Date.now().toString().slice(-6)}`,
       employee: emp._id,
       category: 'System',
       title: 'Monthly Sales Target Updated',
