@@ -198,6 +198,7 @@ exports.assignLeads = async (req, res) => {
       {
         $set: {
           assignedTo: emp._id,
+          assignedToName: emp.name,
           assignedAt: new Date(),
           lifecycleStage: 'Assigned',
         },
