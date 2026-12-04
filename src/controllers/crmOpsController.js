@@ -44,6 +44,35 @@ exports.createOpportunity = async (req, res) => {
       performedBy: req.user._id
     });
 
+    // Also route customer enquiry to Sales Manager's Lead Distribution queue
+    try {
+      const SalesLead = require('../models/SalesLead');
+      const cust = targetCustomerId ? await Customer.findById(targetCustomerId).lean() : null;
+      const leadCount = await SalesLead.countDocuments({ tenantId });
+      await SalesLead.create({
+        tenantId,
+        leadId: `LD-${leadCount + 1001}`,
+        customerName: cust?.contactName || cust?.name || req.user?.name || 'Customer Enquiry',
+        companyName: cust?.companyName || '',
+        phone: cust?.mobile || cust?.phone || req.user?.mobile || 'N/A',
+        email: cust?.email || req.user?.email || undefined,
+        source: 'Customer Portal',
+        sourcePlatform: 'Customer Portal',
+        productInterestedIn: productInterestedIn || title || 'Enterprise CRM',
+        estimatedBudget: Number(budget) || 0,
+        expectedTimeline: expectedTimeline || '',
+        businessRequirements: req.body.requirementDescription || '',
+        priority: priority || 'High',
+        leadScore: Number(budget) >= 200000 ? 85 : 72,
+        lifecycleStage: 'New',
+        assignedTo: null,
+        assignedToName: 'Unassigned',
+        slaDeadlineAt: new Date(Date.now() + 30 * 60000),
+      });
+    } catch {
+      // non-blocking
+    }
+
     res.status(201).json({ success: true, data: opportunity });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
