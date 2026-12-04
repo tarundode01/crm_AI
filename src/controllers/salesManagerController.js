@@ -419,8 +419,28 @@ exports.clearDemoData = async (req, res) => {
   try {
     const tenantId = req.tenantId;
     const demoNames = ['Rohan Kulkarni', 'Ananya Verma', 'Siddharth Joshi'];
-    const result = await SalesLead.deleteMany({ tenantId, customerName: { $in: demoNames } });
-    return res.status(200).json({ success: true, deletedCount: result.deletedCount || 0 });
+    const demoRegex = /Rohan Kulkarni|Ananya Verma|Siddharth Joshi|Apex FinTech|NovaCare|Kinetix/i;
+
+    const [leadsRes, dealsRes, custRes, fuRes, callsRes, tasksRes, quotesRes] = await Promise.all([
+      SalesLead.deleteMany({ tenantId, customerName: { $in: demoNames } }),
+      SalesDeal.deleteMany({ tenantId, $or: [{ customerName: { $in: demoNames } }, { dealName: demoRegex }] }),
+      Customer.deleteMany({ tenantId, $or: [{ contactName: { $in: demoNames } }, { companyName: demoRegex }] }),
+      SalesFollowUp.deleteMany({ tenantId, customerName: { $in: demoNames } }),
+      SalesCallLog.deleteMany({ tenantId, customerName: { $in: demoNames } }),
+      SalesTask.deleteMany({ tenantId, title: demoRegex }),
+      SalesQuotation.deleteMany({ tenantId, customerName: { $in: demoNames } }),
+    ]);
+
+    const totalDeleted =
+      (leadsRes.deletedCount || 0) +
+      (dealsRes.deletedCount || 0) +
+      (custRes.deletedCount || 0) +
+      (fuRes.deletedCount || 0) +
+      (callsRes.deletedCount || 0) +
+      (tasksRes.deletedCount || 0) +
+      (quotesRes.deletedCount || 0);
+
+    return res.status(200).json({ success: true, deletedCount: totalDeleted });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
