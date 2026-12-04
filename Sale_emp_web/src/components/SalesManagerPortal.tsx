@@ -2691,8 +2691,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
                 </div>
               </div>
-            );
-          })()}
+            });
+          })}
         </main>
 
           {/* TAB 7: TASKS & ANNOUNCEMENTS */}
@@ -2961,12 +2961,13 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   )}
                 </div>
               </div>
-            );
-          })()}
+          })()
         </main>
       </div>
+    );
+  };
 
-      {/* Employee 360 Quick Profile Modal */}
+  {/* Employee 360 Quick Profile Modal */}
       {selectedEmp && (
         <div className="sales-modal-backdrop" style={{ zIndex: 9999 }}>
           <div className="sales-modal-card" style={{ maxWidth: '520px', padding: 0, overflow: 'hidden' }}>
