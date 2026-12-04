@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  BellRing,
   Briefcase,
   CheckCircle2,
   ChevronDown,
@@ -2558,38 +2559,139 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           })()}
 
           {/* TAB 6: TEAM CALLS & FOLLOW-UPS */}
-          {tab === 'activities' && (
-            <div className="sales-grid-2">
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
-                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Recent Team Calls ({calls.length})</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {calls.slice(0, 12).map((c: any) => (
-                    <div key={c._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <div>
-                        <strong>{c.customerName}</strong> ({c.employee?.name || 'Exec'})
-                        <div style={{ fontSize: '11px', color: '#64748B' }}>{c.direction} • {c.outcome}</div>
+          {tab === 'activities' && (() => {
+            const totalCalls = calls.length;
+            const completedCalls = calls.filter((c: any) => c.callStatus === 'Completed').length;
+            const missedCalls = calls.filter((c: any) => c.callStatus === 'Missed').length;
+            const totalDuration = calls.reduce((s, c: any) => s + (Number(c.durationSeconds) || 0), 0);
+            const totalFollowUps = followUps.length;
+            const pendingFollowUps = followUps.filter((f: any) => f.status !== 'Completed').length;
+            const overdueFollowUps = followUps.filter((f: any) => f.status === 'Overdue').length;
+
+            const directionStyle = (dir: string) => dir === 'Outgoing'
+              ? { bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE', dot: '#2563EB', label: 'Outgoing' }
+              : { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0', dot: '#059669', label: 'Incoming' };
+
+            const statusStyle = (st: string) => {
+              switch (st) {
+                case 'Completed': return { bg: '#DCFCE7', color: '#15803D', border: '#A7F3D0', dot: '#15803D' };
+                case 'Overdue': return { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3', dot: '#BE123C' };
+                case 'Upcoming': return { bg: '#FEF3C7', color: '#B45309', border: '#FDE68A', dot: '#B45309' };
+                case 'Rescheduled': return { bg: '#F1F5F9', color: '#64748B', border: '#E2E8F0', dot: '#64748B' };
+                default: return { bg: '#F1F5F9', color: '#64748B', border: '#E2E8F0', dot: '#64748B' };
+              }
+            };
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {/* KPI Header Cards */}
+                <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase', marginBottom: '4px' }}>Total Team Calls</div>
+                    <div style={{ fontSize: '28px', fontWeight: 900, color: '#0F172A' }}>{totalCalls}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalDuration > 0 ? `${Math.floor(totalDuration / 60)}m ${totalDuration % 60}s` total talk time : '—'}</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase', marginBottom: '4px' }}>Completed Calls</div>
+                    <div style={{ fontSize: '28px', fontWeight: 900, color: '#059669' }}>{completedCalls}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{totalCalls > 0 ? `${Math.round((completedCalls / totalCalls) * 100)}%` success : '0%'} success rate</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #FFF1F2, #FFFFFF)', borderLeft: '4px solid #E11D48' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', textTransform: 'uppercase', marginBottom: '4px' }}>Missed Calls</div>
+                    <div style={{ fontSize: '28px', fontWeight: 900, color: '#BE123C' }}>{missedCalls}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{missedCalls > 0 ? 'Needs follow-up' : 'All connected'}</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '16px 18px', background: 'linear-gradient(135deg, #FEF3C7, #FFFFFF)', borderLeft: '4px solid #D97706' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#B45309', textTransform: 'uppercase', marginBottom: '4px' }}>Pending Follow-ups</div>
+                    <div style={{ fontSize: '28px', fontWeight: 900, color: '#B45309' }}>{pendingFollowUps}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '3px' }}>{overdueFollowUps} overdue</div>
+                  </div>
+                </div>
+
+                <div className="sales-grid-2">
+                  {/* RECENT TEAM CALLS */}
+                  <div className="sales-card sales-card-anim" style={{ padding: '0', borderRadius: '16px', border: '1px solid #E2E8F0', background: '#FFFFFF', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <div style={{ background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)', padding: '14px 18px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <PhoneCall size={16} color="#FDE68A" />
+                        <div style={{ fontSize: '15px', fontWeight: 900 }}>Recent Team Calls</div>
                       </div>
-                      <span style={{ fontWeight: 800, color: '#803160' }}>{Math.floor((c.durationSeconds || 0) / 60)}m {(c.durationSeconds || 0) % 60}s</span>
+                      <span style={{ fontSize: '11px', fontWeight: 800, background: 'rgba(255,255,255,0.2)', padding: '3px 10px', borderRadius: '999px' }}>{totalCalls} Calls</span>
                     </div>
-                  ))}
+                    <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '420px', overflowY: 'auto' }}>
+                      {calls.slice(0, 12).map((c: any) => {
+                        const ds = directionStyle(c.direction || 'Outgoing');
+                        const initials = (c.customerName || 'C').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+                        const mins = Math.floor((c.durationSeconds || 0) / 60);
+                        const secs = (c.durationSeconds || 0) % 60;
+                        return (
+                          <div key={c._id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', borderRadius: '10px', background: '#FAF7FA', border: '1px solid #EFE4EA', cursor: 'pointer', transition: 'all 0.2s ease' }}>
+                            <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: ds.bg, color: ds.color, fontWeight: 900, fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: `1px solid ${ds.border}` }}>
+                              {initials}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px' }}>{c.customerName}</div>
+                                <span style={{ fontSize: '10px', fontWeight: 800, background: ds.bg, color: ds.color, padding: '2px 7px', borderRadius: '6px', border: `1px solid ${ds.border}` }}>{ds.label}</span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>
+                                <span>{c.direction} • {c.outcome}</span>
+                                <span>•</span>
+                                <span>{mins}m {secs.toString().padStart(2, '0')}s</span>
+                              </div>
+                            </div>
+                            <div style={{ fontSize: '11px', fontWeight: 800, color: '#803160' }}>{mins}m {secs.toString().padStart(2, '0')}s</div>
+                          </div>
+                        );
+                      })}
+                      {calls.length === 0 && (
+                        <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8' }}>No recent calls.</div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* TEAM FOLLOW-UPS */}
+                  <div className="sales-card sales-card-anim" style={{ padding: '0', borderRadius: '16px', border: '1px solid #E2E8F0', background: '#FFFFFF', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <div style={{ background: 'linear-gradient(135deg, #803160 0%, #B58A45 100%)', padding: '14px 18px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <BellRing size={16} color="#FDE68A" />
+                        <div style={{ fontSize: '15px', fontWeight: 900 }}>Team Follow-ups</div>
+                      </div>
+                      <span style={{ fontSize: '11px', fontWeight: 800, background: 'rgba(255,255,255,0.2)', padding: '3px 10px', borderRadius: '999px' }}>{totalFollowUps} Tasks</span>
+                    </div>
+                    <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '420px', overflowY: 'auto' }}>
+                      {followUps.slice(0, 12).map((f: any) => {
+                        const stStyle = statusStyle(f.status);
+                        const initials = (f.customerName || 'C').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+                        return (
+                          <div key={f._id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', borderRadius: '10px', background: '#FAF7FA', border: '1px solid #EFE4EA', cursor: 'pointer', transition: 'all 0.2s ease' }}>
+                            <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #B58A45, #D97706)', color: '#FFFFFF', fontWeight: 900, fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              {initials}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '13px' }}>{f.customerName}</div>
+                                <span style={{ fontSize: '10px', fontWeight: 800, background: stStyle.bg, color: stStyle.color, padding: '2px 7px', borderRadius: '6px', border: `1px solid ${stStyle.border}` }}>{f.status}</span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>
+                                <span>{new Date(f.followUpDate).toLocaleDateString()}</span>
+                                <span>•</span>
+                                <span>{f.followUpTime}</span>
+                              </div>
+                            </div>
+                            <div style={{ fontSize: '11px', fontWeight: 800, color: stStyle.color }}>{f.status}</div>
+                          </div>
+                        );
+                      })}
+                      {followUps.length === 0 && (
+                        <div style={{ padding: '24px', textAlign: 'center', color: '#94A3B8' }}>No follow-ups scheduled.</div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
-                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Team Follow-ups ({followUps.length})</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {followUps.slice(0, 12).map((f: any) => (
-                    <div key={f._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <div>
-                        <strong>{f.customerName}</strong> ({f.employee?.name || 'Exec'})
-                        <div style={{ fontSize: '11px', color: '#64748B' }}>{new Date(f.followUpDate).toLocaleDateString()} • {f.followUpTime}</div>
-                      </div>
-                      <span style={{ fontWeight: 800, color: f.status === 'Completed' ? '#059669' : '#B58A45' }}>{f.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* TAB 7: TASKS & ANNOUNCEMENTS */}
           {tab === 'announcements' && (
