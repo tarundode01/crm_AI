@@ -545,17 +545,17 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               <Menu size={16} strokeWidth={2.5} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '16px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                {manager.name}
-                <span style={{ fontSize: '10.5px', backgroundColor: 'rgba(253,230,138,0.18)', color: '#FDE68A', padding: '2px 8px', borderRadius: '999px' }}>
+              <div style={{ fontSize: '16px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                <span style={{ fontSize: '15px', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', maxWidth: '100%' }}>{manager.name}</span>
+                <span style={{ fontSize: '10.5px', backgroundColor: 'rgba(253,230,138,0.18)', color: '#FDE68A', padding: '2px 8px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
                   {manager.role} • {manager.employeeId}
                 </span>
               </div>
-              <div style={{ fontSize: '11px', opacity: 0.85, display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <span>{manager.designation}</span>
-                <span style={{ width: '6px', height: '6px', background: manager.availabilityStatus === 'Available' ? '#22c55e' : '#f59e0b', borderRadius: '50%', display: 'inline-block' }}></span>
-                <span>{manager.availabilityStatus === 'Available' ? 'Available' : 'Busy'}</span>
-                <span>{manager.department}</span>
+              <div style={{ fontSize: '10.5px', opacity: 0.85, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{manager.designation}</span>
+                <span style={{ width: '6px', height: '6px', background: manager.availabilityStatus === 'Available' ? '#22c55e' : '#f59e0b', borderRadius: '50%', display: 'inline-block', flexShrink: 0 }}></span>
+                <span style={{ whiteSpace: 'nowrap' }}>{manager.availabilityStatus === 'Available' ? 'Available' : 'Busy'}</span>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{manager.department}</span>
               </div>
             </div>
           </div>

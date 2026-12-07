@@ -357,18 +357,28 @@ textarea {
   .sales-topbar {
     padding: 0 12px;
     min-height: 60px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
   .sales-topbar > div {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
-    width: 100%;
+    width: auto;
+    flex: 1;
+    min-width: 0;
   }
   .sales-topbar > div > div {
-    width: 100%;
+    width: auto;
+    min-width: 0;
+  }
+  .sales-topbar > div:last-child {
+    flex-direction: row;
+    justify-content: flex-end;
+    width: auto;
+  }
   }
   .sales-topbar > div:last-child {
     flex-direction: row;
