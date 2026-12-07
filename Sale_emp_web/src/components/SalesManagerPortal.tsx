@@ -390,12 +390,12 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       )}
       <aside
         style={{
-          position: sidebarOpen && isMobile ? 'fixed' : 'relative',
+          position: 'relative',
           left: 0,
           top: 0,
           bottom: 0,
-          width: sidebarOpen ? '268px' : isMobile ? '0' : '72px',
-          minWidth: sidebarOpen ? '268px' : isMobile ? '0' : '72px',
+          width: sidebarOpen ? '268px' : isMobile ? '0px' : '72px',
+          minWidth: sidebarOpen ? '268px' : isMobile ? '0px' : '72px',
           background: 'linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 55%, #F8FAFC 100%)',
           borderRight: '1px solid #C7D2FE',
           display: 'flex',
@@ -515,7 +515,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       </aside>
 
       {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, marginLeft: isMobile ? (sidebarOpen ? '268px' : '0px') : undefined, transition: 'marginLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1)' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Topbar */}
         <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
