@@ -1494,6 +1494,13 @@ textarea {
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
   backdrop-filter: blur(12px);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sales-premium-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+  border-color: rgba(255, 255, 255, 0.8);
 }
 
 .sales-premium-card::before {
@@ -1504,6 +1511,13 @@ textarea {
   right: 0;
   height: 3px;
   background: linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.sales-premium-card:hover::before {
+  transform: scaleX(1);
 }
 
 /* Gradient text */

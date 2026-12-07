@@ -676,47 +676,103 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
               </div>
 
-              {/* 8 Clickable Executive KPI Cards */}
-              <div className="sales-hero-4 sales-stagger">
-                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '1px solid #CFE2FF', borderLeft: '4px solid #1E3A8A', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>TEAM PIPELINE VALUE</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{fmtINR(kpis.totalPipelineValue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.totalDeals} total deals • {kpis.wonDeals} won</div>
+              {/* 8 Premium Executive KPI Cards */}
+              <div className="sales-kpi-grid-5 sales-stagger">
+                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%)', border: '1px solid rgba(30, 58, 138, 0.15)', boxShadow: '0 8px 24px rgba(30, 58, 138, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '50ms' }}>
+                  <div className="sales-premium-card::before" style={{ content: "''", position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#1E3A8A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>📊</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E3A8A', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Pipeline Value</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(30, 58, 138, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#1E3A8A', fontWeight: 900 }}>₹</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0F172A', marginTop: '2px' }}>{fmtINR(kpis.totalPipelineValue)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.totalDeals} deals • {kpis.wonDeals} won</div>
                 </div>
-                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '1px solid #BBF7D0', borderLeft: '4px solid #059669', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#047857' }}>MONTHLY REVENUE</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{fmtINR(kpis.monthlyRevenue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.targetAchievementPct}% of {fmtINR(kpis.monthlyTeamTarget)}</div>
+                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 100%)', border: '1px solid rgba(5, 150, 105, 0.15)', boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '100ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#059669', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)' }}>💰</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Monthly Revenue</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#059669', fontWeight: 900 }}>₹</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(kpis.monthlyRevenue)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.targetAchievementPct}% of target</div>
                 </div>
-                <div onClick={() => setTab('team')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1px solid #E9D5FF', borderLeft: '4px solid #7C3AED', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#6D28D9' }}>TEAM MEMBERS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalTeamMembers}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.activeEmployees} Available now</div>
+                <div onClick={() => setTab('team')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FAF5FF 0%, #F8FAFC 100%)', border: '1px solid rgba(124, 58, 237, 0.15)', boxShadow: '0 8px 24px rgba(124, 58, 237, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '150ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #7C3AED 0%, #0D9488 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#7C3AED', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)' }}>👥</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Members</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#7C3AED', fontWeight: 900 }}>+</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#6D28D9', marginTop: '2px' }}>{kpis.totalTeamMembers}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.activeEmployees} available now</div>
                 </div>
-                <div onClick={() => setTab('approvals')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FDF8EE 0%, #FFFFFF 100%)', border: '1px solid #F2DFB6', borderLeft: '4px solid #B58A45', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#9A6715' }}>PENDING APPROVALS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#9A6715', marginTop: '4px' }}>{kpis.pendingApprovals}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.unassignedLeads} unassigned leads</div>
+                <div onClick={() => setTab('approvals')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FDF8EE 0%, #F8FAFC 100%)', border: '1px solid rgba(181, 138, 69, 0.15)', boxShadow: '0 8px 24px rgba(181, 138, 69, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '200ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #B58A45 0%, #D97706 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#D97706', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(217, 119, 6, 0.25)' }}>✅</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#9A6715', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Pending Approvals</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(217, 119, 6, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#D97706', fontWeight: 900 }}>!</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#D97706', marginTop: '2px' }}>{kpis.pendingApprovals}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.unassignedLeads} unassigned leads</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 100%)', border: '1px solid #BAE6FD', borderLeft: '4px solid #0284C7', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0369A1' }}>ASSIGNED LEADS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalAssignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.qualifiedLeads} qualified / negotiation</div>
+                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 100%)', border: '1px solid rgba(2, 132, 199, 0.15)', boxShadow: '0 8px 24px rgba(2, 132, 199, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '250ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0284C7 0%, #0D9488 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#0284C7', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)' }}>🎯</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#0369A1', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Assigned Leads</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(2, 132, 199, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#0284C7', fontWeight: 900 }}>📋</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0284C7', marginTop: '2px' }}>{kpis.totalAssignedLeads}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.qualifiedLeads} qualified</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF1F2 0%, #FFFFFF 100%)', border: '1px solid #FECDD3', borderLeft: '4px solid #E11D48', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#BE123C' }}>UNASSIGNED LEADS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{kpis.unassignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.newLeadsToday} new today</div>
+                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF1F2 0%, #F8FAFC 100%)', border: '1px solid rgba(225, 29, 72, 0.15)', boxShadow: '0 8px 24px rgba(225, 29, 72, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '300ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #E11D48 0%, #DC2626 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#BE123C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(190, 18, 60, 0.25)' }}>⚠️</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Unassigned Leads</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(190, 18, 60, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#BE123C', fontWeight: 900 }}>📥</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#BE123C', marginTop: '2px' }}>{kpis.unassignedLeads}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.newLeadsToday} new today</div>
                 </div>
-                <div onClick={() => setTab('activities')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF7ED 0%, #FFFFFF 100%)', border: '1px solid #FED7AA', borderLeft: '4px solid #EA580C', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#C2410C' }}>OVERDUE FOLLOW-UPS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#C2410C', marginTop: '4px' }}>{kpis.overdueFollowUps}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.followUpsDueToday} due today</div>
+                <div onClick={() => setTab('activities')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFC 100%)', border: '1px solid rgba(234, 88, 12, 0.15)', boxShadow: '0 8px 24px rgba(234, 88, 12, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '350ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #EA580C 0%, #D97706 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#EA580C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(234, 88, 12, 0.25)' }}>🔔</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#C2410C', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Overdue Follow-ups</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(234, 88, 12, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#EA580C', fontWeight: 900 }}>⏰</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#EA580C', marginTop: '2px' }}>{kpis.overdueFollowUps}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.followUpsDueToday} due today</div>
                 </div>
-                <div onClick={() => setTab('customers')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)', border: '1px solid #99F6E4', borderLeft: '4px solid #0D9488', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0F766E' }}>TEAM CUSTOMERS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{customers.length}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Active & converted accounts</div>
+                <div onClick={() => setTab('customers')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)', border: '1px solid rgba(13, 148, 136, 0.15)', boxShadow: '0 8px 24px rgba(13, 148, 136, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '400ms' }}>
+                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0D9488 0%, #10B981 100%)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#0D9488', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)' }}>🤝</div>
+                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#0F766E', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Customers</div>
+                    </div>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(13, 148, 136, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#0D9488', fontWeight: 900 }}>🏢</div>
+                  </div>
+                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0D9488', marginTop: '2px' }}>{customers.length}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Active accounts</div>
                 </div>
               </div>
 
