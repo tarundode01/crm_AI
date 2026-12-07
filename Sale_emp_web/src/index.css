@@ -1487,37 +1487,90 @@ textarea {
 }
 
 /* Premium card styles */
-.sales-premium-card {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
-  backdrop-filter: blur(12px);
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+/* Mobile KPI Grid - 2 columns on mobile */
+@media (max-width: 640px) {
+  .sales-kpi-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .sales-premium-card {
+    padding: '14px 16px' !important;
+    borderRadius: '16px' !important;
+  }
+  .sales-premium-card div[style*="fontSize: '28px'"] {
+    fontSize: '22px' !important;
+  }
 }
 
+/* Premium number counter animation */
+@keyframes countUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Premium pulse for alert cards */
+@keyframes premiumPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(225, 29, 72, 0);
+  }
+}
+
+/* Glow effect on hover */
 .sales-premium-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
-  border-color: rgba(255, 255, 255, 0.8);
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.15);
+  border-color: rgba(255, 255, 255, 1);
+  z-index: 10;
 }
 
-.sales-premium-card::before {
+/* Animated border glow */
+.sales-premium-card::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s ease;
+  inset: 0;
+  padding: 2px;
+  background: linear-gradient(135deg, #1E3A8A, #0D9488, #7C3AED, #059669, #D97706, #BE123C);
+  border-radius: inherit;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
 }
 
-.sales-premium-card:hover::before {
-  transform: scaleX(1);
+.sales-premium-card:hover::after {
+  opacity: 1;
+  animation: premiumGradient 3s ease infinite;
+}
+
+/* Card icon pulse */
+.sales-icon-pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Mobile card number styling */
+@media (max-width: 640px) {
+  .sales-premium-card div[style*="fontSize: '28px'"],
+  .sales-premium-card div[style*="fontSize: 28px"] {
+    fontSize: '24px' !important;
+    lineHeight: '1' !important;
+  }
+  .sales-premium-card {
+    minHeight: '140px' !important;
+    display: 'flex' !important;
+    flexDirection: 'column' !important;
+    justifyContent: 'center' !important;
+  }
 }
 
 /* Gradient text */
