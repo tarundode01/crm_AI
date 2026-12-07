@@ -330,7 +330,8 @@ textarea {
 }
 
 .sales-topbar {
-  height: 70px;
+  height: auto;
+  min-height: 70px;
   background: linear-gradient(125deg, #2b072b 0%, #44123f 50%, #6d2258 100%);
   color: #ffffff;
   display: flex;
@@ -342,6 +343,45 @@ textarea {
   flex-shrink: 0;
   box-shadow: 0 6px 22px rgba(43, 7, 43, 0.3);
   z-index: 40;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 992px) {
+  .sales-topbar {
+    padding: 0 14px;
+    min-height: 64px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sales-topbar {
+    padding: 0 12px;
+    min-height: 60px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .sales-topbar > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+  .sales-topbar > div > div {
+    width: 100%;
+  }
+  .sales-topbar > div:last-child {
+    flex-direction: row;
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .sales-topbar {
+    min-height: 56px;
+    padding: 0 10px;
+  }
 }
 
 .sales-gold-trim {
