@@ -80,6 +80,13 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [menuSearch, setMenuSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 992);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 992);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const mgrRequest = useCallback(
     async (path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: any) => {
@@ -366,12 +373,29 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   ];
 
   return (
-    <div style={{ height: '100vh', overflow: 'hidden', display: 'flex', backgroundColor: '#F4F7FB' }}>
+    <div style={{ height: '100vh', overflow: sidebarOpen && isMobile ? 'hidden' : 'auto', display: 'flex', backgroundColor: '#F4F7FB' }}>
       {/* Executive Manager Sidebar (Soft Royal Indigo-Mist & Gold) */}
+      {sidebarOpen && isMobile && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.35)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 90,
+            animation: 'backdropFade 0.25s ease forwards',
+          }}
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <aside
         style={{
-          width: sidebarOpen ? '268px' : '72px',
-          minWidth: sidebarOpen ? '268px' : '72px',
+          position: sidebarOpen && isMobile ? 'fixed' : 'relative',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: sidebarOpen ? '268px' : isMobile ? '0' : '72px',
+          minWidth: sidebarOpen ? '268px' : isMobile ? '0' : '72px',
           background: 'linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 55%, #F8FAFC 100%)',
           borderRight: '1px solid #C7D2FE',
           display: 'flex',
@@ -379,8 +403,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           justifyContent: 'space-between',
           padding: sidebarOpen ? '18px 14px' : '14px 10px',
           flexShrink: 0,
-          boxShadow: '4px 0 20px rgba(30, 58, 138, 0.06)',
-          transition: 'width 0.28s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease',
+          boxShadow: sidebarOpen && isMobile ? '8px 0 32px rgba(30, 58, 138, 0.18)' : '4px 0 20px rgba(30, 58, 138, 0.06)',
+          zIndex: sidebarOpen && isMobile ? 100 : 60,
+          transition: 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.3s cubic-bezier(0.22, 1, 0.36, 1), padding 0.3s ease, box-shadow 0.3s ease',
           overflow: 'hidden',
         }}
       >
