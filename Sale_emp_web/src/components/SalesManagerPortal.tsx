@@ -86,6 +86,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [rejectReason, setRejectReason] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
   const [employeeDetailOpen, setEmployeeDetailOpen] = useState(false);
+  const [empDetailView, setEmpDetailView] = useState<'table' | 'chart'>('table');
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 992);
@@ -2688,35 +2689,80 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
             </div>
             <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                {[
-                  { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
-                  { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
-                  { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
-                  { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
-                  { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
-                  { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
-                  { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
-                  { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
-                  { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
-                ].map((k) => (
-                  <div key={k.label} style={{ backgroundColor: '#FAF7FA', borderRadius: '10px', padding: '12px', textAlign: 'center', border: `1px solid #E8DCE4` }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>{k.label}</div>
-                    <div style={{ fontSize: '20px', fontWeight: 900, color: k.color, marginTop: '4px' }}>{k.value}</div>
+              <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1', alignSelf: 'flex-start' }}>
+                <button type="button" onClick={() => setEmpDetailView('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: empDetailView === 'table' ? '#3E103E' : 'transparent', color: empDetailView === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
+                <button type="button" onClick={() => setEmpDetailView('chart')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: empDetailView === 'chart' ? '#3E103E' : 'transparent', color: empDetailView === 'chart' ? '#FFFFFF' : '#475569' }}>Chart</button>
+              </div>
+              {empDetailView === 'table' ? (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    {[
+                      { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
+                      { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
+                      { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
+                      { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
+                      { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
+                      { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
+                      { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
+                      { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
+                      { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
+                    ].map((k) => (
+                      <div key={k.label} style={{ backgroundColor: '#FAF7FA', borderRadius: '10px', padding: '12px', textAlign: 'center', border: `1px solid #E8DCE4` }}>
+                        <div style={{ fontSize: '10px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>{k.label}</div>
+                        <div style={{ fontSize: '20px', fontWeight: 900, color: k.color, marginTop: '4px' }}>{k.value}</div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div style={{ backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
+                  <div style={{ backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
+                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
+                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
+                      <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {[
+                    { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
+                    { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
+                    { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
+                    { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
+                    { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
+                    { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
+                    { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
+                    { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
+                    { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
+                  ].map((k) => {
+                    const maxVal = Math.max(selectedEmployee.stats.clients, selectedEmployee.stats.assignedLeads, selectedEmployee.stats.totalDeals, selectedEmployee.stats.wonDeals, selectedEmployee.stats.lostDeals, selectedEmployee.stats.callsCount, selectedEmployee.stats.meetingsCount, selectedEmployee.stats.totalFollowUps, selectedEmployee.stats.quotationsCount, 1);
+                    const pct = Math.round((k.value / maxVal) * 100);
+                    return (
+                      <div key={k.label} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ width: '90px', fontSize: '11.5px', fontWeight: 800, color: '#475569', textAlign: 'right' }}>{k.label}</div>
+                        <div style={{ flex: 1, height: '22px', backgroundColor: '#F1F5F9', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: `linear-gradient(90deg, ${k.color} 0%, ${k.color}99 100%)`, borderRadius: '6px', transition: 'width 0.4s ease' }} />
+                          <span style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', fontSize: '11px', fontWeight: 900, color: '#0F172A' }}>{k.value}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div style={{ marginTop: '8px', backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
+                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
+                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
+                      <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
+                    </div>
+                  </div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
-                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
-                </div>
-              </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} className="sales-btn-secondary">Close</button>
               </div>
