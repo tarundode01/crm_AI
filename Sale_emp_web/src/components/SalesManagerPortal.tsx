@@ -608,7 +608,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
             <>
               {/* Executive Welcome Banner */}
               <div
-                className="sales-card-anim"
+                className="sales-card-anim sales-sheen-card"
                 style={{
                   background: 'linear-gradient(135deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)',
                   borderRadius: '18px',
@@ -620,8 +620,37 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   alignItems: 'center',
                   gap: '14px',
                   boxShadow: '0 10px 26px rgba(11, 19, 43, 0.2)',
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
+                <div
+                  className="sales-orb-float"
+                  style={{
+                    position: 'absolute',
+                    right: '-40px',
+                    top: '-60px',
+                    width: '260px',
+                    height: '260px',
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle, rgba(212,175,55,0.2) 0%, transparent 70%)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <div
+                  className="sales-orb-float"
+                  style={{
+                    position: 'absolute',
+                    left: '20%',
+                    bottom: '-70px',
+                    width: '220px',
+                    height: '220px',
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle, rgba(244,63,94,0.15) 0%, transparent 72%)',
+                    pointerEvents: 'none',
+                    animationDelay: '1.8s',
+                  }}
+                />
                 <div>
                   <div style={{ fontSize: '11px', fontWeight: 800, color: '#FDE68A', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                     SALES MANAGER COMMAND CENTER • {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
@@ -721,7 +750,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
               {/* 8 Premium Executive KPI Cards */}
               <div className="sales-kpi-grid-5 sales-stagger">
-                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%)', border: '1px solid rgba(30, 58, 138, 0.15)', boxShadow: '0 8px 24px rgba(30, 58, 138, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '50ms' }}>
+                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%)', border: '1px solid rgba(30, 58, 138, 0.15)', boxShadow: '0 8px 24px rgba(30, 58, 138, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '50ms' }}>
                   <div className="sales-premium-card::before" style={{ content: "''", position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -733,7 +762,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#0F172A', marginTop: '2px', animationDelay: '120ms' }}>{fmtINR(kpis.totalPipelineValue)}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.totalDeals} deals • {kpis.wonDeals} won</div>
                 </div>
-                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 100%)', border: '1px solid rgba(5, 150, 105, 0.15)', boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '100ms' }}>
+                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 100%)', border: '1px solid rgba(5, 150, 105, 0.15)', boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '100ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -745,7 +774,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#059669', marginTop: '2px', animationDelay: '170ms' }}>{fmtINR(kpis.monthlyRevenue)}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.targetAchievementPct}% of target</div>
                 </div>
-                <div onClick={() => setTab('team')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FAF5FF 0%, #F8FAFC 100%)', border: '1px solid rgba(124, 58, 237, 0.15)', boxShadow: '0 8px 24px rgba(124, 58, 237, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '150ms' }}>
+                <div onClick={() => setTab('team')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FAF5FF 0%, #F8FAFC 100%)', border: '1px solid rgba(124, 58, 237, 0.15)', boxShadow: '0 8px 24px rgba(124, 58, 237, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '150ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #7C3AED 0%, #0D9488 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -757,7 +786,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#6D28D9', marginTop: '2px', animationDelay: '220ms' }}>{kpis.totalTeamMembers}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.activeEmployees} available now</div>
                 </div>
-                <div onClick={() => setTab('approvals')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FDF8EE 0%, #F8FAFC 100%)', border: '1px solid rgba(181, 138, 69, 0.15)', boxShadow: '0 8px 24px rgba(181, 138, 69, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '200ms' }}>
+                <div onClick={() => setTab('approvals')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FDF8EE 0%, #F8FAFC 100%)', border: '1px solid rgba(181, 138, 69, 0.15)', boxShadow: '0 8px 24px rgba(181, 138, 69, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '200ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #B58A45 0%, #D97706 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -769,7 +798,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#D97706', marginTop: '2px', animationDelay: '270ms' }}>{kpis.pendingApprovals}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.unassignedLeads} unassigned leads</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 100%)', border: '1px solid rgba(2, 132, 199, 0.15)', boxShadow: '0 8px 24px rgba(2, 132, 199, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '250ms' }}>
+                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 100%)', border: '1px solid rgba(2, 132, 199, 0.15)', boxShadow: '0 8px 24px rgba(2, 132, 199, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '250ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0284C7 0%, #0D9488 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -781,7 +810,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#0284C7', marginTop: '2px', animationDelay: '320ms' }}>{kpis.totalAssignedLeads}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.qualifiedLeads} qualified</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF1F2 0%, #F8FAFC 100%)', border: '1px solid rgba(225, 29, 72, 0.15)', boxShadow: '0 8px 24px rgba(225, 29, 72, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '300ms' }}>
+                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF1F2 0%, #F8FAFC 100%)', border: '1px solid rgba(225, 29, 72, 0.15)', boxShadow: '0 8px 24px rgba(225, 29, 72, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '300ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #E11D48 0%, #DC2626 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -793,7 +822,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#BE123C', marginTop: '2px', animationDelay: '370ms' }}>{kpis.unassignedLeads}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.newLeadsToday} new today</div>
                 </div>
-                <div onClick={() => setTab('activities')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFC 100%)', border: '1px solid rgba(234, 88, 12, 0.15)', boxShadow: '0 8px 24px rgba(234, 88, 12, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '350ms' }}>
+                <div onClick={() => setTab('activities')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFC 100%)', border: '1px solid rgba(234, 88, 12, 0.15)', boxShadow: '0 8px 24px rgba(234, 88, 12, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '350ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #EA580C 0%, #D97706 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -805,7 +834,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   <div className="sales-count-anim" style={{ fontSize: '28px', fontWeight: 900, color: '#EA580C', marginTop: '2px', animationDelay: '420ms' }}>{kpis.overdueFollowUps}</div>
                   <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.followUpsDueToday} due today</div>
                 </div>
-                <div onClick={() => setTab('customers')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)', border: '1px solid rgba(13, 148, 136, 0.15)', boxShadow: '0 8px 24px rgba(13, 148, 136, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '400ms' }}>
+                <div onClick={() => setTab('customers')} className="sales-premium-card sales-card-anim sales-sheen-card" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)', border: '1px solid rgba(13, 148, 136, 0.15)', boxShadow: '0 8px 24px rgba(13, 148, 136, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '400ms' }}>
                   <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0D9488 0%, #10B981 100%)' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -839,7 +868,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       return (
                         <div key={b.label} className="sales-card-anim" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', height: '100%', justifyContent: 'flex-end', animationDelay: `${i * 55}ms` }}>
                           <span style={{ fontSize: '11px', fontWeight: 900, color: '#0F172A' }}>{b.count}</span>
-                          <div style={{ width: '100%', maxWidth: '34px', height: `${h}%`, background: b.color, borderRadius: '8px 8px 3px 3px' }} />
+                          <div className="sales-bar-grow" style={{ width: '100%', maxWidth: '34px', height: `${h}%`, background: b.color, borderRadius: '8px 8px 3px 3px' }} />
                           <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569' }}>{b.label}</span>
                         </div>
                       );
@@ -898,7 +927,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
               </div>
 
-              <div className="sales-card sales-card-anim" style={{ padding: '20px', borderTop: '4px solid #1E3A8A' }}>
+              <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '20px', borderTop: '4px solid #1E3A8A' }}>
                 <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <BarChart3 size={17} color="#1E3A8A" /> Employee-Wise Revenue & Target Leaderboard
                 </h3>
@@ -929,7 +958,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             </div>
                           </td>
                           <td>
-                            <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', backgroundColor: m.availabilityStatus === 'Available' ? '#ECFDF5' : '#FEF3C7', color: m.availabilityStatus === 'Available' ? '#047857' : '#9A6715' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', backgroundColor: m.availabilityStatus === 'Available' ? '#ECFDF5' : '#FEF3C7', color: m.availabilityStatus === 'Available' ? '#047857' : '#9A6715', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                              <span className="sales-pulse-dot" style={{ backgroundColor: m.availabilityStatus === 'Available' ? '#047857' : '#9A6715', width: '6px', height: '6px' }} />
                               {m.availabilityStatus}
                             </span>
                           </td>
@@ -959,7 +989,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div className="sales-card sales-card-anim" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderTop: '4px solid #1E3A8A' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderTop: '4px solid #1E3A8A' }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 900, color: '#0F172A' }}>
                       {chosenEmp ? `${chosenEmp.name} — Individual Performance & Growth` : 'All Team Members — Revenue & Growth Analytics'}
@@ -1186,10 +1216,10 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                                   })}
 
                                   {/* Area Fill */}
-                                  {pts.length > 1 && <path d={areaPath} fill="url(#platformAreaGrad)" />}
+                                  {pts.length > 1 && <path className="sales-path-draw" d={areaPath} fill="url(#platformAreaGrad)" />}
 
                                   {/* Line Stroke */}
-                                  {pts.length > 1 && <path d={linePath} fill="none" stroke="#0D9488" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+                                  {pts.length > 1 && <path className="sales-path-draw" d={linePath} fill="none" stroke="#0D9488" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
 
                                   {/* Data Points & Labels */}
                                   {pts.map((p) => (
@@ -1211,7 +1241,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       })()}
 
                       {/* Executive Conversion & Efficiency Matrix */}
-                      <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                           <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
                             Executive Conversion & Efficiency Matrix ({chosenEmp ? 1 : teamMembers.length})
@@ -1354,7 +1384,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
 
                 {/* Main Lead Distribution Card */}
-                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team Lead Distribution ({filteredLeads.length})</h3>
@@ -1849,7 +1879,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
                 </div>
 
-                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #7C3AED' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #7C3AED' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team Pipeline & Deals ({filteredDeals.length})</h3>
@@ -2014,7 +2044,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
                 </div>
 
-                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #0D9488' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #0D9488' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team Customers Directory ({filteredCustomers.length})</h3>
@@ -2176,7 +2206,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
 
                 {/* Main Account Approvals Card */}
-                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #1E3A8A' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #1E3A8A' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
@@ -2463,7 +2493,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
                 </div>
 
-                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #D97706' }}>
+                <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #D97706' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Quotation Approvals ({filteredQuotes.length})</h3>
@@ -2578,7 +2608,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           {/* TAB 6: TEAM CALLS & FOLLOW-UPS */}
           {tab === 'activities' && (
             <div className="sales-grid-2">
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
+              <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '16px' }}>
                 <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Recent Team Calls ({calls.length})</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {calls.slice(0, 12).map((c: any) => (
@@ -2592,7 +2622,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   ))}
                 </div>
               </div>
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
+              <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '16px' }}>
                 <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Team Follow-ups ({followUps.length})</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {followUps.slice(0, 12).map((f: any) => (
@@ -2612,7 +2642,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           {/* TAB 7: TASKS & ANNOUNCEMENTS */}
           {tab === 'announcements' && (
             <div className="sales-grid-2">
-              <form onSubmit={handleAssignTask} className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #2563EB' }}>
+              <form onSubmit={handleAssignTask} className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #2563EB' }}>
                 <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <ClipboardList size={16} color="#2563EB" /> Assign Team Task
                 </h3>
@@ -2630,7 +2660,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 <button type="submit" className="sales-btn-primary">Assign Task</button>
               </form>
 
-              <form onSubmit={handleSendAnnouncement} className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #803160' }}>
+              <form onSubmit={handleSendAnnouncement} className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #803160' }}>
                 <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <Megaphone size={16} color="#803160" /> Broadcast Team Announcement
                 </h3>
