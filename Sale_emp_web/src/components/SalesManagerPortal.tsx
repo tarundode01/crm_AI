@@ -390,7 +390,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       )}
       <aside
         style={{
-          position: 'relative',
+          position: isMobile ? 'fixed' : 'relative',
           left: 0,
           top: 0,
           bottom: 0,
@@ -404,7 +404,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           padding: sidebarOpen ? '18px 14px' : '14px 10px',
           flexShrink: 0,
           boxShadow: sidebarOpen && isMobile ? '8px 0 32px rgba(30, 58, 138, 0.18)' : '4px 0 20px rgba(30, 58, 138, 0.06)',
-          zIndex: sidebarOpen && isMobile ? 100 : 60,
+          zIndex: sidebarOpen && isMobile ? 110 : 60,
           transition: 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.3s cubic-bezier(0.22, 1, 0.36, 1), padding 0.3s ease, box-shadow 0.3s ease',
           overflow: 'hidden',
         }}
@@ -415,10 +415,15 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               <Crown size={19} />
             </div>
             {sidebarOpen && (
-              <div>
-                <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A' }}>Sales Manager</div>
-                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>Executive Command</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Sales Manager</div>
+                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Executive Command</div>
               </div>
+            )}
+            {sidebarOpen && isMobile && (
+              <button type="button" onClick={() => setSidebarOpen(false)} style={{ background: 'none', border: 'none', color: '#1E3A8A', cursor: 'pointer', padding: '6px', fontSize: '18px', lineHeight: '1' }}>
+                <XCircle size={20} />
+              </button>
             )}
           </div>
 
