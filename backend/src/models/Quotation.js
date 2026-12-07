@@ -34,6 +34,10 @@ const quotationSchema = new mongoose.Schema(
     deliveryDetails: { type: String },
     submittedForApprovalAt: { type: Date },
     approvedByName: { type: String },
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    approvedAt: { type: Date },
+    sentToClientAt: { type: Date },
+    sentToClientBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     paymentMilestones: [
       {
         milestoneName: String,

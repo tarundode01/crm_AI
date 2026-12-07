@@ -124,6 +124,7 @@ const STATUS_BADGES: Record<string, { bg: string; color: string; border: string 
   Approved: { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' },
   Sent: { bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' },
   'Revision Requested': { bg: '#FFF1F2', color: '#BE123C', border: '#FECDD3' },
+  Rejected: { bg: '#FEF2F2', color: '#991B1B', border: '#FECACA' },
 };
 
 export const QuotationsView: React.FC<QuotationsViewProps> = ({
@@ -570,6 +571,11 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
                     <td>
                       <span style={{ backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}`, fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
                         {q.status}
+                        {q.status === 'Rejected' && q.rejectionReason && (
+                          <div style={{ fontSize: '10px', fontWeight: 700, marginTop: '2px', maxWidth: '220px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#991B1B' }}>
+                            Rejected: {q.rejectionReason}
+                          </div>
+                        )}
                       </span>
                     </td>
                     <td>
@@ -586,9 +592,9 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
                         <button type="button" onClick={() => handleDeleteQuote(q)} className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #BE123C 0%, #E11D48 100%)', padding: '6px 10px' }}>
                           <Trash2 size={12} /> Delete
                         </button>
-                        {q.status === 'Draft' && (
+                        {(q.status === 'Draft' || q.status === 'Rejected') && (
                           <button type="button" onClick={() => onQuotationAction(q._id, 'submit_approval')} className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #9A6715 0%, #B58A45 100%)', padding: '6px 10px' }}>
-                            <Send size={12} /> Submit
+                            <Send size={12} /> {q.status === 'Rejected' ? 'Resubmit' : 'Submit'}
                           </button>
                         )}
                         <button type="button" onClick={() => shareViaWhatsApp(q)} title="Share on WhatsApp" className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)', padding: '6px 9px' }}>
@@ -636,6 +642,9 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                   <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2.5px 8px', borderRadius: '6px' }}>{q.quotationNumber}</span>
                   <span style={{ backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}`, fontSize: '10.5px', fontWeight: 800, padding: '2.5px 9px', borderRadius: '999px' }}>{q.status}</span>
+                  {q.status === 'Rejected' && q.rejectionReason && (
+                    <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#991B1B', maxWidth: '140px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Rejected: {q.rejectionReason}</div>
+                  )}
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900, color: '#0E1828' }}>{q.title}</h3>
@@ -655,6 +664,11 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
                   <button type="button" onClick={() => onQuotationAction(q._id, 'duplicate')} className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #047857 0%, #059669 100%)', width: '100%' }}>
                     <Copy size={12} /> Duplicate
                   </button>
+                  {(q.status === 'Draft' || q.status === 'Rejected') && (
+                    <button type="button" onClick={() => onQuotationAction(q._id, 'submit_approval')} className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #9A6715 0%, #B58A45 100%)', width: '100%' }}>
+                      <Send size={12} /> {q.status === 'Rejected' ? 'Resubmit' : 'Submit'}
+                    </button>
+                  )}
                   <button type="button" onClick={() => setPreviewQuote(q)} className="sales-action-pill" style={{ background: 'linear-gradient(135deg, #3E103E 0%, #803160 100%)', color: '#FDE68A', width: '100%' }}>
                     <Printer size={12} /> Preview
                   </button>

@@ -239,9 +239,29 @@ exports.reviewQuotation = async (req, res) => {
     if (!quotation) return res.status(404).json({ success: false, message: 'Quotation not found.' });
 
     if (decision === 'approve') {
-      quotation.status = 'Approved';
+      const populated = await Quotation.findOne({ _id: req.params.id, tenantId: req.tenantId }).populate('customer', 'name companyName phone email').lean();
+      quotation.status = 'Sent';
       quotation.approvedBy = req.user._id;
       quotation.approvedAt = new Date();
+      quotation.sentToClientAt = new Date();
+      quotation.sentToClientBy = req.user._id;
+      await quotation.save();
+
+      const cust = populated?.customer || {};
+      const phone = cust.phone || '';
+      const email = cust.email || '';
+      if (quotation.createdBy) {
+        await EmployeeNotification.create({
+          tenantId: req.tenantId,
+          employee: quotation.createdBy,
+          category: 'Customer',
+          relatedType: 'Quotation',
+          relatedId: quotation._id.toString(),
+          title: `Quotation ${quotation.quotationNumber} Approved & Sent to Client`,
+          message: `${req.user.name} approved quotation ${quotation.quotationNumber} for customer ${cust.companyName || cust.name || 'Valued Client'} and sent it directly to the client (Phone: ${phone || 'N/A'}, Email: ${email || 'N/A'}).`,
+          isRead: false,
+        });
+      }
     } else if (decision === 'reject') {
       if (!reason || !String(reason).trim()) {
         return res.status(400).json({ success: false, message: 'Rejection reason is mandatory.' });
