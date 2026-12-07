@@ -263,7 +263,7 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       return null;
     }
 
-    const out = await onCreateQuotation({
+    const out: any = await onCreateQuotation({
       title,
       customerName: customerName.trim(),
       leadId: leadId || undefined,
