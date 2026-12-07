@@ -1255,12 +1255,12 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               {/* Team KPI Cards */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
                 {[
-                  { label: 'Total Members', value: teamMembers.length, color: '#3E103E', bg: '#F4F0F4' },
-                  { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#803160', bg: '#FAF3F8' },
-                  { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#2563EB', bg: '#EFF6FF' },
-                  { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#B58A45', bg: '#FDF8EE' },
-                  { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#059669', bg: '#ECFDF5' },
-                  { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#059669', bg: '#ECFDF5' },
+                { label: 'Total Members', value: teamMembers.length, color: '#1E3A8A', bg: '#EFF6FF' },
+                { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#2563EB', bg: '#EFF6FF' },
+                { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#059669', bg: '#ECFDF5' },
+                { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#7C3AED', bg: '#FAF5FF' },
+                { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#059669', bg: '#ECFDF5' },
+                { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#D97706', bg: '#FFFBEB' },
                 ].map((k) => (
                   <div key={k.label} style={{ backgroundColor: k.bg, borderRadius: '12px', padding: '10px 12px', border: `1px solid #E8DCE4`, borderLeft: `4px solid ${k.color}` }}>
                     <div style={{ fontSize: '10px', fontWeight: 800, color: k.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{k.label}</div>
@@ -1269,8 +1269,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 ))}
               </div>
               {/* Search Bar */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', backgroundColor: '#FAF7FA', border: '1.5px solid #E6D8E1', borderRadius: '12px', padding: '9px 13px' }}>
-                <Search size={15} color="#803160" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', backgroundColor: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '9px 13px' }}>
+                <Search size={15} color="#1E3A8A" />
                 <input
                   type="text"
                   value={teamSearch}
@@ -1281,8 +1281,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
-                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#3E103E' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
-                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#3E103E' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
+                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
+                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
                 </div>
               </div>
               {teamViewMode === 'table' ? (
@@ -1314,7 +1314,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             <div style={{ fontWeight: 900, color: '#0F172A' }}>{m.name}</div>
                             <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
                           </td>
-                          <td style={{ fontWeight: 800, color: '#803160' }}>{m.stats.clients}</td>
+                          <td style={{ fontWeight: 800, color: '#2563EB' }}>{m.stats.clients}</td>
                           <td style={{ fontWeight: 800, color: '#2563EB' }}>{m.stats.assignedLeads}</td>
                           <td style={{ fontWeight: 800, color: '#B58A45' }}>{m.stats.totalDeals}</td>
                           <td style={{ fontWeight: 800, color: '#059669' }}>{m.stats.wonDeals}</td>
@@ -1345,9 +1345,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     if (!q) return true;
                     return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
                   }).map((m: any, idx: number) => (
-                    <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
+                    <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #2563EB', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
+                        <span style={{ backgroundColor: '#1E3A8A', color: '#DBEAFE', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
                         <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
                       </div>
                       <div>
