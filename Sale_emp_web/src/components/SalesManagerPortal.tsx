@@ -522,7 +522,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       {/* Main Content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Topbar */}
-        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)' }}>
+        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)', zIndex: sidebarOpen && isMobile ? 200 : 40, position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'nowrap' }}>
             <button
               type="button"
@@ -539,13 +539,15 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'background 0.2s ease',
+                transition: 'background 0.2s ease, transform 0.2s ease',
+                zIndex: 210,
+                position: 'relative',
               }}
             >
               <Menu size={16} strokeWidth={2.5} />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '15px', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', maxWidth: '100%' }}>{manager.name}</div>
+              <div style={{ fontSize: '15px', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', maxWidth: '100%', opacity: sidebarOpen && isMobile ? 0.3 : 1, transition: 'opacity 0.2s ease' }}>{manager.name}</div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
