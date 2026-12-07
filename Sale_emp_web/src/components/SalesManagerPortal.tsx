@@ -83,6 +83,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 992);
   const [rejectModal, setRejectModal] = useState({ open: false, quoteId: '' });
   const [rejectReason, setRejectReason] = useState('');
+  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
+  const [employeeDetailOpen, setEmployeeDetailOpen] = useState(false);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 992);
@@ -1256,12 +1258,28 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
                     <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
+                    <div>Clients: <strong>{m.stats.clients}</strong></div>
                     <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
+                    <div>Deals: <strong>{m.stats.totalDeals}</strong></div>
+                    <div>Won: <strong>{m.stats.wonDeals}</strong></div>
                     <div>Calls: <strong>{m.stats.callsCount}</strong></div>
-                    <div>Pending FU: <strong>{m.stats.pendingFollowUps}</strong></div>
-                    <div>Target: <strong>{fmtINR(m.stats.target)}</strong></div>
+                    <div>Meetings: <strong>{m.stats.meetingsCount}</strong></div>
+                    <div>Follow-ups: <strong>{m.stats.totalFollowUps}</strong></div>
+                    <div>Quotes: <strong>{m.stats.quotationsCount}</strong></div>
+                    <div>Revenue: <strong>{fmtINR(m.stats.revenue)}</strong></div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmployee(m);
+                      setEmployeeDetailOpen(true);
+                    }}
+                    className="sales-btn-secondary"
+                    style={{ width: '100%' }}
+                  >
+                    <TrendingUp size={13} /> View Full Analysis
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -2658,6 +2676,53 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       )}
 
       {/* Quotation Rejection Reason Modal */}
+      {employeeDetailOpen && selectedEmployee && (
+        <div className="sales-modal-backdrop" style={{ zIndex: 10000 }} onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }}>
+          <div className="sales-modal-card" style={{ maxWidth: '640px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ background: 'linear-gradient(135deg, #3E103E 0%, #803160 100%)', color: '#FFFFFF', padding: '14px 18px', borderRadius: '12px 12px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>{selectedEmployee.name}</h3>
+                <div style={{ fontSize: '11px', opacity: 0.85 }}>{selectedEmployee.employeeId} • {selectedEmployee.email} • {selectedEmployee.mobile}</div>
+              </div>
+              <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                {[
+                  { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
+                  { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
+                  { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
+                  { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
+                  { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
+                  { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
+                  { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
+                  { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
+                  { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
+                ].map((k) => (
+                  <div key={k.label} style={{ backgroundColor: '#FAF7FA', borderRadius: '10px', padding: '12px', textAlign: 'center', border: `1px solid #E8DCE4` }}>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>{k.label}</div>
+                    <div style={{ fontSize: '20px', fontWeight: 900, color: k.color, marginTop: '4px' }}>{k.value}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
+                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
+                  <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} className="sales-btn-secondary">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {rejectModal.open && (
         <div className="sales-modal-backdrop" style={{ zIndex: 10000 }} onClick={() => setRejectModal({ open: false, quoteId: '' })}>
           <div className="sales-modal-card" style={{ maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>

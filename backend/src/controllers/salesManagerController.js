@@ -97,6 +97,9 @@ exports.getManagerDashboard = async (req, res) => {
       const empFollowUps = followUps.filter((f) => String(f.employee?._id || f.employee || '') === empIdStr);
       const empCalls = calls.filter((c) => String(c.employee?._id || c.employee || '') === empIdStr);
       const empTasks = tasks.filter((t) => String(t.assignedTo?._id || t.assignedTo || '') === empIdStr);
+      const empCustomers = customers.filter((c) => String(c.assignedEmployee?._id || c.assignedEmployee || '') === empIdStr);
+      const empMeetings = meetings.filter((m) => String(m.assignedEmployee?._id || m.assignedEmployee || '') === empIdStr);
+      const empQuotations = quotations.filter((q) => String(q.createdBy?._id || q.createdBy || '') === empIdStr);
       const revenue = empWonDeals.reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
       const target = Number(emp.monthlySalesTarget) || 500000;
       const achievementPct = Math.min(100, Math.round((revenue / target) * 100));
@@ -105,11 +108,15 @@ exports.getManagerDashboard = async (req, res) => {
         ...emp,
         stats: {
           assignedLeads: empLeads.length,
+          clients: empCustomers.length,
           pendingFollowUps: empFollowUps.filter((f) => f.status !== 'Completed').length,
+          totalFollowUps: empFollowUps.length,
           totalDeals: empDeals.length,
           wonDeals: empWonDeals.length,
           lostDeals: empDeals.filter((d) => d.stage === 'Lost').length,
           callsCount: empCalls.length,
+          meetingsCount: empMeetings.length,
+          quotationsCount: empQuotations.length,
           pendingTasks: empTasks.filter((t) => t.status !== 'Completed').length,
           revenue,
           target,
