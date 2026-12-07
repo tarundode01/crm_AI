@@ -654,6 +654,60 @@ textarea {
   }
 }
 
+/* Pipeline & Deals responsive fixes */
+@media (max-width: 640px) {
+  .sales-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sales-table {
+    min-width: 600px;
+    font-size: 11px;
+  }
+  .sales-table th,
+  .sales-table td {
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+  .sales-table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid #efe4ea;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .sales-table tbody tr td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: none;
+    border-top: none;
+  }
+  .sales-table tbody tr td:last-child {
+    border-bottom: 1px solid #f4ecf0;
+  }
+  .sales-table tbody tr td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+  }
+  .sales-table thead {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .sales-stagger {
+    grid-template-columns: 1fr !important;
+  }
+  .sales-stagger > * {
+    width: 100%;
+  }
+}
+
 /* Shared Enterprise Component Classes */
 .sales-card {
   background: #ffffff;

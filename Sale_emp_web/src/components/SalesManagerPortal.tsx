@@ -1731,9 +1731,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                    <input type="text" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} placeholder="Search deal name, ID, client, or owner..." className="sales-input" style={{ flex: '1 1 240px', maxWidth: '340px', background: '#FFFFFF' }} />
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                    <input type="text" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} placeholder="Search deal name, ID, client, or owner..." className="sales-input" style={{ width: '100%', maxWidth: 'none', background: '#FFFFFF' }} />
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', width: '100%' }}>
                       {['all', 'Negotiation', 'Proposal', 'Qualification', 'Closed Won'].map((f) => (
                         <button key={f} type="button" onClick={() => setDealFilter(f as any)} style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, border: dealFilter === f ? '1px solid #7C3AED' : '1px solid #CBD5E1', background: dealFilter === f ? '#7C3AED' : '#FFFFFF', color: dealFilter === f ? '#FFFFFF' : '#334155', cursor: 'pointer' }}>
                           {f === 'all' ? `All (${deals.length})` : f}
@@ -1743,8 +1743,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {dealViewMode === 'table' ? (
-                    <div className="sales-table-wrap">
-                      <table className="sales-table">
+                    <div className="sales-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                      <table className="sales-table" style={{ minWidth: '640px' }}>
                         <thead>
                           <tr>
                             <th>Deal</th>
@@ -1803,7 +1803,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       </table>
                     </div>
                   ) : (
-                    <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '14px' }}>
+                    <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
                       {filteredDeals.map((d: any, idx: number) => {
                         const prob = Number(d.probability || 0);
                         const initials = (d.customerName || d.dealName || 'D').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
