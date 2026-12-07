@@ -17,6 +17,7 @@ import {
   Search,
   ShieldCheck,
   Target,
+  TrendingUp,
   UserCheck,
   Users,
   XCircle,
