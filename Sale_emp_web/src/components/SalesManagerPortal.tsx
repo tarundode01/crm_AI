@@ -517,7 +517,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       {/* Main Content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, marginLeft: isMobile ? (sidebarOpen ? '268px' : '0px') : undefined, transition: 'marginLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1)' }}>
         {/* Topbar */}
-        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)', marginLeft: sidebarOpen && isMobile ? '268px' : 0, width: sidebarOpen && isMobile ? 'calc(100% - 268px)' : '100%', transition: 'marginLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1)' }}>
+        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button
               type="button"
