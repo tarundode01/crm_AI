@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+!.env.example
+
+# Vercel & Build outputs
+.vercel/
+dist/
+build/
+coverage/
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
