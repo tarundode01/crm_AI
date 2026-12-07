@@ -141,6 +141,7 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const [showBuilder, setShowBuilder] = useState(Boolean(prefillContext));
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [previewQuote, setPreviewQuote] = useState<any | null>(null);
@@ -235,8 +236,8 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
     setShowBuilder(true);
   };
 
-  const handleSaveQuotation = async (submitForApproval: boolean) => {
-    if (!customerName.trim()) return;
+  const handleSaveQuotation = async (submitForApproval: boolean): Promise<any | null> => {
+    if (!customerName.trim()) return null;
     if (editingQuoteId) {
       await onQuotationAction(editingQuoteId, 'edit', {
         title,
@@ -254,11 +255,14 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       if (submitForApproval) {
         setSubmitSuccess(true);
         window.setTimeout(() => setSubmitSuccess(false), 3000);
+      } else {
+        setSaveSuccess(true);
+        window.setTimeout(() => setSaveSuccess(false), 3000);
       }
-      return;
+      return null;
     }
 
-    await onCreateQuotation({
+    const out = await onCreateQuotation({
       title,
       customerName: customerName.trim(),
       leadId: leadId || undefined,
@@ -275,7 +279,11 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
     if (submitForApproval) {
       setSubmitSuccess(true);
       window.setTimeout(() => setSubmitSuccess(false), 3000);
+    } else {
+      setSaveSuccess(true);
+      window.setTimeout(() => setSaveSuccess(false), 3000);
     }
+    return out?.data || null;
   };
 
   const handleDeleteQuote = async (q: any) => {
@@ -307,9 +315,9 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
 
   const handleSaveAndSendToClient = async (channel: 'whatsapp' | 'email') => {
     if (!customerName.trim()) return;
-    await handleSaveQuotation(false);
-    const fakeQuote = {
-      quotationNumber: 'NEW',
+    const saved = await handleSaveQuotation(false);
+    const q = {
+      quotationNumber: saved?.quotationNumber || 'DRAFT',
       title,
       customerName: customerName.trim(),
       customerPhone,
@@ -318,8 +326,8 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       deliveryDetails,
       termsAndConditions: terms,
     };
-    if (channel === 'whatsapp') shareViaWhatsApp(fakeQuote);
-    else shareViaEmail(fakeQuote);
+    if (channel === 'whatsapp') shareViaWhatsApp(q);
+    else shareViaEmail(q);
   };
 
   return (
@@ -328,6 +336,12 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
         <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', padding: '10px 16px', borderRadius: '12px', fontSize: '12.5px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', animation: 'fadeInDown 0.3s ease forwards' }}>
           <CheckCircle2 size={16} color="#047857" />
           <span>Quotation successfully submitted for manager approval!</span>
+        </div>
+      )}
+      {saveSuccess && (
+        <div style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1E3A8A', padding: '10px 16px', borderRadius: '12px', fontSize: '12.5px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', animation: 'fadeInDown 0.3s ease forwards' }}>
+          <FileText size={16} color="#2563EB" />
+          <span>Quotation saved as draft successfully!</span>
         </div>
       )}
       {/* Executive Header & View Switcher */}
