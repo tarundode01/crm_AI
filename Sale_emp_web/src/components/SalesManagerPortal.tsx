@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  Menu,
   PhoneCall,
   RefreshCw,
   Search,
@@ -78,6 +79,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [menuSearch, setMenuSearch] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const mgrRequest = useCallback(
     async (path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: any) => {
@@ -368,15 +370,18 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       {/* Executive Manager Sidebar (Soft Royal Indigo-Mist & Gold) */}
       <aside
         style={{
-          width: '268px',
+          width: sidebarOpen ? '268px' : '72px',
+          minWidth: sidebarOpen ? '268px' : '72px',
           background: 'linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 55%, #F8FAFC 100%)',
           borderRight: '1px solid #C7D2FE',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '18px 14px',
+          padding: sidebarOpen ? '18px 14px' : '14px 10px',
           flexShrink: 0,
           boxShadow: '4px 0 20px rgba(30, 58, 138, 0.06)',
+          transition: 'width 0.28s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease',
+          overflow: 'hidden',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', overflowY: 'auto' }}>
@@ -384,22 +389,26 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
             <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
               <Crown size={19} />
             </div>
-            <div>
-              <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A' }}>Sales Manager</div>
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>Executive Command</div>
-            </div>
+            {sidebarOpen && (
+              <div>
+                <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A' }}>Sales Manager</div>
+                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>Executive Command</div>
+              </div>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FFFFFF', border: '1px solid #C7D2FE', borderRadius: '10px', padding: '7px 10px' }}>
-            <Search size={13} color="#1E3A8A" />
-            <input
-              type="text"
-              value={menuSearch}
-              onChange={(e) => setMenuSearch(e.target.value)}
-              placeholder="Jump to menu..."
-              style={{ border: 'none', background: 'transparent', outline: 'none', color: '#0F172A', fontSize: '12px', width: '100%' }}
-            />
-          </div>
+          {sidebarOpen && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FFFFFF', border: '1px solid #C7D2FE', borderRadius: '10px', padding: '7px 10px' }}>
+              <Search size={13} color="#1E3A8A" />
+              <input
+                type="text"
+                value={menuSearch}
+                onChange={(e) => setMenuSearch(e.target.value)}
+                placeholder="Jump to menu..."
+                style={{ border: 'none', background: 'transparent', outline: 'none', color: '#0F172A', fontSize: '12px', width: '100%' }}
+              />
+            </div>
+          )}
 
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {navGroups.map((grp) => {
@@ -425,12 +434,13 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     letterSpacing: '0.08em',
                     padding: '4px 10px',
                     cursor: 'pointer',
+                    opacity: sidebarOpen ? 1 : 0.6,
                   }}
                 >
-                  <span>{grp.heading}</span>
+                  <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', width: sidebarOpen ? 'auto' : 0, overflow: 'hidden', display: sidebarOpen ? 'block' : 'inline-block' }}>{grp.heading}</span>
                   {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                 </button>
-                {!isCollapsed && visibleItems.map((item) => {
+                {!isCollapsed && sidebarOpen && visibleItems.map((item) => {
                   const Icon = item.icon;
                   const active = tab === item.id;
                   return (
@@ -457,7 +467,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
                         <Icon size={15} color={active ? '#FDE68A' : '#1E3A8A'} />
-                        {item.label}
+                        <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', marginLeft: sidebarOpen ? 4 : 0 }}>{item.label}</span>
                       </span>
                       {typeof item.badge === 'number' && item.badge > 0 && (
                         <span style={{ fontSize: '10.5px', fontWeight: 900, padding: '1px 7px', borderRadius: '999px', backgroundColor: active ? '#FDE68A' : '#FFFFFF', color: '#1E3A8A' }}>
@@ -473,8 +483,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           </nav>
         </div>
 
-        <button type="button" onClick={onLogout} className="sales-btn-danger" style={{ width: '100%' }}>
-          <LogOut size={14} /> Sign Out
+        <button type="button" onClick={onLogout} className="sales-btn-danger" style={{ width: '100%', opacity: sidebarOpen ? 1 : 0.7, transition: 'opacity 0.2s ease' }}>
+          <LogOut size={14} />
+          <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', marginLeft: sidebarOpen ? 8 : 0 }}>Sign Out</span>
         </button>
       </aside>
 
@@ -482,44 +493,40 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Topbar */}
         <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              style={{
+                background: 'rgba(255,255,255,0.12)',
+                border: 'none',
+                color: '#FFFFFF',
+                borderRadius: '9px',
+                padding: '7px 10px',
+                fontSize: '14px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'background 0.2s ease',
+              }}
+            >
+              <Menu size={16} strokeWidth={2.5} />
+            </button>
             <div>
               <div style={{ fontSize: '16px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {manager.name}
                 <span style={{ fontSize: '10.5px', backgroundColor: 'rgba(253,230,138,0.18)', color: '#FDE68A', padding: '2px 8px', borderRadius: '999px' }}>
                   {manager.role} • {manager.employeeId}
                 </span>
-                <span style={{ backgroundColor: 'rgba(13, 148, 136, 0.28)', color: '#99F6E4', border: '1px solid rgba(153, 246, 228, 0.35)', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
-                  Tenant: {manager.tenantId || 'default'}
-                </span>
               </div>
               <div style={{ fontSize: '11px', opacity: 0.85 }}>{manager.designation} • {manager.department}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 800, backgroundColor: 'rgba(16,185,129,0.2)', color: '#A7F3D0', padding: '4px 10px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <ShieldCheck size={13} /> RBAC Protected
-            </span>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  const res = await mgrRequest('/sales-manager/demo-data', 'DELETE');
-                  await loadManagerDashboard();
-                  notify(`Removed ${res.deletedCount || 0} dummy demo leads.`);
-                } catch (err: any) {
-                  setBanner(err?.message || 'Failed to clear demo data');
-                }
-              }}
-              style={{ backgroundColor: 'rgba(245, 158, 11, 0.2)', color: '#FDE68A', border: '1px solid rgba(253, 230, 138, 0.35)', borderRadius: '9px', padding: '6px 11px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
-            >
-              Clear Demo Data
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button type="button" onClick={() => void loadManagerDashboard()} style={{ background: 'rgba(255,255,255,0.14)', border: 'none', color: '#FFFFFF', borderRadius: '9px', padding: '7px 11px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <RefreshCw size={13} /> Sync
-            </button>
-            <button type="button" onClick={onLogout} style={{ background: 'rgba(225,29,72,0.85)', border: 'none', color: '#FFFFFF', borderRadius: '9px', padding: '7px 11px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <LogOut size={13} /> Exit
             </button>
           </div>
           <div className="sales-gold-trim" />
