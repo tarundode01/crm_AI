@@ -71,8 +71,10 @@ exports.getSalesDashboard = async (req, res) => {
     const empId = req.user._id;
     const now = new Date();
 
+    const leads = await SalesLead.find({ tenantId, assignedTo: empId }).sort({ isPinned: -1, updatedAt: -1 }).limit(300).lean();
+    const leadCustomerIds = leads.map((l) => l.customer).filter(Boolean);
+
     const [
-      leads,
       customers,
       deals,
       quotations,
@@ -84,8 +86,7 @@ exports.getSalesDashboard = async (req, res) => {
       notifications,
       products
     ] = await Promise.all([
-      SalesLead.find({ tenantId, assignedTo: empId }).sort({ isPinned: -1, updatedAt: -1 }).limit(300).lean(),
-      Customer.find({ tenantId, $or: [{ assignedEmployee: empId }, { createdBy: empId }] }).sort({ updatedAt: -1 }).limit(200).lean(),
+      Customer.find({ tenantId, $or: [{ assignedEmployee: empId }, { createdBy: empId }, { _id: { $in: leadCustomerIds } }] }).sort({ updatedAt: -1 }).limit(200).lean(),
       SalesDeal.find({ tenantId, owner: empId }).sort({ updatedAt: -1 }).limit(200).lean(),
       Quotation.find({ tenantId, createdBy: empId }).sort({ createdAt: -1 }).limit(150).lean(),
       Task.find({ tenantId, assignedTo: empId }).populate('customer', 'name companyName mobile email').sort({ dueDate: 1 }).limit(200).lean(),
