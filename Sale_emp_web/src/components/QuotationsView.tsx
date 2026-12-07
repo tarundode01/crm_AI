@@ -140,6 +140,7 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const [showBuilder, setShowBuilder] = useState(Boolean(prefillContext));
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [previewQuote, setPreviewQuote] = useState<any | null>(null);
@@ -250,6 +251,10 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       }
       setEditingQuoteId(null);
       setShowBuilder(false);
+      if (submitForApproval) {
+        setSubmitSuccess(true);
+        window.setTimeout(() => setSubmitSuccess(false), 3000);
+      }
       return;
     }
 
@@ -267,6 +272,10 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
     });
     setShowBuilder(false);
     if (onClearPrefill) onClearPrefill();
+    if (submitForApproval) {
+      setSubmitSuccess(true);
+      window.setTimeout(() => setSubmitSuccess(false), 3000);
+    }
   };
 
   const handleDeleteQuote = async (q: any) => {
@@ -315,6 +324,12 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      {submitSuccess && (
+        <div style={{ backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', padding: '10px 16px', borderRadius: '12px', fontSize: '12.5px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', animation: 'fadeInDown 0.3s ease forwards' }}>
+          <CheckCircle2 size={16} color="#047857" />
+          <span>Quotation successfully submitted for manager approval!</span>
+        </div>
+      )}
       {/* Executive Header & View Switcher */}
       <div
         className="sales-surface sales-card-anim"

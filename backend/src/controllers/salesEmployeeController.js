@@ -782,6 +782,35 @@ exports.createSalesQuotation = async (req, res) => {
       await leadDoc.save();
     }
 
+    // Notify manager(s) when quotation is submitted for approval
+    if (submitForApproval) {
+      try {
+        const managers = await User.find({
+          tenantId: req.tenantId,
+          role: 'Sales Manager',
+          accountStatus: { $nin: ['Pending', 'Rejected'] },
+          isActive: { $ne: false },
+        }).select('_id name employeeId').lean();
+
+        if (managers.length > 0) {
+          await EmployeeNotification.insertMany(
+            managers.map((m) => ({
+              tenantId: req.tenantId,
+              employee: m._id,
+              category: 'Customer',
+              relatedType: 'Quotation',
+              relatedId: quotation._id.toString(),
+              title: 'New Quotation Pending Approval',
+              message: `${req.user.name} submitted quotation ${quotation.quotationNumber} (₹${grandTotal.toLocaleString('en-IN')}) for ${customer.companyName || customer.name} awaiting your approval.`,
+              isRead: false,
+            }))
+          );
+        }
+      } catch (notifyErr) {
+        console.error('Manager notification failed:', notifyErr.message);
+      }
+    }
+
     res.status(201).json({ success: true, data: quotation });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
