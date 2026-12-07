@@ -234,6 +234,95 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
   const { manager, kpis, teamMembers = [], leads = [], deals = [], customers = [], quotations = [], followUps = [], calls = [] } = data;
   const pendingQuotes = quotations.filter((q: any) => q.status === 'Pending Approval');
+  const sortedTeamMembers = [...teamMembers].sort((a: any, b: any) => (a.stats?.assignedLeads || 0) - (b.stats?.assignedLeads || 0));
+  const assignTeamOptions = sortedTeamMembers.map((m: any, idx: number) => {
+    const initials = (m.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+    const leadCnt = m.stats?.assignedLeads || 0;
+    const avgLeads = sortedTeamMembers.length > 0 ? sortedTeamMembers.reduce((s, tm) => s + (tm.stats?.assignedLeads || 0), 0) / sortedTeamMembers.length : 0;
+    const loadPct = Math.min(100, Math.round((leadCnt / Math.max(1, avgLeads)) * 100));
+    const isAvailable = m.availabilityStatus === 'Available';
+    return (
+      <div
+        key={m._id}
+        style={{
+          animation: `itemFadeIn 0.4s ease-out ${idx * 60}ms forwards`,
+          opacity: 0,
+          transform: 'translateY(10px)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: '14px 16px',
+          borderRadius: '16px',
+          border: '1px solid #E2E8F0',
+          background: '#FFFFFF',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = '#2563EB';
+          e.currentTarget.style.background = '#EFF6FF';
+          e.currentTarget.style.transform = 'translateY(-2px)';
+          e.currentTarget.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.08)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = '#E2E8F0';
+          e.currentTarget.style.background = '#FFFFFF';
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = 'none';
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
+            {initials}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '15px' }}>{m.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>
+              <span>{m.employeeId}</span>
+              <span style={{ padding: '1px 7px', borderRadius: '999px', background: isAvailable ? '#DCFCE7' : '#FEF3C7', color: isAvailable ? '#15803D' : '#B45309', fontWeight: 800 }}>
+                {isAvailable ? 'Available' : 'Busy'}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{leadCnt} {leadCnt === 1 ? 'lead' : 'leads'}</div>
+            <div style={{ fontSize: '10px', fontWeight: 700, color: leadCnt === 0 ? '#15803D' : leadCnt <= avgLeads ? '#059669' : '#B45309' }}>
+              {leadCnt === 0 ? 'Open' : leadCnt <= avgLeads ? 'Balanced' : 'Heavy Load'}
+            </div>
+          </div>
+          <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '999px', overflow: 'hidden', width: '100%' }}>
+            <div style={{ width: `${Math.min(100, loadPct)}%`, height: '100%', background: leadCnt === 0 ? '#22c55e' : leadCnt <= avgLeads ? '#059669' : '#d97706', borderRadius: '999px', transition: 'width 0.5s ease' }} />
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            (async () => {
+              try {
+                await mgrRequest('/sales-manager/leads/assign', 'POST', {
+                  leadIds: [assignModalLead._id],
+                  employeeId: m._id,
+                });
+                setAssignModalLead(null);
+                await loadManagerDashboard();
+                notify(`Lead assigned to ${m.name}!`);
+              } catch (err: any) {
+                setBanner(err?.message || 'Failed to assign lead');
+              }
+            })();
+          }}
+          style={{ padding: '8px 16px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 800, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer', boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)', transition: 'all 0.2s ease', flexShrink: 0 }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(5, 150, 105, 0.35)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(5, 150, 105, 0.25)'; }}
+        >
+          Assign
+        </button>
+      </div>
+    );
+  });
 
   const navGroups: Array<{
     heading: string;
@@ -1462,67 +1551,92 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   )}
                 </div>
 
-                {/* Assign Lead Modal (Lowest Leads First) */}
+                {/* Assign Lead Modal (Premium, Animated, Load-Balanced) */}
                 {assignModalLead && (
-                  <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
-                    <div className="sales-card sales-card-anim" style={{ width: '100%', maxWidth: '520px', maxHeight: '85vh', overflow: 'hidden', borderRadius: '18px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}>
-                      <div style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #0D9488 100%)', padding: '16px 20px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                          <div style={{ fontSize: '10.5px', fontWeight: 900, color: '#FDE68A', letterSpacing: '0.06em' }}>ASSIGN LEAD (LOWEST LEADS FIRST)</div>
-                          <h3 style={{ margin: '3px 0 0', fontSize: '17px', fontWeight: 900 }}>
-                            {assignModalLead.customerName} <span style={{ opacity: 0.8, fontSize: '13px' }}>({assignModalLead.leadId})</span>
+                  <div
+                    style={{
+                      position: 'fixed',
+                      inset: 0,
+                      backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                      backdropFilter: 'blur(8px)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 9999,
+                      padding: '20px',
+                      animation: 'modalBackdropFade 0.35s ease-out forwards',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '100%',
+                        maxWidth: '560px',
+                        maxHeight: '90vh',
+                        overflow: 'hidden',
+                        borderRadius: '22px',
+                        background: '#FFFFFF',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+                        animation: 'modalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        opacity: 0,
+                        transform: 'translateY(20px)',
+                        animationFillMode: 'forwards',
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #0D9488 100%)',
+                          padding: '20px 24px',
+                          color: '#FFFFFF',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          borderBottom: '1px solid rgba(255,255,255,0.08)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <div style={{ fontSize: '10px', fontWeight: 900, color: '#FDE68A', letterSpacing: '0.12em', textTransform: 'uppercase' }}>Assign Lead</div>
+                          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, letterSpacing: '-0.02em' }}>
+                            {assignModalLead.customerName}
                           </h3>
+                          <div style={{ fontSize: '12px', color: '#93C5FD', fontWeight: 700 }}>
+                            {assignModalLead.leadId} • {assignModalLead.priority || 'Medium'} priority
+                          </div>
                         </div>
-                        <button type="button" onClick={() => setAssignModalLead(null)} style={{ background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 900, cursor: 'pointer' }}>
-                          ✕
+                        <button type="button" onClick={() => setAssignModalLead(null)} style={{ background: 'rgba(255,255,255,0.12)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '10px', padding: '8px 12px', fontWeight: 800, fontSize: '13px', cursor: 'pointer', backdropFilter: 'blur(4px)' }}>
+                          ✕ Close
                         </button>
                       </div>
-                      <div style={{ padding: '14px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '9px' }}>
-                        {[...teamMembers]
-                          .sort((a: any, b: any) => (a.stats?.assignedLeads || 0) - (b.stats?.assignedLeads || 0))
-                          .map((m: any) => {
-                            const initials = (m.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
-                            const leadCnt = m.stats?.assignedLeads || 0;
-                            return (
-                              <div key={m._id} className="sales-sheen-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '11.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {initials}
-                                  </div>
-                                  <div>
-                                    <div style={{ fontWeight: 900, color: '#0F172A', fontSize: '13.5px' }}>{m.name}</div>
-                                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                                      <span>{m.employeeId}</span>
-                                      <span style={{ padding: '2px 8px', borderRadius: '999px', background: leadCnt === 0 ? '#DCFCE7' : '#EFF6FF', color: leadCnt === 0 ? '#15803D' : '#1D4ED8', fontWeight: 800 }}>
-                                        {leadCnt} leads
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    try {
-                                      await mgrRequest('/sales-manager/leads/assign', 'POST', {
-                                        leadIds: [assignModalLead._id],
-                                        employeeId: m._id,
-                                      });
-                                      setAssignModalLead(null);
-                                      await loadManagerDashboard();
-                                      notify(`Lead assigned successfully to ${m.name}!`);
-                                    } catch (err: any) {
-                                      setBanner(err?.message || 'Failed to assign lead');
-                                    }
-                                  }}
-                                  style={{ padding: '7px 15px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer', boxShadow: '0 4px 10px rgba(5, 150, 105, 0.25)' }}
-                                >
-                                  ✓ Assign
-                                </button>
-                              </div>
-                            );
-                          })}
+                      <div style={{ padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
+                          Choose Sales Executive (fewest leads first)
+                        </div>
+                        {teamMembers.length === 0 ? (
+                          <div style={{ padding: '30px', textAlign: 'center', color: '#64748B' }}>
+                            <div style={{ fontSize: '28px', marginBottom: '10px' }}>👥</div>
+                            <div style={{ fontWeight: 800, color: '#0F172A' }}>No team members available</div>
+                            <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>Add sales executives to assign leads.</div>
+                          </div>
+                        ) : (
+                          assignTeamOptions
+                        )}
                       </div>
                     </div>
+                    <style>{`
+                      @keyframes modalBackdropFade {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                      }
+                      @keyframes modalSlideUp {
+                        from { opacity: 0; transform: translateY(30px) scale(0.97); }
+                        to { opacity: 1; transform: translateY(0) scale(1); }
+                      }
+                      @keyframes itemFadeIn {
+                        from { opacity: 0; transform: translateY(12px); }
+                        to { opacity: 1; transform: translateY(0); }
+                      }
+                    `}</style>
                   </div>
                 )}
 
