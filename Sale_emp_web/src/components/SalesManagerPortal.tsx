@@ -82,6 +82,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 992);
   const [mounted, setMounted] = useState(false);
+  const [rejectModal, setRejectModal] = useState({ open: false, quoteId: '' });
+  const [rejectReason, setRejectReason] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 80);
@@ -162,11 +164,22 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   };
 
   const handleReviewQuote = async (id: string, decision: 'approve' | 'reject') => {
-    const reason = decision === 'reject' ? window.prompt('Enter rejection / revision reason:') || '' : '';
-    if (decision === 'reject' && !reason.trim()) return;
-    await mgrRequest(`/sales-manager/quotations/${id}/review`, 'POST', { decision, reason });
+    if (decision === 'reject') {
+      setRejectModal({ open: true, quoteId: id });
+      return;
+    }
+    await mgrRequest(`/sales-manager/quotations/${id}/review`, 'POST', { decision, reason: '' });
     await loadManagerDashboard();
     notify(`Quotation ${decision === 'approve' ? 'approved' : 'returned for revision'}.`);
+  };
+
+  const handleSubmitReject = async (reason: string) => {
+    if (!reason.trim()) return;
+    await mgrRequest(`/sales-manager/quotations/${rejectModal.quoteId}/review`, 'POST', { decision: 'reject', reason: reason.trim() });
+    setRejectModal({ open: false, quoteId: '' });
+    setRejectReason('');
+    await loadManagerDashboard();
+    notify('Quotation rejected. Employee notified.');
   };
 
   const handleSaveTarget = async (e: React.FormEvent) => {
@@ -2712,6 +2725,36 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               <button type="submit" className="sales-btn-primary">Save Target</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Quotation Rejection Reason Modal */}
+      {rejectModal.open && (
+        <div className="sales-modal-backdrop" style={{ zIndex: 10000 }} onClick={() => setRejectModal({ open: false, quoteId: '' })}>
+          <div className="sales-modal-card" style={{ maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ background: 'linear-gradient(135deg, #BE123C 0%, #E11D48 100%)', color: '#FFFFFF', padding: '14px 18px', borderRadius: '12px 12px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Reject Quotation</h3>
+              <button type="button" onClick={() => setRejectModal({ open: false, quoteId: '' })} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#64748B', marginBottom: '4px', textTransform: 'uppercase' }}>Rejection Reason *</label>
+                <textarea
+                  required
+                  rows={4}
+                  placeholder="Explain why this quotation is rejected so the executive can revise it..."
+                  className="sales-input"
+                  style={{ resize: 'vertical', minHeight: '100px' }}
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" onClick={() => setRejectModal({ open: false, quoteId: '' })} className="sales-btn-secondary">Cancel</button>
+                <button type="button" onClick={() => handleSubmitReject(rejectReason)} className="sales-btn-danger">Reject Quotation</button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

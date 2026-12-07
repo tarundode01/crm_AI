@@ -124,8 +124,14 @@ exports.createQuotation = async (req, res) => {
       lineItems = [],
       paymentMilestones = [],
       termsAndConditions,
-      status = 'Sent'
+      status = 'Draft',
+      submitForApproval = false
     } = req.body;
+
+    let finalStatus = status;
+    if (submitForApproval === true) {
+      finalStatus = 'Pending Approval';
+    }
 
     let targetCustomerId = req.user?.role === 'Customer Portal User'
       ? (req.user.customerId || customerId)
@@ -301,7 +307,7 @@ exports.verifyPayment = async (req, res) => {
     const payment = await Payment.findOneAndUpdate(
       { _id: req.params.id, tenantId },
       {
-        status,
+      status: finalStatus,
         isVerified: status === 'Verified',
         verifiedBy: req.user._id,
         verifiedAt: new Date(),

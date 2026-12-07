@@ -246,8 +246,8 @@ exports.reviewQuotation = async (req, res) => {
       if (!reason || !String(reason).trim()) {
         return res.status(400).json({ success: false, message: 'Rejection reason is mandatory.' });
       }
-      quotation.status = 'Revision Requested';
-      quotation.revisionNotes = reason.trim();
+      quotation.status = 'Rejected';
+      quotation.rejectionReason = reason.trim();
     } else {
       return res.status(400).json({ success: false, message: 'Decision must be approve or reject.' });
     }
@@ -259,11 +259,13 @@ exports.reviewQuotation = async (req, res) => {
         tenantId: req.tenantId,
         employee: quotation.createdBy,
         category: 'Customer',
-        title: `Quotation ${quotation.quotationNumber} ${decision === 'approve' ? 'Approved' : 'Revision Requested'}`,
+        relatedType: 'Quotation',
+        relatedId: quotation._id.toString(),
+        title: `Quotation ${quotation.quotationNumber} ${decision === 'approve' ? 'Approved' : 'Rejected'}`,
         message:
           decision === 'approve'
-            ? `${req.user.name} approved quotation ${quotation.quotationNumber} for ${quotation.customerName}.`
-            : `${req.user.name} requested revision on ${quotation.quotationNumber}: ${reason}`,
+            ? `${req.user.name} approved quotation ${quotation.quotationNumber} for customer ${quotation.customerName || 'Valued Client'}. It is now ready to be sent to the client.`
+            : `${req.user.name} rejected quotation ${quotation.quotationNumber}: ${reason.trim()}. You can revise and resubmit it for approval.`,
       });
     }
 
