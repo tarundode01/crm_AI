@@ -87,6 +87,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
   const [employeeDetailOpen, setEmployeeDetailOpen] = useState(false);
   const [empDetailView, setEmpDetailView] = useState<'table' | 'chart'>('table');
+  const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 992);
@@ -1249,51 +1250,110 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 2: TEAM & TARGETS */}
           {tab === 'team' && (
-            <div className="sales-customer-grid sales-stagger">
-              {teamMembers.map((m: any, idx: number) => (
-                <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
-                  </div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
-                    <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
-                    <div>Clients: <strong>{m.stats.clients}</strong></div>
-                    <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
-                    <div>Deals: <strong>{m.stats.totalDeals}</strong></div>
-                    <div>Won: <strong>{m.stats.wonDeals}</strong></div>
-                    <div>Calls: <strong>{m.stats.callsCount}</strong></div>
-                    <div>Meetings: <strong>{m.stats.meetingsCount}</strong></div>
-                    <div>Follow-ups: <strong>{m.stats.totalFollowUps}</strong></div>
-                    <div>Quotes: <strong>{m.stats.quotationsCount}</strong></div>
-                    <div>Revenue: <strong>{fmtINR(m.stats.revenue)}</strong></div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedEmployee(m);
-                      setEmployeeDetailOpen(true);
-                    }}
-                    className="sales-btn-secondary"
-                    style={{ width: '100%' }}
-                  >
-                    <TrendingUp size={13} /> View Full Analysis
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetModalEmp(m);
-                      setNewTargetVal(String(m.stats.target));
-                    }}
-                    className="sales-btn-primary"
-                  >
-                    <Target size={13} /> Set Monthly Target
-                  </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
+                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#3E103E' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
+                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#3E103E' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
                 </div>
-              ))}
+              </div>
+              {teamViewMode === 'table' ? (
+                <div className="sales-table-wrap sales-card-anim" style={{ overflowX: 'auto' }}>
+                  <table className="sales-table">
+                    <thead>
+                      <tr>
+                        <th>Employee</th>
+                        <th>Clients</th>
+                        <th>Leads</th>
+                        <th>Deals</th>
+                        <th>Won</th>
+                        <th>Calls</th>
+                        <th>Meetings</th>
+                        <th>Follow-ups</th>
+                        <th>Quotes</th>
+                        <th>Revenue</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {teamMembers.map((m: any) => (
+                        <tr key={m._id}>
+                          <td>
+                            <div style={{ fontWeight: 900, color: '#0F172A' }}>{m.name}</div>
+                            <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
+                          </td>
+                          <td style={{ fontWeight: 800, color: '#803160' }}>{m.stats.clients}</td>
+                          <td style={{ fontWeight: 800, color: '#2563EB' }}>{m.stats.assignedLeads}</td>
+                          <td style={{ fontWeight: 800, color: '#B58A45' }}>{m.stats.totalDeals}</td>
+                          <td style={{ fontWeight: 800, color: '#059669' }}>{m.stats.wonDeals}</td>
+                          <td style={{ fontWeight: 800, color: '#0D9488' }}>{m.stats.callsCount}</td>
+                          <td style={{ fontWeight: 800, color: '#7C3AED' }}>{m.stats.meetingsCount}</td>
+                          <td style={{ fontWeight: 800, color: '#D97706' }}>{m.stats.totalFollowUps}</td>
+                          <td style={{ fontWeight: 800, color: '#1E3A8A' }}>{m.stats.quotationsCount}</td>
+                          <td style={{ fontWeight: 900, color: '#059669' }}>{fmtINR(m.stats.revenue)}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                              <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ padding: '4px 8px', fontSize: '11px' }}>
+                                <TrendingUp size={11} /> Analysis
+                              </button>
+                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '4px 8px', fontSize: '11px' }}>
+                                <Target size={11} /> Target
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="sales-customer-grid sales-stagger">
+                  {teamMembers.map((m: any, idx: number) => (
+                    <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
+                        <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
+                        <div>Clients: <strong>{m.stats.clients}</strong></div>
+                        <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
+                        <div>Deals: <strong>{m.stats.totalDeals}</strong></div>
+                        <div>Won: <strong>{m.stats.wonDeals}</strong></div>
+                        <div>Calls: <strong>{m.stats.callsCount}</strong></div>
+                        <div>Meetings: <strong>{m.stats.meetingsCount}</strong></div>
+                        <div>Follow-ups: <strong>{m.stats.totalFollowUps}</strong></div>
+                        <div>Quotes: <strong>{m.stats.quotationsCount}</strong></div>
+                        <div>Revenue: <strong>{fmtINR(m.stats.revenue)}</strong></div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedEmployee(m);
+                          setEmployeeDetailOpen(true);
+                        }}
+                        className="sales-btn-secondary"
+                        style={{ width: '100%' }}
+                      >
+                        <TrendingUp size={13} /> View Full Analysis
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetModalEmp(m);
+                          setNewTargetVal(String(m.stats.target));
+                        }}
+                        className="sales-btn-primary"
+                      >
+                        <Target size={13} /> Set Monthly Target
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
