@@ -88,6 +88,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [employeeDetailOpen, setEmployeeDetailOpen] = useState(false);
   const [empDetailView, setEmpDetailView] = useState<'table' | 'chart'>('table');
   const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
+  const [teamSearch, setTeamSearch] = useState('');
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 992);
@@ -1251,6 +1252,33 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           {/* TAB 2: TEAM & TARGETS */}
           {tab === 'team' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* Team KPI Cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+                {[
+                  { label: 'Total Members', value: teamMembers.length, color: '#3E103E', bg: '#F4F0F4' },
+                  { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#803160', bg: '#FAF3F8' },
+                  { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#2563EB', bg: '#EFF6FF' },
+                  { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#B58A45', bg: '#FDF8EE' },
+                  { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#059669', bg: '#ECFDF5' },
+                  { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#059669', bg: '#ECFDF5' },
+                ].map((k) => (
+                  <div key={k.label} style={{ backgroundColor: k.bg, borderRadius: '12px', padding: '10px 12px', border: `1px solid #E8DCE4`, borderLeft: `4px solid ${k.color}` }}>
+                    <div style={{ fontSize: '10px', fontWeight: 800, color: k.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{k.label}</div>
+                    <div style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A', marginTop: '2px' }}>{k.value}</div>
+                  </div>
+                ))}
+              </div>
+              {/* Search Bar */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', backgroundColor: '#FAF7FA', border: '1.5px solid #E6D8E1', borderRadius: '12px', padding: '9px 13px' }}>
+                <Search size={15} color="#803160" />
+                <input
+                  type="text"
+                  value={teamSearch}
+                  onChange={(e) => setTeamSearch(e.target.value)}
+                  placeholder="Search by employee name, email, or ID..."
+                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '12.5px', fontWeight: 600, color: '#0E1828' }}
+                />
+              </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
                   <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#3E103E' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
@@ -1276,7 +1304,11 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {teamMembers.map((m: any) => (
+                      {teamMembers.filter((m: any) => {
+                        const q = teamSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
+                      }).map((m: any) => (
                         <tr key={m._id}>
                           <td>
                             <div style={{ fontWeight: 900, color: '#0F172A' }}>{m.name}</div>
@@ -1308,7 +1340,11 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
               ) : (
                 <div className="sales-customer-grid sales-stagger">
-                  {teamMembers.map((m: any, idx: number) => (
+                  {teamMembers.filter((m: any) => {
+                    const q = teamSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
+                  }).map((m: any, idx: number) => (
                     <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
