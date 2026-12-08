@@ -519,3 +519,40 @@ exports.autoAssignLeads = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+
+// POST /api/v1/sales-manager/employees
+exports.createEmployeeByManager = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { name, email, password, mobile, designation, department, monthlySalesTarget } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+    }
+    const existing = await User.findOne({ tenantId, email: String(email).toLowerCase().trim() }).select('_id').lean();
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'An employee with this email already exists.' });
+    }
+    const empCode = `EMP-${Date.now().toString().slice(-5)}`;
+    const emp = await User.create({
+      tenantId,
+      name: String(name).trim(),
+      email: String(email).toLowerCase().trim(),
+      password,
+      mobile: mobile || '+91 98200 11223',
+      role: 'Sales Executive',
+      employeeId: empCode,
+      designation: designation || 'Senior Sales Executive',
+      department: department || 'Enterprise Sales & Revenue',
+      reportingManagerName: req.user?.name || 'Sales Manager',
+      availabilityStatus: 'Available',
+      monthlySalesTarget: Number(monthlySalesTarget) || 500000,
+      accountStatus: 'Approved',
+      isActive: true,
+      permissions: ['view', 'create', 'edit', 'export'],
+    });
+    return res.status(201).json({ success: true, data: { _id: emp._id, name: emp.name, email: emp.email, employeeId: emp.employeeId } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};

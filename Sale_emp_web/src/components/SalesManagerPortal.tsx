@@ -75,6 +75,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
   const [teamFilter, setTeamFilter] = useState<'all' | 'Available' | 'Top Performers' | 'Pending FU'>('all');
   const [leadRoutingMode, setLeadRoutingMode] = useState<'manual' | 'auto'>('manual');
+  const [createEmpOpen, setCreateEmpOpen] = useState(false);
+  const [empForm, setEmpForm] = useState({ name: '', email: '', password: '', mobile: '', designation: 'Senior Sales Executive', department: 'Enterprise Sales & Revenue', monthlySalesTarget: '500000' });
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -384,6 +386,10 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           justifyContent: 'space-between',
           padding: '18px 14px',
           flexShrink: 0,
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          overflowY: 'auto',
           boxShadow: '4px 0 20px rgba(30, 58, 138, 0.06)',
         }}
       >
@@ -1205,9 +1211,18 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team & Monthly Targets ({filteredTeam.length})</h3>
                       <div style={{ fontSize: '12px', color: '#64748B' }}>Ranked by performance (#1, #2, #3...) • Click Analyze to view individual performance graph</div>
                     </div>
-                    <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
-                      <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
-                      <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setCreateEmpOpen(true)}
+                        style={{ padding: '7px 13px', borderRadius: '9px', fontSize: '12px', fontWeight: 800, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}
+                      >
+                        + Create Sales Employee
+                      </button>
+                      <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
+                        <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
+                        <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
+                      </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
@@ -3432,6 +3447,52 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           )}
         </main>
       </div>
+
+      {/* Create Sales Employee Modal */}
+      {createEmpOpen && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '16px' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                await mgrRequest('/sales-manager/employees', 'POST', {
+                  ...empForm,
+                  monthlySalesTarget: Number(empForm.monthlySalesTarget) || 500000,
+                });
+                setCreateEmpOpen(false);
+                setEmpForm({ name: '', email: '', password: '', mobile: '', designation: 'Senior Sales Executive', department: 'Enterprise Sales & Revenue', monthlySalesTarget: '500000' });
+                await loadManagerDashboard();
+                notify('Sales Employee account created & approved!');
+              } catch (err: any) {
+                setBanner(err?.message || 'Failed to create employee');
+              }
+            }}
+            className="sales-card sales-card-anim"
+            style={{ width: '100%', maxWidth: '480px', borderRadius: '18px', background: '#FFFFFF', overflow: 'hidden', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}
+          >
+            <div style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #0D9488 100%)', padding: '16px 20px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '10.5px', fontWeight: 900, color: '#FDE68A' }}>MANAGER PROVISIONING</div>
+                <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 900 }}>Create Sales Employee Account</h3>
+              </div>
+              <button type="button" onClick={() => setCreateEmpOpen(false)} style={{ background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 900, cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <input required placeholder="Full Name *" value={empForm.name} onChange={(e) => setEmpForm((p) => ({ ...p, name: e.target.value }))} className="sales-input" style={{ gridColumn: '1 / -1' }} />
+              <input required type="email" placeholder="Work Email *" value={empForm.email} onChange={(e) => setEmpForm((p) => ({ ...p, email: e.target.value }))} className="sales-input" />
+              <input required type="password" placeholder="Password *" value={empForm.password} onChange={(e) => setEmpForm((p) => ({ ...p, password: e.target.value }))} className="sales-input" />
+              <input placeholder="Mobile Number" value={empForm.mobile} onChange={(e) => setEmpForm((p) => ({ ...p, mobile: e.target.value }))} className="sales-input" />
+              <input type="number" placeholder="Monthly Target (INR)" value={empForm.monthlySalesTarget} onChange={(e) => setEmpForm((p) => ({ ...p, monthlySalesTarget: e.target.value }))} className="sales-input" />
+              <input placeholder="Designation" value={empForm.designation} onChange={(e) => setEmpForm((p) => ({ ...p, designation: e.target.value }))} className="sales-input" />
+              <input placeholder="Department" value={empForm.department} onChange={(e) => setEmpForm((p) => ({ ...p, department: e.target.value }))} className="sales-input" />
+              <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+                <button type="button" onClick={() => setCreateEmpOpen(false)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✓ Create Account</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Target Modal */}
       {targetModalEmp && (
