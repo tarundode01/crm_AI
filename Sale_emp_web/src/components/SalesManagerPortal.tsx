@@ -71,6 +71,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [quoteViewMode, setQuoteViewMode] = useState<'table' | 'cards'>('table');
   const [teamSearch, _setTeamSearch] = useState('');
   const [activitiesViewMode, _setActivitiesViewMode] = useState<'table' | 'cards'>('table');
+  const [teamMemberSearch, setTeamMemberSearch] = useState('');
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -1144,38 +1145,112 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           })()}
 
           {/* TAB 2: TEAM & TARGETS */}
-          {tab === 'team' && (
-            <div className="sales-customer-grid sales-stagger">
-              {teamMembers.map((m: any, idx: number) => (
-                <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
+          {tab === 'team' && (() => {
+            const availCount = teamMembers.filter((m: any) => m.availabilityStatus === 'Available').length;
+            const totalTargetSum = teamMembers.reduce((s: number, m: any) => s + Number(m.stats?.target || 0), 0);
+            const filteredTeam = teamMembers.filter((m: any) => {
+              const q = teamMemberSearch.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (m.name || '').toLowerCase().includes(q) ||
+                (m.employeeId || '').toLowerCase().includes(q) ||
+                (m.email || '').toLowerCase().includes(q) ||
+                (m.mobile || '').toLowerCase().includes(q)
+              );
+            });
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Total Team Members</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '4px' }}>{teamMembers.length}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{filteredTeam.length} shown</div>
                   </div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
-                    <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase' }}>Available Now</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{availCount}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>Active on desk</div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
-                    <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
-                    <div>Calls: <strong>{m.stats.callsCount}</strong></div>
-                    <div>Pending FU: <strong>{m.stats.pendingFollowUps}</strong></div>
-                    <div>Target: <strong>{fmtINR(m.stats.target)}</strong></div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FAF5FF, #FFFFFF)', borderLeft: '4px solid #7C3AED' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', textTransform: 'uppercase' }}>Total Monthly Target</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#6D28D9', marginTop: '4px' }}>{fmtINR(totalTargetSum)}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>Combined team quota</div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTargetModalEmp(m);
-                      setNewTargetVal(String(m.stats.target));
-                    }}
-                    className="sales-btn-primary"
-                  >
-                    <Target size={13} /> Set Monthly Target
-                  </button>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFFBEB, #FFFFFF)', borderLeft: '4px solid #D97706' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#B45309', textTransform: 'uppercase' }}>Team Achievement</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#B45309', marginTop: '4px' }}>{kpis.targetAchievementPct || 0}%</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>Revenue vs quota</div>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+
+                <div className="sales-card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team & Monthly Targets ({filteredTeam.length})</h3>
+                    <div style={{ fontSize: '12px', color: '#64748B' }}>Monitor executive workload and update individual monthly sales targets</div>
+                  </div>
+                  <input
+                    type="text"
+                    value={teamMemberSearch}
+                    onChange={(e) => setTeamMemberSearch(e.target.value)}
+                    placeholder="Search executive name, ID, email, or phone..."
+                    className="sales-input"
+                    style={{ flex: '1 1 240px', maxWidth: '320px', background: '#F8FAFC' }}
+                  />
+                </div>
+
+                <div className="sales-customer-grid sales-stagger">
+                  {filteredTeam.map((m: any, idx: number) => {
+                    const initials = (m.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+                    const achPct = Math.min(100, m.stats?.achievementPct || 0);
+                    return (
+                      <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E2E8F0', borderTop: '4px solid #1E3A8A', display: 'flex', flexDirection: 'column', gap: '12px', animationDelay: `${idx * 45}ms`, boxShadow: '0 8px 20px rgba(15,23,42,0.06)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', fontSize: '10.5px', fontWeight: 900, padding: '3px 9px', borderRadius: '6px' }}>{m.employeeId}</span>
+                          <span style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: m.availabilityStatus === 'Available' ? '#ECFDF5' : '#FEF3C7', color: m.availabilityStatus === 'Available' ? '#047857' : '#B45309' }}>{m.availabilityStatus}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'linear-gradient(135deg, #0D9488, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {initials}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</h4>
+                            <div style={{ fontSize: '11.5px', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.email} • {m.mobile}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
+                          <div>Leads: <strong style={{ color: '#1E3A8A' }}>{m.stats.assignedLeads}</strong></div>
+                          <div>Calls: <strong style={{ color: '#059669' }}>{m.stats.callsCount}</strong></div>
+                          <div>Pending FU: <strong style={{ color: '#D97706' }}>{m.stats.pendingFollowUps}</strong></div>
+                          <div>Target: <strong style={{ color: '#7C3AED' }}>{fmtINR(m.stats.target)}</strong></div>
+                        </div>
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>
+                            <span style={{ color: '#64748B' }}>Target Achievement</span>
+                            <span style={{ color: '#0F172A' }}>{achPct}%</span>
+                          </div>
+                          <div style={{ width: '100%', height: '7px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${achPct}%`, height: '100%', background: 'linear-gradient(90deg, #2563EB, #059669)', borderRadius: '999px' }} />
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTargetModalEmp(m);
+                            setNewTargetVal(String(m.stats.target));
+                          }}
+                          className="sales-btn-primary"
+                          style={{ background: 'linear-gradient(135deg, #1E3A8A, #0D9488)', border: 'none' }}
+                        >
+                          <Target size={13} /> Set Monthly Target
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* TAB 3: LEAD DISTRIBUTION */}
           {tab === 'leads' && (() => {
@@ -2482,9 +2557,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               {activitiesViewMode === 'table' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px', flexShrink: 0 }}>
                   {/* TEAM CALLS TABLE */}
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ 
-                    padding: '20px', 
-                    borderRadius: '20px', 
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{
+                    padding: '20px',
+                    borderRadius: '20px',
                     border: '1px solid #E2E8F0',
                     borderTop: '5px solid #2563EB',
                     boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
@@ -2522,27 +2597,28 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const secs = duration % 60;
                             const isIncoming = c.direction === 'Incoming';
                             return (
-                              <tr key={c._id} className="sales-card-anim" style={{ 
+                              <tr key={c._id} className="sales-card-anim" style={{
                                 animationDelay: `${idx * 30}ms`,
                                 borderBottom: '1px solid #F4ECF0',
                                 transition: 'all 0.2s ease',
                               }}
-                              onMouseEnter={(e) => { e.currentTarget.style.background = '#EFF6FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.08)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-                            >
-                              <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{c.customerName || 'Unknown Customer'}</td>
-                              <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{c.employee?.name || 'Executive'}</td>
-                              <td style={{ padding: '14px', border: 'none' }}>
-                                <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: isIncoming ? '#EFF6FF' : '#FEF2F2', color: isIncoming ? '#1E40AF' : '#991B1B', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isIncoming ? '#2563EB' : '#E11D48' }} />
-                                  {isIncoming ? 'Incoming' : 'Outgoing'}
-                                </span>
-                              </td>
-                              <td style={{ padding: '14px', fontWeight: 800, color: '#0E1828', border: 'none' }}>{c.outcome || 'Completed'}</td>
-                              <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{mins}m {secs.toString().padStart(2, '0')}s</td>
-                              <td style={{ padding: '14px', fontSize: '11px', color: '#64748B', fontWeight: 700, border: 'none' }}>{new Date().toLocaleDateString('en-IN')}</td>
-                            </tr>
-                          )})}
+                                onMouseEnter={(e) => { e.currentTarget.style.background = '#EFF6FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.08)'; }}
+                                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
+                              >
+                                <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{c.customerName || 'Unknown Customer'}</td>
+                                <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{c.employee?.name || 'Executive'}</td>
+                                <td style={{ padding: '14px', border: 'none' }}>
+                                  <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: isIncoming ? '#EFF6FF' : '#FEF2F2', color: isIncoming ? '#1E40AF' : '#991B1B', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isIncoming ? '#2563EB' : '#E11D48' }} />
+                                    {isIncoming ? 'Incoming' : 'Outgoing'}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '14px', fontWeight: 800, color: '#0E1828', border: 'none' }}>{c.outcome || 'Completed'}</td>
+                                <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{mins}m {secs.toString().padStart(2, '0')}s</td>
+                                <td style={{ padding: '14px', fontSize: '11px', color: '#64748B', fontWeight: 700, border: 'none' }}>{new Date().toLocaleDateString('en-IN')}</td>
+                              </tr>
+                            )
+                          })}
                           {calls.length === 0 && (
                             <tr>
                               <td colSpan={6} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
@@ -2557,9 +2633,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {/* TEAM FOLLOW-UPS TABLE */}
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ 
-                    padding: '20px', 
-                    borderRadius: '20px', 
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{
+                    padding: '20px',
+                    borderRadius: '20px',
                     border: '1px solid #E2E8F0',
                     borderTop: '5px solid #D97706',
                     boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
@@ -2597,35 +2673,36 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const statusColor = isCompleted ? '#10B981' : isOverdue ? '#E11D48' : isDueToday ? '#D97706' : '#2563EB';
                             const statusBg = isCompleted ? '#ECFDF5' : isOverdue ? '#FFF1F2' : isDueToday ? '#FFFBEB' : '#EFF6FF';
                             return (
-                              <tr key={f._id} className="sales-card-anim" style={{ 
+                              <tr key={f._id} className="sales-card-anim" style={{
                                 animationDelay: `${idx * 30}ms`,
                                 borderBottom: '1px solid #F4ECF0',
                                 transition: 'all 0.2s ease',
                               }}
-                              onMouseEnter={(e) => { e.currentTarget.style.background = '#FAF5FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(217, 119, 6, 0.08)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-                            >
-                              <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{f.customerName || 'Unknown Customer'}</td>
-                              <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{f.employee?.name || 'Executive'}</td>
-                              <td style={{ padding: '14px', fontWeight: 800, color: '#0E1828', border: 'none' }}>{new Date(f.followUpDate).toLocaleDateString('en-IN')}</td>
-                              <td style={{ padding: '14px', fontSize: '11px', color: '#64748B', fontWeight: 700, border: 'none' }}>{f.followUpTime || ''}</td>
-                              <td style={{ padding: '14px', border: 'none' }}>
-                                <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: statusBg, color: statusColor, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor, animation: isCompleted ? 'none' : 'pulseDot 2s infinite' }} />
-                                  {isCompleted ? 'Completed' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'Pending'}
-                                </span>
-                              </td>
-                            </tr>
-                          )})}
+                                onMouseEnter={(e) => { e.currentTarget.style.background = '#FAF5FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(217, 119, 6, 0.08)'; }}
+                                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
+                              >
+                                <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{f.customerName || 'Unknown Customer'}</td>
+                                <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{f.employee?.name || 'Executive'}</td>
+                                <td style={{ padding: '14px', fontWeight: 800, color: '#0E1828', border: 'none' }}>{new Date(f.followUpDate).toLocaleDateString('en-IN')}</td>
+                                <td style={{ padding: '14px', fontSize: '11px', color: '#64748B', fontWeight: 700, border: 'none' }}>{f.followUpTime || ''}</td>
+                                <td style={{ padding: '14px', border: 'none' }}>
+                                  <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: statusBg, color: statusColor, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor, animation: isCompleted ? 'none' : 'pulseDot 2s infinite' }} />
+                                    {isCompleted ? 'Completed' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'Pending'}
+                                  </span>
+                                </td>
+                              </tr>
+                            )
+                          })}
                           {followUps.length === 0 && (
                             <tr>
-                            <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
+                              <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
                                 <Target size={32} style={{ opacity: 0.2, marginBottom: '10px' }} />
                                 <div>No follow-ups scheduled</div>
-                            </td>
-                        </tr>
-                      )}
-                    </tbody>
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
                       </table>
                     </div>
                   </div>
@@ -2633,9 +2710,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px', flexShrink: 0 }}>
                   {/* TEAM CALLS CARDS */}
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ 
-                    padding: '20px', 
-                    borderRadius: '20px', 
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{
+                    padding: '20px',
+                    borderRadius: '20px',
                     border: '1px solid #E2E8F0',
                     borderTop: '5px solid #2563EB',
                     boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
@@ -2661,53 +2738,54 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         const secs = duration % 60;
                         const isIncoming = c.direction === 'Incoming';
                         return (
-                          <div key={c._id} className="sales-card-anim sales-sheen-card" style={{ 
-                            backgroundColor: '#FFFFFF', 
-                            borderRadius: '20px', 
-                            padding: '18px', 
+                          <div key={c._id} className="sales-card-anim sales-sheen-card" style={{
+                            backgroundColor: '#FFFFFF',
+                            borderRadius: '20px',
+                            padding: '18px',
                             border: `1px solid ${isIncoming ? '#E2E8F0' : '#FCE7F3'}`,
                             borderTop: `5px solid ${isIncoming ? '#2563EB' : '#E11D48'}`,
-                            display: 'flex', 
-                            flexDirection: 'column', 
+                            display: 'flex',
+                            flexDirection: 'column',
                             gap: '12px',
                             animationDelay: `${idx * 40}ms`,
                             boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
                             transition: 'all 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
                           }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
-                            e.currentTarget.style.boxShadow = '0 24px 48px rgba(37, 99, 235, 0.15)';
-                            e.currentTarget.style.borderColor = '#2563EB';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                            e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
-                            e.currentTarget.style.borderColor = isIncoming ? '#E2E8F0' : '#FCE7F3';
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ backgroundColor: isIncoming ? '#1E3A8A' : '#BE123C', color: '#DBEAFE', fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', textTransform: 'uppercase' }}>
-                              {isIncoming ? 'Incoming' : 'Outgoing'}
-                            </span>
-                            <span style={{ fontSize: '13px', fontWeight: 900, color: '#0F172A' }}>{mins}m {secs.toString().padStart(2, '0')}s</span>
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
+                              e.currentTarget.style.boxShadow = '0 24px 48px rgba(37, 99, 235, 0.15)';
+                              e.currentTarget.style.borderColor = '#2563EB';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                              e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
+                              e.currentTarget.style.borderColor = isIncoming ? '#E2E8F0' : '#FCE7F3';
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ backgroundColor: isIncoming ? '#1E3A8A' : '#BE123C', color: '#DBEAFE', fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', textTransform: 'uppercase' }}>
+                                {isIncoming ? 'Incoming' : 'Outgoing'}
+                              </span>
+                              <span style={{ fontSize: '13px', fontWeight: 900, color: '#0F172A' }}>{mins}m {secs.toString().padStart(2, '0')}s</span>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#0E1828' }}>{c.customerName || 'Unknown Customer'}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>{c.employee?.name || 'Executive'} • {c.outcome || 'Completed'}</div>
+                            </div>
+                            <div style={{ height: '1px', background: '#F4ECF0' }} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', fontWeight: 800 }}>
+                              <span style={{ color: '#64748B' }}>Date</span>
+                              <span style={{ color: '#0F172A' }}>{new Date().toLocaleDateString('en-IN')}</span>
+                            </div>
                           </div>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 900, color: '#0E1828' }}>{c.customerName || 'Unknown Customer'}</div>
-                            <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>{c.employee?.name || 'Executive'} • {c.outcome || 'Completed'}</div>
-                          </div>
-                          <div style={{ height: '1px', background: '#F4ECF0' }} />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', fontWeight: 800 }}>
-                            <span style={{ color: '#64748B' }}>Date</span>
-                            <span style={{ color: '#0F172A' }}>{new Date().toLocaleDateString('en-IN')}</span>
-                          </div>
-                        </div>
-                      )})}
+                        )
+                      })}
                       {calls.length === 0 && (
-                        <div className="sales-card-anim sales-sheen-card" style={{ 
+                        <div className="sales-card-anim sales-sheen-card" style={{
                           gridColumn: '1 / -1',
-                          textAlign: 'center', 
-                          padding: '48px 24px', 
-                          color: '#64748B', 
+                          textAlign: 'center',
+                          padding: '48px 24px',
+                          color: '#64748B',
                           fontWeight: 800,
                           fontSize: '14px',
                         }}>
@@ -2719,9 +2797,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {/* TEAM FOLLOW-UPS CARDS */}
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ 
-                    padding: '20px', 
-                    borderRadius: '20px', 
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{
+                    padding: '20px',
+                    borderRadius: '20px',
                     border: '1px solid #E2E8F0',
                     borderTop: '5px solid #D97706',
                     boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
@@ -2748,55 +2826,56 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         const statusColor = isCompleted ? '#10B981' : isOverdue ? '#E11D48' : isDueToday ? '#D97706' : '#2563EB';
                         const statusBg = isCompleted ? '#ECFDF5' : isOverdue ? '#FFF1F2' : isDueToday ? '#FFFBEB' : '#EFF6FF';
                         return (
-                          <div key={f._id} className="sales-card-anim sales-sheen-card" style={{ 
-                            backgroundColor: '#FFFFFF', 
-                            borderRadius: '20px', 
-                            padding: '18px', 
+                          <div key={f._id} className="sales-card-anim sales-sheen-card" style={{
+                            backgroundColor: '#FFFFFF',
+                            borderRadius: '20px',
+                            padding: '18px',
                             border: `1px solid ${isOverdue ? '#FECACA' : '#E2E8F0'}`,
                             borderTop: `5px solid ${statusColor}`,
-                            display: 'flex', 
-                            flexDirection: 'column', 
+                            display: 'flex',
+                            flexDirection: 'column',
                             gap: '12px',
                             animationDelay: `${idx * 40}ms`,
                             boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
                             transition: 'all 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
                           }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
-                            e.currentTarget.style.boxShadow = '0 24px 48px rgba(217, 119, 6, 0.15)';
-                            e.currentTarget.style.borderColor = statusColor;
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                            e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
-                            e.currentTarget.style.borderColor = isOverdue ? '#FECACA' : '#E2E8F0';
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ backgroundColor: statusBg, color: statusColor, fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', textTransform: 'uppercase' }}>
-                              {isCompleted ? 'Completed' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'Pending'}
-                            </span>
-                            <span style={{ fontSize: '13px', fontWeight: 900, color: statusColor }}>
-                              {isCompleted ? '✓ Done' : isOverdue ? '⚠ Overdue' : isDueToday ? 'Today' : 'Pending'}
-                            </span>
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
+                              e.currentTarget.style.boxShadow = '0 24px 48px rgba(217, 119, 6, 0.15)';
+                              e.currentTarget.style.borderColor = statusColor;
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                              e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
+                              e.currentTarget.style.borderColor = isOverdue ? '#FECACA' : '#E2E8F0';
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ backgroundColor: statusBg, color: statusColor, fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', textTransform: 'uppercase' }}>
+                                {isCompleted ? 'Completed' : isOverdue ? 'Overdue' : isDueToday ? 'Due Today' : 'Pending'}
+                              </span>
+                              <span style={{ fontSize: '13px', fontWeight: 900, color: statusColor }}>
+                                {isCompleted ? '✓ Done' : isOverdue ? '⚠ Overdue' : isDueToday ? 'Today' : 'Pending'}
+                              </span>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#0E1828' }}>{f.customerName || 'Unknown Customer'}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>{f.employee?.name || 'Executive'} • {new Date(f.followUpDate).toLocaleDateString('en-IN')} • {f.followUpTime || ''}</div>
+                            </div>
+                            <div style={{ height: '1px', background: '#F4ECF0' }} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', fontWeight: 800 }}>
+                              <span style={{ color: '#64748B' }}>Follow-up Date</span>
+                              <span style={{ color: '#0F172A' }}>{new Date(f.followUpDate).toLocaleDateString('en-IN')}</span>
+                            </div>
                           </div>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 900, color: '#0E1828' }}>{f.customerName || 'Unknown Customer'}</div>
-                            <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>{f.employee?.name || 'Executive'} • {new Date(f.followUpDate).toLocaleDateString('en-IN')} • {f.followUpTime || ''}</div>
-                          </div>
-                          <div style={{ height: '1px', background: '#F4ECF0' }} />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', fontWeight: 800 }}>
-                            <span style={{ color: '#64748B' }}>Follow-up Date</span>
-                            <span style={{ color: '#0F172A' }}>{new Date(f.followUpDate).toLocaleDateString('en-IN')}</span>
-                          </div>
-                        </div>
-                      )})}
+                        )
+                      })}
                       {followUps.length === 0 && (
-                        <div className="sales-card-anim sales-sheen-card" style={{ 
+                        <div className="sales-card-anim sales-sheen-card" style={{
                           gridColumn: '1 / -1',
-                          textAlign: 'center', 
-                          padding: '48px 24px', 
-                          color: '#64748B', 
+                          textAlign: 'center',
+                          padding: '48px 24px',
+                          color: '#64748B',
                           fontWeight: 800,
                           fontSize: '14px',
                         }}>
