@@ -3072,7 +3072,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         </div>
                         <div style={{ height: '1px', background: '#F4ECF0', marginTop: '2px' }} />
                       </div>
-                    })}
+                    )})}
                   </div>
                   {followUps.length > 15 && (
                     <div style={{ textAlign: 'center', padding: '10px', fontSize: '11px', color: '#64748B', fontWeight: 700, borderTop: '1px solid #F4ECF0' }}>
