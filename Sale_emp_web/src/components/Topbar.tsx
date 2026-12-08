@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Bell, Menu, Search, Sparkles } from 'lucide-react';
+import React from 'react';
+import { Menu, Sparkles } from 'lucide-react';
 import type { AvailabilityStatus, SalesEmployeeProfile, SalesNavSection } from '../types/sales';
 
 interface TopbarProps {
@@ -14,26 +14,17 @@ interface TopbarProps {
   onLogout: () => void;
 }
 
-const AVAIL_COLORS: Record<AvailabilityStatus, { bg: string; color: string; dot: string }> = {
-  Available: { bg: 'rgba(16, 185, 129, 0.2)', color: '#6EE7B7', dot: '#34D399' },
-  Busy: { bg: 'rgba(245, 158, 11, 0.22)', color: '#FDE68A', dot: '#FBBF24' },
-  'On Leave': { bg: 'rgba(225, 29, 72, 0.22)', color: '#FDA4AF', dot: '#FB7185' },
-  Offline: { bg: 'rgba(148, 163, 184, 0.22)', color: '#CBD5E1', dot: '#94A3B8' },
-};
-
 export const Topbar: React.FC<TopbarProps> = ({
   employee,
   activeTitle,
-  unreadNotifsCount,
-  globalSearch,
-  onChangeGlobalSearch,
-  onChangeAvailability,
+  unreadNotifsCount: _unreadNotifsCount,
+  globalSearch: _globalSearch,
+  onChangeGlobalSearch: _onChangeGlobalSearch,
+  onChangeAvailability: _onChangeAvailability,
   onSelectSection,
   onOpenMobileMenu,
   onLogout: _onLogout,
 }) => {
-  const [availOpen, setAvailOpen] = useState(false);
-  const availStyle = AVAIL_COLORS[employee.availabilityStatus || 'Available'];
   const initials = (employee.name || 'SE').slice(0, 2).toUpperCase();
 
   return (
@@ -80,141 +71,6 @@ export const Topbar: React.FC<TopbarProps> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-        {/* Global Search */}
-        <div
-          className="sales-hide-xs"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            backgroundColor: 'rgba(255,255,255,0.12)',
-            border: '1px solid rgba(255,255,255,0.2)',
-            borderRadius: '999px',
-            padding: '5px 12px',
-            width: '210px',
-          }}
-        >
-          <Search size={13} color="#FDE68A" />
-          <input
-            type="text"
-            value={globalSearch}
-            onChange={(e) => onChangeGlobalSearch(e.target.value)}
-            placeholder="Global search leads, deals..."
-            style={{ background: 'transparent', border: 'none', outline: 'none', color: '#FFFFFF', fontSize: '11.5px', width: '100%' }}
-          />
-        </div>
-
-        {/* Work Availability Switcher */}
-        <div style={{ position: 'relative' }}>
-          <button
-            type="button"
-            onClick={() => setAvailOpen((v) => !v)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: availStyle.bg,
-              border: `1px solid ${availStyle.color}`,
-              color: availStyle.color,
-              padding: '5px 11px',
-              borderRadius: '999px',
-              fontSize: '11px',
-              fontWeight: 800,
-              cursor: 'pointer',
-            }}
-          >
-            <span className="sales-pulse-dot" style={{ backgroundColor: availStyle.dot }} />
-            <span>{employee.availabilityStatus || 'Available'}</span>
-          </button>
-
-          {availOpen && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '38px',
-                right: 0,
-                backgroundColor: '#FFFFFF',
-                color: '#0E1828',
-                borderRadius: '12px',
-                border: '1px solid #EADCE4',
-                boxShadow: '0 14px 30px rgba(0,0,0,0.22)',
-                padding: '6px',
-                width: '150px',
-                zIndex: 90,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '3px',
-              }}
-            >
-              {(['Available', 'Busy', 'On Leave', 'Offline'] as AvailabilityStatus[]).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    onChangeAvailability(st);
-                    setAvailOpen(false);
-                  }}
-                  style={{
-                    textAlign: 'left',
-                    padding: '7px 10px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: employee.availabilityStatus === st ? '#FAF2F7' : 'transparent',
-                    color: employee.availabilityStatus === st ? '#803160' : '#334155',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Notifications */}
-        <button
-          type="button"
-          onClick={() => onSelectSection('notifications')}
-          style={{
-            position: 'relative',
-            width: '36px',
-            height: '36px',
-            borderRadius: '50%',
-            backgroundColor: 'rgba(255,255,255,0.12)',
-            border: '1px solid rgba(255,255,255,0.24)',
-            color: '#FFFFFF',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          <Bell size={16} />
-          {unreadNotifsCount > 0 && (
-            <span
-              style={{
-                position: 'absolute',
-                top: '-3px',
-                right: '-3px',
-                minWidth: '17px',
-                height: '17px',
-                borderRadius: '999px',
-                backgroundColor: '#E11D48',
-                color: '#FFFFFF',
-                border: '2px solid #3E103E',
-                fontSize: '9.5px',
-                fontWeight: 900,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {unreadNotifsCount}
-            </span>
-          )}
-        </button>
 
         {/* Profile Pill */}
         <button
