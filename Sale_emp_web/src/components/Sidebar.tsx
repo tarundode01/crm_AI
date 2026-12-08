@@ -391,6 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => handleToggleGroup(grp.key)}
                   className={`sales-group-header ${isOpen ? 'open' : ''}`}
+                  style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}
                 >
                   <span
                     style={{
