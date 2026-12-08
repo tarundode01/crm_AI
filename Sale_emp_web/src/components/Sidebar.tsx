@@ -15,7 +15,6 @@ import {
   PhoneCall,
   PlusCircle,
   Receipt,
-  Search,
   Sparkles,
   Target,
   User,
@@ -73,7 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen = false,
   onCloseMobile,
 }) => {
-  const [search, setSearch] = useState('');
+  const [search, _setSearch] = useState('');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     workspace: true,
     engagement: true,
@@ -339,45 +338,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '7px',
-              backgroundColor: '#FAF7F9',
-              border: '1px solid #EAE0E6',
-              borderRadius: '10px',
-              padding: '6px 10px',
-            }}
-          >
-            <Search size={13} color="#803160" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Jump to menu..."
-              style={{
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                fontSize: '12px',
-                fontWeight: 600,
-                width: '100%',
-                color: '#1E293B',
-              }}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}
-              >
-                <X size={13} color="#94A3B8" />
-              </button>
-            )}
-          </div>
-
-          <button
+                    <button
             type="button"
             onClick={() => {
               onQuickAddLead();
