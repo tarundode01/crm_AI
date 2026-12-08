@@ -3280,7 +3280,30 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 7: TASKS & ANNOUNCEMENTS */}
           {tab === 'announcements' && (
-            <div className="sales-grid-2">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Team Members</div>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '4px' }}>{teamMembers.length}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Eligible for tasks</div>
+                </div>
+                <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFFBEB, #FFFFFF)', borderLeft: '4px solid #D97706' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 900, color: '#B45309', textTransform: 'uppercase' }}>Pending Team Tasks</div>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#B45309', marginTop: '4px' }}>{teamMembers.reduce((s: number, m: any) => s + Number(m.stats?.pendingTasks || 0), 0)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Across all executives</div>
+                </div>
+                <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase' }}>Available Now</div>
+                  <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{teamMembers.filter((m: any) => m.availabilityStatus === 'Available').length}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Online for broadcasts</div>
+                </div>
+                <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FAF5FF, #FFFFFF)', borderLeft: '4px solid #7C3AED' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', textTransform: 'uppercase' }}>Broadcast Mode</div>
+                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#6D28D9', marginTop: '6px' }}>Instant</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Direct executive alert</div>
+                </div>
+              </div>
+              <div className="sales-grid-2">
               <form onSubmit={handleAssignTask} className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #2563EB' }}>
                 <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '7px' }}>
                   <ClipboardList size={16} color="#2563EB" /> Assign Team Task
@@ -3311,6 +3334,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 <textarea required rows={3} placeholder="Message to team..." value={annForm.message} onChange={(e) => setAnnForm((p) => ({ ...p, message: e.target.value }))} className="sales-input" />
                 <button type="submit" className="sales-btn-primary">Send Announcement</button>
               </form>
+              </div>
             </div>
           )}
         </main>
