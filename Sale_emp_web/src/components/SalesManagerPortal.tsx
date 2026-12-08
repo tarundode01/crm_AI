@@ -398,7 +398,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           position: 'sticky',
           top: 0,
           height: '100vh',
-          overflowY: 'auto',
+          overflowY: 'hidden',
           boxShadow: '4px 0 20px rgba(30, 58, 138, 0.06)',
         }}
       >
