@@ -2004,36 +2004,45 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
 
                 <div className="sales-grid-2">
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '20px', borderTop: '5px solid #2563EB', border: leadRoutingMode === 'manual' ? '2px solid #2563EB' : '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '22px', background: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', borderTop: '5px solid #2563EB', border: leadRoutingMode === 'manual' ? '2px solid #2563EB' : '1px solid #BFDBFE', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>👤 Manual Lead Assignment</h3>
-                      <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'manual' ? '#DBEAFE' : '#F1F5F9', color: leadRoutingMode === 'manual' ? '#1D4ED8' : '#64748B' }}>
-                        {leadRoutingMode === 'manual' ? 'Active (Default)' : 'Inactive'}
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#1E3A8A' }}>👤 Manual Lead Assignment</h3>
+                      <span style={{ padding: '4px 11px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'manual' ? '#2563EB' : '#E2E8F0', color: leadRoutingMode === 'manual' ? '#FFFFFF' : '#475569' }}>
+                        {leadRoutingMode === 'manual' ? '✓ Active (Default)' : 'Inactive'}
                       </span>
                     </div>
-                    <p style={{ margin: 0, fontSize: '12.5px', color: '#475569' }}>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#334155', lineHeight: 1.5 }}>
                       New customer leads stay in the Unassigned queue so the Sales Manager can review and assign them manually to any executive.
                     </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: '#1E40AF', fontWeight: 700, background: 'rgba(255,255,255,0.75)', padding: '10px 12px', borderRadius: '10px', border: '1px solid #DBEAFE' }}>
+                      <div>✓ Manager reviews every incoming lead</div>
+                      <div>✓ Lowest-leads-first executive picker</div>
+                      <div>✓ Instant executive notification</div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => { setLeadRoutingMode('manual'); notify('Switched to Manual Lead Assignment mode.'); }}
-                      className="sales-btn-primary"
-                      style={{ marginTop: 'auto' }}
+                      style={{ marginTop: 'auto', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 900, background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', border: 'none', cursor: 'pointer', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)' }}
                     >
                       Use Manual Assignment
                     </button>
                   </div>
 
-                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '20px', borderTop: '5px solid #059669', border: leadRoutingMode === 'auto' ? '2px solid #059669' : '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '22px', background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', borderTop: '5px solid #059669', border: leadRoutingMode === 'auto' ? '2px solid #059669' : '1px solid #A7F3D0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>⚡ Automatic Equal Round-Robin</h3>
-                      <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'auto' ? '#DCFCE7' : '#F1F5F9', color: leadRoutingMode === 'auto' ? '#15803D' : '#64748B' }}>
-                        {leadRoutingMode === 'auto' ? 'Active' : 'Inactive'}
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#065F46' }}>⚡ Automatic Equal Round-Robin</h3>
+                      <span style={{ padding: '4px 11px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'auto' ? '#059669' : '#E2E8F0', color: leadRoutingMode === 'auto' ? '#FFFFFF' : '#475569' }}>
+                        {leadRoutingMode === 'auto' ? '✓ Active' : 'Inactive'}
                       </span>
                     </div>
-                    <p style={{ margin: 0, fontSize: '12.5px', color: '#475569' }}>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#334155', lineHeight: 1.5 }}>
                       Automatically distributes all unassigned leads equally across active Sales Executives (lowest current leads first).
                     </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: '#047857', fontWeight: 700, background: 'rgba(255,255,255,0.75)', padding: '10px 12px', borderRadius: '10px', border: '1px solid #D1FAE5' }}>
+                      <div>✓ Zero manual assignment effort</div>
+                      <div>✓ Fair round-robin workload balance</div>
+                      <div>✓ Instant equal distribution across team</div>
+                    </div>
                     <button
                       type="button"
                       onClick={async () => {
@@ -2046,7 +2055,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                           setBanner(err?.message || 'Failed to auto-distribute leads');
                         }
                       }}
-                      style={{ marginTop: 'auto', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 900, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}
+                      style={{ marginTop: 'auto', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 900, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer', boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)' }}
                     >
                       ⚡ Activate & Distribute Equally Now
                     </button>
