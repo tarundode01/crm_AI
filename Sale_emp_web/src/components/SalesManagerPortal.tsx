@@ -1438,7 +1438,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             </div>
                           </td>
                         </tr>
-                      )}
+                      )})}
                       {teamMembers.length === 0 && (
                         <tr>
                           <td colSpan={10} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
@@ -1543,8 +1543,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                           <Target size={11} /> Target
                         </button>
                       </div>
-                    </div>
-                  )}
+                      </div>
+                  )})}
                   {teamMembers.length === 0 && (
                     <div className="sales-card-anim sales-sheen-card" style={{ 
                       gridColumn: '1 / -1',
