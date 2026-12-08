@@ -2727,35 +2727,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 6: TEAM CALLS & FOLLOW-UPS */}
           {tab === 'activities' && (
-            <div className="sales-grid-2">
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
-                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Recent Team Calls ({calls.length})</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {calls.slice(0, 12).map((c: any) => (
-                    <div key={c._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <div>
-                        <strong>{c.customerName}</strong> ({c.employee?.name || 'Exec'})
-                        <div style={{ fontSize: '11px', color: '#64748B' }}>{c.direction} • {c.outcome}</div>
-                      </div>
-                      <span style={{ fontWeight: 800, color: '#803160' }}>{Math.floor((c.durationSeconds || 0) / 60)}m {(c.durationSeconds || 0) % 60}s</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
-                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Team Follow-ups ({followUps.length})</h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {followUps.slice(0, 12).map((f: any) => (
-                    <div key={f._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                      <div>
-                        <strong>{f.customerName}</strong> ({f.employee?.name || 'Exec'})
-                        <div style={{ fontSize: '11px', color: '#64748B' }}>{new Date(f.followUpDate).toLocaleDateString()} • {f.followUpTime}</div>
-                      </div>
-                      <span style={{ fontWeight: 800, color: f.status === 'Completed' ? '#059669' : '#B58A45' }}>{f.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
               {activitiesViewMode === 'table' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px', flexShrink: 0 }}>
