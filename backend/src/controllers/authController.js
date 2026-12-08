@@ -16,7 +16,7 @@ const signToken = (id) => {
     employeeId:user.employeeId
     
    }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE || '30d'
+    expiresIn: process.env.JWT_EXPIRE
   });
 };
 
