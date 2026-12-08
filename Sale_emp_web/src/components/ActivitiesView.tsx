@@ -829,8 +829,8 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
 
       {/* CREATE MODAL */}
       {showCreate && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 9999, padding: '16px' }}>
-          <form onSubmit={submitCreate} className="sales-modal-card" style={{ maxWidth: '500px', width: '100%', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '20px' }}>
+          <form onSubmit={submitCreate} className="sales-card" style={{ background: '#FFFFFF', borderRadius: '16px', padding: '20px', maxWidth: '500px', width: '100%', maxHeight: '86vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>{titles[mode].btn}</h3>
               <button type="button" onClick={() => setShowCreate(false)} className="sales-btn-secondary" style={{ padding: '4px 8px' }}><X size={14} /></button>
