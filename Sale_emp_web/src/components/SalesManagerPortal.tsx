@@ -3008,7 +3008,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                               <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>{mins}m {secs.toString().padStart(2, '0')}s</td>
                               <td style={{ padding: '14px', fontSize: '11px', color: '#64748B', fontWeight: 700, border: 'none' }}>{new Date().toLocaleDateString('en-IN')}</td>
                             </tr>
-                          )}
+                          )})}
                           {calls.length === 0 && (
                             <tr>
                               <td colSpan={6} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
@@ -3085,13 +3085,13 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                           )}
                           {followUps.length === 0 && (
                             <tr>
-                              <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
+                            <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
                                 <Target size={32} style={{ opacity: 0.2, marginBottom: '10px' }} />
                                 <div>No follow-ups scheduled</div>
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
+                            </td>
+                        </tr>
+                      )})}
+                    </tbody>
                       </table>
                     </div>
                   </div>
@@ -3167,7 +3167,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             <span style={{ color: '#0F172A' }}>{new Date().toLocaleDateString('en-IN')}</span>
                           </div>
                         </div>
-                      )}
+                      )})}
                       {calls.length === 0 && (
                         <div className="sales-card-anim sales-sheen-card" style={{ 
                           gridColumn: '1 / -1',
@@ -3256,7 +3256,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             <span style={{ color: '#0F172A' }}>{new Date(f.followUpDate).toLocaleDateString('en-IN')}</span>
                           </div>
                         </div>
-                      )}
+                      )})}
                       {followUps.length === 0 && (
                         <div className="sales-card-anim sales-sheen-card" style={{ 
                           gridColumn: '1 / -1',
