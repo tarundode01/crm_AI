@@ -3122,39 +3122,43 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
         </main>
       </div>
 
-      {/* Employee 360 Quick Profile Modal */}
-      {selectedEmp && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 9999 }}>
-          <div className="sales-modal-card" style={{ maxWidth: '520px', padding: 0, overflow: 'hidden' }}>
-            <div style={{ background: 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)', color: '#FFFFFF', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#FDE68A' }}>{selectedEmp.employeeId} • {selectedEmp.availabilityStatus}</div>
-                <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 900 }}>{selectedEmp.name}</h3>
-                <div style={{ fontSize: '11.5px', opacity: 0.85 }}>{selectedEmp.designation} • {selectedEmp.email}</div>
-              </div>
-              <button type="button" onClick={() => setSelectedEmp(null)} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
-            </div>
-            <div style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12.5px' }}>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>Assigned Leads: <strong>{selectedEmp.stats.assignedLeads}</strong></div>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>Won / Total Deals: <strong>{selectedEmp.stats.wonDeals} / {selectedEmp.stats.totalDeals}</strong></div>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>Calls Logged: <strong>{selectedEmp.stats.callsCount}</strong></div>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>Pending Follow-ups: <strong>{selectedEmp.stats.pendingFollowUps}</strong></div>
-              <div style={{ backgroundColor: '#ECFDF5', padding: '10px', borderRadius: '10px', border: '1px solid #A7F3D0' }}>Revenue: <strong style={{ color: '#059669' }}>{fmtINR(selectedEmp.stats.revenue)}</strong></div>
-              <div style={{ backgroundColor: '#EFF6FF', padding: '10px', borderRadius: '10px', border: '1px solid #BFDBFE' }}>Target: <strong>{fmtINR(selectedEmp.stats.target)} ({selectedEmp.stats.achievementPct}%)</strong></div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Target Modal */}
       {targetModalEmp && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 9999 }}>
-          <form onSubmit={handleSaveTarget} className="sales-modal-card" style={{ maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Set Monthly Target — {targetModalEmp.name}</h3>
-            <input type="number" required value={newTargetVal} onChange={(e) => setNewTargetVal(e.target.value)} className="sales-input" />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button type="button" onClick={() => setTargetModalEmp(null)} className="sales-btn-secondary">Cancel</button>
-              <button type="submit" className="sales-btn-primary">Save Target</button>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
+          <form onSubmit={handleSaveTarget} className="sales-card sales-card-anim" style={{ width: '100%', maxWidth: '420px', borderRadius: '18px', background: '#FFFFFF', overflow: 'hidden', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}>
+            <div style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #0D9488 100%)', padding: '16px 20px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: '10.5px', fontWeight: 900, color: '#FDE68A' }}>MONTHLY SALES QUOTA</div>
+                <h3 style={{ margin: '2px 0 0', fontSize: '17px', fontWeight: 900 }}>Set Target — {targetModalEmp.name}</h3>
+              </div>
+              <button type="button" onClick={() => setTargetModalEmp(null)} style={{ background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 900, cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#475569', marginBottom: '5px' }}>Monthly Target Amount (INR)</label>
+                <input type="number" required value={newTargetVal} onChange={(e) => setNewTargetVal(e.target.value)} className="sales-input" style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A' }} />
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {[
+                  { label: '₹2.5L', val: '250000' },
+                  { label: '₹5L', val: '500000' },
+                  { label: '₹10L', val: '1000000' },
+                  { label: '₹25L', val: '2500000' },
+                ].map((p) => (
+                  <button
+                    key={p.val}
+                    type="button"
+                    onClick={() => setNewTargetVal(p.val)}
+                    style={{ padding: '5px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, border: newTargetVal === p.val ? '1px solid #1E3A8A' : '1px solid #CBD5E1', background: newTargetVal === p.val ? '#1E3A8A' : '#F8FAFC', color: newTargetVal === p.val ? '#FFFFFF' : '#334155', cursor: 'pointer' }}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button type="button" onClick={() => setTargetModalEmp(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer', boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)' }}>✓ Save Target</button>
+              </div>
             </div>
           </form>
         </div>
