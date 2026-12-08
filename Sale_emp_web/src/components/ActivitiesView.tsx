@@ -829,8 +829,8 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
 
       {/* CREATE MODAL */}
       {showCreate && (
-        <div className="sales-modal-backdrop">
-          <form onSubmit={submitCreate} className="sales-modal-card" style={{ maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="sales-modal-backdrop" style={{ zIndex: 9999, padding: '16px' }}>
+          <form onSubmit={submitCreate} className="sales-modal-card" style={{ maxWidth: '500px', width: '100%', maxHeight: '88vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>{titles[mode].btn}</h3>
               <button type="button" onClick={() => setShowCreate(false)} className="sales-btn-secondary" style={{ padding: '4px 8px' }}><X size={14} /></button>
