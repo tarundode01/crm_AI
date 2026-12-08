@@ -476,3 +476,46 @@ exports.clearDemoData = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+
+// POST /api/v1/sales-manager/leads/auto-assign
+exports.autoAssignLeads = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const unassigned = await SalesLead.find({ tenantId, assignedTo: null }).select('_id').lean();
+    if (unassigned.length === 0) {
+      return res.status(200).json({ success: true, assignedCount: 0, message: 'No unassigned leads to distribute.' });
+    }
+    const execs = await User.find({
+      tenantId,
+      role: { $in: ['Sales Executive', 'Sales Employee'] },
+      isActive: { $ne: false },
+      accountStatus: { $nin: ['Pending', 'Rejected'] },
+    }).select('_id name').lean();
+
+    if (execs.length === 0) {
+      return res.status(400).json({ success: false, message: 'No active sales executives found.' });
+    }
+
+    const counts = await Promise.all(
+      execs.map(async (e) => ({
+        ...e,
+        count: await SalesLead.countDocuments({ tenantId, assignedTo: e._id }),
+      }))
+    );
+
+    for (const lead of unassigned) {
+      counts.sort((a, b) => a.count - b.count);
+      const target = counts[0];
+      await SalesLead.updateOne(
+        { _id: lead._id },
+        { $set: { assignedTo: target._id, assignedToName: target.name, assignedAt: new Date(), lifecycleStage: 'Assigned' } }
+      );
+      target.count += 1;
+    }
+
+    return res.status(200).json({ success: true, assignedCount: unassigned.length });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};

@@ -1557,6 +1557,21 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       <button type="button" onClick={handleAssignLeads} disabled={!assignEmpId || selectedLeadIds.length === 0} className="sales-btn-primary">
                         Assign Selected ({selectedLeadIds.length})
                       </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await mgrRequest('/sales-manager/leads/auto-assign', 'POST', {});
+                            await loadManagerDashboard();
+                            notify(`Auto-distributed ${res.assignedCount || 0} unassigned leads equally!`);
+                          } catch (err: any) {
+                            setBanner(err?.message || 'Failed to auto-distribute leads');
+                          }
+                        }}
+                        style={{ padding: '8px 13px', borderRadius: '9px', fontSize: '12px', fontWeight: 800, background: 'linear-gradient(135deg, #0D9488, #059669)', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}
+                      >
+                        ⚡ Auto-Distribute Equally
+                      </button>
                     </div>
                   </div>
 
