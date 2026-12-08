@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bell, LogOut, Menu, Search, Sparkles } from 'lucide-react';
+import { Bell, Menu, Search, Sparkles } from 'lucide-react';
 import type { AvailabilityStatus, SalesEmployeeProfile, SalesNavSection } from '../types/sales';
 
 interface TopbarProps {
@@ -30,7 +30,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   onChangeAvailability,
   onSelectSection,
   onOpenMobileMenu,
-  onLogout,
+  onLogout: _onLogout,
 }) => {
   const [availOpen, setAvailOpen] = useState(false);
   const availStyle = AVAIL_COLORS[employee.availabilityStatus || 'Available'];
@@ -251,27 +251,6 @@ export const Topbar: React.FC<TopbarProps> = ({
           <span className="sales-hide-xs" style={{ fontSize: '12px', fontWeight: 800 }}>
             {employee.name}
           </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          style={{
-            backgroundColor: '#E11D48',
-            border: 'none',
-            borderRadius: '9px',
-            padding: '7px 11px',
-            color: '#FFFFFF',
-            fontSize: '11.5px',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-          }}
-        >
-          <LogOut size={13} />
-          <span className="sales-hide-xs">Exit</span>
         </button>
       </div>
 
