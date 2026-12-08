@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Calendar,
   CalendarClock,
@@ -828,7 +829,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
       })()}
 
       {/* CREATE MODAL */}
-      {showCreate && (
+      {showCreate && createPortal(
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '20px' }}>
           <form onSubmit={submitCreate} className="sales-card" style={{ background: '#FFFFFF', borderRadius: '16px', padding: '20px', maxWidth: '500px', width: '100%', maxHeight: '86vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -981,7 +982,8 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
               <button type="submit" className="sales-btn-primary"><PhoneCall size={13} /> Save</button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* FOLLOW-UP COMPLETION MODAL */}
