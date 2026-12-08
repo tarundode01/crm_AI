@@ -3082,7 +3082,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                                 </span>
                               </td>
                             </tr>
-                          )})}
+                          )})}}
                           {followUps.length === 0 && (
                             <tr>
                             <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
@@ -3090,7 +3090,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                                 <div>No follow-ups scheduled</div>
                             </td>
                         </tr>
-                      )})}
+                      )}
                     </tbody>
                       </table>
                     </div>
