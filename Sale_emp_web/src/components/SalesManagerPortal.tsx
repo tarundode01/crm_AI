@@ -72,6 +72,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [teamSearch, _setTeamSearch] = useState('');
   const [activitiesViewMode, _setActivitiesViewMode] = useState<'table' | 'cards'>('table');
   const [teamMemberSearch, setTeamMemberSearch] = useState('');
+  const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
+  const [teamFilter, setTeamFilter] = useState<'all' | 'Available' | 'Top Performers' | 'Pending FU'>('all');
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -1148,16 +1150,26 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           {tab === 'team' && (() => {
             const availCount = teamMembers.filter((m: any) => m.availabilityStatus === 'Available').length;
             const totalTargetSum = teamMembers.reduce((s: number, m: any) => s + Number(m.stats?.target || 0), 0);
-            const filteredTeam = teamMembers.filter((m: any) => {
-              const q = teamMemberSearch.trim().toLowerCase();
-              if (!q) return true;
-              return (
-                (m.name || '').toLowerCase().includes(q) ||
-                (m.employeeId || '').toLowerCase().includes(q) ||
-                (m.email || '').toLowerCase().includes(q) ||
-                (m.mobile || '').toLowerCase().includes(q)
-              );
-            });
+            const filteredTeam = [...teamMembers]
+              .sort((a: any, b: any) =>
+                (b.stats?.revenue || 0) - (a.stats?.revenue || 0) ||
+                (b.stats?.achievementPct || 0) - (a.stats?.achievementPct || 0) ||
+                (b.stats?.wonDeals || 0) - (a.stats?.wonDeals || 0) ||
+                (b.stats?.callsCount || 0) - (a.stats?.callsCount || 0)
+              )
+              .filter((m: any) => {
+                if (teamFilter === 'Available' && m.availabilityStatus !== 'Available') return false;
+                if (teamFilter === 'Top Performers' && (m.stats?.achievementPct || 0) <= 0 && (m.stats?.callsCount || 0) === 0) return false;
+                if (teamFilter === 'Pending FU' && (m.stats?.pendingFollowUps || 0) === 0) return false;
+                const q = teamMemberSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  (m.name || '').toLowerCase().includes(q) ||
+                  (m.employeeId || '').toLowerCase().includes(q) ||
+                  (m.email || '').toLowerCase().includes(q) ||
+                  (m.mobile || '').toLowerCase().includes(q)
+                );
+              });
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1184,21 +1196,108 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
                 </div>
 
-                <div className="sales-card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team & Monthly Targets ({filteredTeam.length})</h3>
-                    <div style={{ fontSize: '12px', color: '#64748B' }}>Monitor executive workload and update individual monthly sales targets</div>
+                <div className="sales-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team & Monthly Targets ({filteredTeam.length})</h3>
+                      <div style={{ fontSize: '12px', color: '#64748B' }}>Ranked by performance (#1, #2, #3...) • Click Analyze to view individual performance graph</div>
+                    </div>
+                    <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
+                      <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
+                      <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
+                    </div>
                   </div>
-                  <input
-                    type="text"
-                    value={teamMemberSearch}
-                    onChange={(e) => setTeamMemberSearch(e.target.value)}
-                    placeholder="Search executive name, ID, email, or phone..."
-                    className="sales-input"
-                    style={{ flex: '1 1 240px', maxWidth: '320px', background: '#F8FAFC' }}
-                  />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                    <input
+                      type="text"
+                      value={teamMemberSearch}
+                      onChange={(e) => setTeamMemberSearch(e.target.value)}
+                      placeholder="Search executive name, ID, email, or phone..."
+                      className="sales-input"
+                      style={{ flex: '1 1 240px', maxWidth: '320px', background: '#FFFFFF' }}
+                    />
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {['all', 'Available', 'Top Performers', 'Pending FU'].map((f) => (
+                        <button key={f} type="button" onClick={() => setTeamFilter(f as any)} style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, border: teamFilter === f ? '1px solid #1E3A8A' : '1px solid #CBD5E1', background: teamFilter === f ? '#1E3A8A' : '#FFFFFF', color: teamFilter === f ? '#FFFFFF' : '#334155', cursor: 'pointer' }}>
+                          {f === 'all' ? `All (${teamMembers.length})` : f}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
+                {teamViewMode === 'table' ? (
+                  <div className="sales-card sales-card-anim" style={{ padding: '14px' }}>
+                    <div className="sales-table-wrap">
+                      <table className="sales-table">
+                        <thead>
+                          <tr>
+                            <th>Rank</th>
+                            <th>Executive</th>
+                            <th>Status</th>
+                            <th>Leads / Calls</th>
+                            <th>Target & Achievement</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredTeam.map((m: any, idx: number) => {
+                            const initials = (m.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+                            const achPct = Math.min(100, m.stats?.achievementPct || 0);
+                            return (
+                              <tr key={m._id}>
+                                <td>
+                                  <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 900, background: idx === 0 ? '#FEF3C7' : idx === 1 ? '#E0F2FE' : '#F1F5F9', color: idx === 0 ? '#B45309' : idx === 1 ? '#0369A1' : '#475569' }}>
+                                    #{idx + 1}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #0D9488, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '11.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      {initials}
+                                    </div>
+                                    <div>
+                                      <div style={{ fontWeight: 900, color: '#0F172A' }}>{m.name}</div>
+                                      <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span style={{ padding: '3px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: m.availabilityStatus === 'Available' ? '#ECFDF5' : '#FEF3C7', color: m.availabilityStatus === 'Available' ? '#047857' : '#B45309' }}>
+                                    {m.availabilityStatus}
+                                  </span>
+                                </td>
+                                <td style={{ fontSize: '12px', fontWeight: 700 }}>
+                                  <div>{m.stats.assignedLeads} Leads • {m.stats.callsCount} Calls</div>
+                                  <div style={{ fontSize: '11px', color: '#D97706' }}>{m.stats.pendingFollowUps} Pending FU</div>
+                                </td>
+                                <td>
+                                  <div style={{ fontSize: '12px', fontWeight: 900, color: '#7C3AED' }}>{fmtINR(m.stats.target)}</div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
+                                    <div style={{ width: '80px', height: '6px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+                                      <div style={{ width: `${achPct}%`, height: '100%', background: 'linear-gradient(90deg, #2563EB, #059669)' }} />
+                                    </div>
+                                    <span style={{ fontSize: '11px', fontWeight: 800 }}>{achPct}%</span>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button type="button" onClick={() => setSelectedEmp(m)} style={{ padding: '5px 10px', borderRadius: '7px', fontSize: '11px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', cursor: 'pointer' }}>
+                                      📊 Analyze
+                                    </button>
+                                    <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} style={{ padding: '5px 10px', borderRadius: '7px', fontSize: '11px', fontWeight: 800, background: '#1E3A8A', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}>
+                                      🎯 Target
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : (
                 <div className="sales-customer-grid sales-stagger">
                   {filteredTeam.map((m: any, idx: number) => {
                     const initials = (m.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -1248,6 +1347,69 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     );
                   })}
                 </div>
+                )}
+
+                {/* Individual Executive Performance & Graph Modal */}
+                {selectedEmp && (() => {
+                  const empBars = [
+                    { label: 'Leads', val: selectedEmp.stats?.assignedLeads || 0, color: 'linear-gradient(180deg, #1E3A8A, #2563EB)' },
+                    { label: 'Calls', val: selectedEmp.stats?.callsCount || 0, color: 'linear-gradient(180deg, #059669, #10B981)' },
+                    { label: 'Pending FU', val: selectedEmp.stats?.pendingFollowUps || 0, color: 'linear-gradient(180deg, #D97706, #F59E0B)' },
+                    { label: 'Tasks', val: selectedEmp.stats?.pendingTasks || 0, color: 'linear-gradient(180deg, #E11D48, #F43F5E)' },
+                    { label: 'Deals', val: selectedEmp.stats?.totalDeals || 0, color: 'linear-gradient(180deg, #7C3AED, #8B5CF6)' },
+                    { label: 'Won', val: selectedEmp.stats?.wonDeals || 0, color: 'linear-gradient(180deg, #0D9488, #14B8A6)' },
+                  ];
+                  const maxEmpBar = Math.max(1, ...empBars.map((b) => b.val));
+                  return (
+                    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '16px' }}>
+                      <div className="sales-card sales-card-anim" style={{ width: '100%', maxWidth: '620px', borderRadius: '18px', background: '#FFFFFF', overflow: 'hidden', boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)' }}>
+                        <div style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #0D9488 100%)', padding: '16px 20px', color: '#FFFFFF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontSize: '10.5px', fontWeight: 900, color: '#FDE68A' }}>{selectedEmp.employeeId} • EXECUTIVE 360° PERFORMANCE</div>
+                            <h3 style={{ margin: '2px 0 0', fontSize: '18px', fontWeight: 900 }}>{selectedEmp.name}</h3>
+                            <div style={{ fontSize: '11.5px', opacity: 0.85 }}>{selectedEmp.email} • {selectedEmp.mobile}</div>
+                          </div>
+                          <button type="button" onClick={() => setSelectedEmp(null)} style={{ background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 900, cursor: 'pointer' }}>✕</button>
+                        </div>
+                        <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                            <div style={{ padding: '10px', borderRadius: '10px', background: '#EFF6FF', textAlign: 'center' }}>
+                              <div style={{ fontSize: '10px', fontWeight: 800, color: '#1E40AF' }}>REVENUE</div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>{fmtINR(selectedEmp.stats?.revenue || 0)}</div>
+                            </div>
+                            <div style={{ padding: '10px', borderRadius: '10px', background: '#ECFDF5', textAlign: 'center' }}>
+                              <div style={{ fontSize: '10px', fontWeight: 800, color: '#047857' }}>TARGET</div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#059669' }}>{fmtINR(selectedEmp.stats?.target || 0)}</div>
+                            </div>
+                            <div style={{ padding: '10px', borderRadius: '10px', background: '#FAF5FF', textAlign: 'center' }}>
+                              <div style={{ fontSize: '10px', fontWeight: 800, color: '#6D28D9' }}>ACHIEVEMENT</div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#7C3AED' }}>{selectedEmp.stats?.achievementPct || 0}%</div>
+                            </div>
+                            <div style={{ padding: '10px', borderRadius: '10px', background: '#FFFBEB', textAlign: 'center' }}>
+                              <div style={{ fontSize: '10px', fontWeight: 800, color: '#B45309' }}>WON DEALS</div>
+                              <div style={{ fontSize: '15px', fontWeight: 900, color: '#D97706' }}>{selectedEmp.stats?.wonDeals || 0}</div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px', alignItems: 'end', height: '160px', padding: '14px', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                            {empBars.map((b) => (
+                              <div key={b.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
+                                <span style={{ fontSize: '11px', fontWeight: 900, color: '#0F172A' }}>{b.val}</span>
+                                <div style={{ width: '100%', maxWidth: '34px', height: `${Math.max(12, Math.round((b.val / maxEmpBar) * 100))}%`, background: b.color, borderRadius: '8px 8px 4px 4px' }} />
+                                <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569' }}>{b.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                            <button type="button" onClick={() => { setTargetModalEmp(selectedEmp); setNewTargetVal(String(selectedEmp.stats?.target || 500000)); setSelectedEmp(null); }} className="sales-btn-primary">
+                              <Target size={13} /> Update Monthly Target
+                            </button>
+                            <button type="button" onClick={() => setSelectedEmp(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>Close</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })()}
