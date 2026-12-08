@@ -1432,7 +1432,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                               <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px' }}>
                                 <TrendingUp size={10} /> Analysis
                               </button>
-                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px' }}>
+                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px', background: '#1E3A8A', border: 'none', color: '#FFFFFF' }}>
                                 <Target size={10} /> Set Target
                               </button>
                             </div>
@@ -1539,7 +1539,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569' }}>
                           <TrendingUp size={11} /> Analysis
                         </button>
-                        <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)', border: 'none', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
+                        <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: '#1E3A8A', border: 'none', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
                           <Target size={11} /> Target
                         </button>
                       </div>
