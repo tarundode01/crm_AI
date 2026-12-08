@@ -284,7 +284,7 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       setSaveSuccess(true);
       window.setTimeout(() => setSaveSuccess(false), 3000);
     }
-    return out?.data || null;
+    return (out as any)?.data || null;
   };
 
   const handleDeleteQuote = async (q: any) => {

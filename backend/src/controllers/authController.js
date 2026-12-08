@@ -6,7 +6,16 @@ const signToken = (id) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+  return jwt.sign({ 
+    id:user._id,
+    name:user.name,
+    email:user.email,
+    role:user.role,
+    tenantId:user.tenantId,
+    customerId:user.customerId,
+    employeeId:user.employeeId
+    
+   }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || '30d'
   });
 };
