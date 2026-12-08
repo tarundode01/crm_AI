@@ -1251,56 +1251,131 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 2: TEAM & TARGETS */}
           {tab === 'team' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {/* Team KPI Cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+            <div className="sales-page-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Premium Header */}
+              <div className="sales-card-anim sales-sheen-card" style={{ 
+                background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #0D9488 100%)',
+                borderRadius: '20px',
+                padding: '20px 24px',
+                color: '#FFFFFF',
+                boxShadow: '0 20px 40px rgba(30, 58, 138, 0.25)',
+                position: 'relative',
+                overflow: 'hidden',
+              }}>
+                <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '120px', height: '120px', background: 'rgba(255,255,255,0.12)', borderRadius: '50%', filter: 'blur(20px)' }} />
+                <div style={{ position: 'absolute', bottom: '-30px', left: '-30px', width: '100px', height: '100px', background: 'rgba(255,255,255,0.1)', borderRadius: '50%', filter: 'blur(16px)' }} />
+                <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Users size={18} color="#FDE68A" />
+                      <span style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#FDE68A' }}>Team & Targets</span>
+                    </div>
+                    <h2 style={{ margin: '2px 0 0', fontSize: '20px', fontWeight: 900 }}>Sales Team Performance</h2>
+                    <div style={{ fontSize: '12px', opacity: 0.9, fontWeight: 700 }}>
+                      {teamMembers.length} team members • {kpis.targetAchievementPct}% target achievement
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '14px', padding: '8px 14px' }}>
+                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                      <Target size={16} color="#FDE68A" />
+                      <div style={{ position: 'absolute', top: '-2px', right: '-2px', width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', border: '2px solid #1E3A8A', animation: 'pulseDot 2s infinite' }} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: '#FDE68A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Team Target</div>
+                      <div style={{ fontSize: '16px', fontWeight: 900, color: '#FFFFFF' }}>{fmtINR(kpis.monthlyTeamTarget || kpis.monthlyRevenue)}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Team KPI Row */}
+              <div className="sales-stagger" style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
+                gap: '12px',
+                flexShrink: 0,
+              }}>
                 {[
-                { label: 'Total Members', value: teamMembers.length, color: '#1E3A8A', bg: '#EFF6FF' },
-                { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#2563EB', bg: '#EFF6FF' },
-                { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#059669', bg: '#ECFDF5' },
-                { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#7C3AED', bg: '#FAF5FF' },
-                { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#059669', bg: '#ECFDF5' },
-                { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#D97706', bg: '#FFFBEB' },
-                ].map((k) => (
-                  <div key={k.label} style={{ backgroundColor: k.bg, borderRadius: '12px', padding: '10px 12px', border: `1px solid #E8DCE4`, borderLeft: `4px solid ${k.color}` }}>
-                    <div style={{ fontSize: '10px', fontWeight: 800, color: k.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{k.label}</div>
-                    <div style={{ fontSize: '18px', fontWeight: 900, color: '#0F172A', marginTop: '2px' }}>{k.value}</div>
+                  { label: 'Total Members', value: teamMembers.length, color: '#1E3A8A', bg: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '#CFE2FF', icon: <Users size={16} color="#1E3A8A" /> },
+                  { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#2563EB', bg: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '#BFDBFE', icon: <Briefcase size={16} color="#2563EB" /> },
+                  { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#059669', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#BBF7D0', icon: <UserCheck size={16} color="#059669" /> },
+                  { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#7C3AED', bg: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '#E9D5FF', icon: <Target size={16} color="#7C3AED" /> },
+                  { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#10B981', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#A7F3D0', icon: <CheckCircle2 size={16} color="#10B981" /> },
+                  { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#D97706', bg: 'linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 100%)', border: '#F2DFB6', icon: <BarChart3 size={16} color="#D97706" /> },
+                ].map((k, i) => (
+                  <div key={k.label} className="sales-card-anim sales-premium-card sales-sheen-card" style={{ 
+                    background: k.bg, 
+                    borderRadius: '16px', 
+                    padding: '14px 16px', 
+                    border: `1px solid ${k.border}`,
+                    borderLeft: `4px solid ${k.color}`,
+                    boxShadow: '0 8px 20px rgba(15,23,42,0.06)',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    animationDelay: `${i * 40}ms`,
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: `${k.color}20`, color: k.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', flexShrink: 0, boxShadow: `0 4px 10px ${k.color}33` }}>
+                          {k.icon}
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: 900, color: k.color, textTransform: 'uppercase', letterSpacing: '0.05em', marginLeft: '2px' }}>{k.label}</div>
+                      </div>
+                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 900, color: k.color }} />
+                    </div>
+                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{k.value}</div>
                   </div>
                 ))}
               </div>
-              {/* Search Bar */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', backgroundColor: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '9px 13px' }}>
-                <Search size={15} color="#1E3A8A" />
-                <input
-                  type="text"
-                  value={teamSearch}
-                  onChange={(e) => setTeamSearch(e.target.value)}
-                  placeholder="Search by employee name, email, or ID..."
-                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '12.5px', fontWeight: 600, color: '#0E1828' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1' }}>
-                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
-                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? '#1E3A8A' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569' }}>Cards</button>
+
+              {/* Controls Row: Search + View Mode */}
+              <div className="sales-card-anim sales-sheen-card" style={{ 
+                background: '#FFFFFF', 
+                borderRadius: '14px', 
+                border: '1px solid #E2E8F0', 
+                padding: '12px 16px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '14px',
+                boxShadow: '0 6px 18px rgba(15,23,42,0.04)',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '8px 14px', minWidth: '260px', flex: 1 }}>
+                  <Search size={14} color="#1E3A8A" />
+                  <input
+                    type="text"
+                    value={teamSearch}
+                    onChange={(e) => setTeamSearch(e.target.value)}
+                    placeholder="Search employee name, email, or ID..."
+                    style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '12.5px', fontWeight: 600, color: '#0E1828' }}
+                  />
+                </div>
+                <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '11px', border: '1px solid #CBD5E1' }}>
+                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
+                    Table
+                  </button>
+                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
+                    Cards
+                  </button>
                 </div>
               </div>
+
               {teamViewMode === 'table' ? (
-                <div className="sales-table-wrap sales-card-anim" style={{ overflowX: 'auto' }}>
-                  <table className="sales-table">
+                <div className="sales-table-wrap sales-card-anim" style={{ overflowX: 'auto', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 10px 30px rgba(15,23,42,0.06)' }}>
+                  <table className="sales-table" style={{ borderRadius: '16px' }}>
                     <thead>
-                      <tr>
-                        <th>Employee</th>
-                        <th>Clients</th>
-                        <th>Leads</th>
-                        <th>Deals</th>
-                        <th>Won</th>
-                        <th>Calls</th>
-                        <th>Meetings</th>
-                        <th>Follow-ups</th>
-                        <th>Quotes</th>
-                        <th>Revenue</th>
-                        <th>Actions</th>
+                      <tr style={{ background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' }}>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Employee</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Status</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Clients</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Leads</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Deals</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Won</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Revenue</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Target</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Achievement</th>
+                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1308,33 +1383,69 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         const q = teamSearch.trim().toLowerCase();
                         if (!q) return true;
                         return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
-                      }).map((m: any) => (
-                        <tr key={m._id}>
-                          <td>
-                            <div style={{ fontWeight: 900, color: '#0F172A' }}>{m.name}</div>
-                            <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
+                      }).map((m: any, idx: number) => {
+                        const achievement = m.stats?.achievementPct || 0;
+                        const isAvailable = m.availabilityStatus === 'Available';
+                        return (
+                          <tr key={m._id} className="sales-card-anim" style={{ 
+                            animationDelay: `${idx * 30}ms`,
+                            borderBottom: '1px solid #F4ECF0',
+                            transition: 'all 0.2s ease',
+                            position: 'relative',
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#FAF5FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(124,58,237,0.08)'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
+                        >
+                          <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', fontWeight: 900, fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
+                                {String(m.name || 'EX').slice(0, 2).toUpperCase()}
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <div style={{ fontWeight: 900, color: '#0E1828', fontSize: '13px' }}>{m.name}</div>
+                                <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
+                              </div>
+                            </div>
                           </td>
-                          <td style={{ fontWeight: 800, color: '#2563EB' }}>{m.stats.clients}</td>
-                          <td style={{ fontWeight: 800, color: '#2563EB' }}>{m.stats.assignedLeads}</td>
-                          <td style={{ fontWeight: 800, color: '#B58A45' }}>{m.stats.totalDeals}</td>
-                          <td style={{ fontWeight: 800, color: '#059669' }}>{m.stats.wonDeals}</td>
-                          <td style={{ fontWeight: 800, color: '#0D9488' }}>{m.stats.callsCount}</td>
-                          <td style={{ fontWeight: 800, color: '#7C3AED' }}>{m.stats.meetingsCount}</td>
-                          <td style={{ fontWeight: 800, color: '#D97706' }}>{m.stats.totalFollowUps}</td>
-                          <td style={{ fontWeight: 800, color: '#1E3A8A' }}>{m.stats.quotationsCount}</td>
-                          <td style={{ fontWeight: 900, color: '#059669' }}>{fmtINR(m.stats.revenue)}</td>
-                          <td>
+                          <td style={{ padding: '14px', border: 'none' }}>
+                            <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: isAvailable ? '#ECFDF5' : '#FEF3C7', color: isAvailable ? '#047857' : '#9A6715', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isAvailable ? '#10B981' : '#D97706', animation: isAvailable ? 'pulseDot 2s infinite' : 'none' }} />
+                              {m.availabilityStatus}
+                            </span>
+                          </td>
+                          <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{m.stats.clients}</td>
+                          <td style={{ padding: '14px', fontWeight: 800, color: '#059669', border: 'none' }}>{m.stats.assignedLeads}</td>
+                          <td style={{ padding: '14px', fontWeight: 800, color: '#B58A45', border: 'none' }}>{m.stats.totalDeals}</td>
+                          <td style={{ padding: '14px', fontWeight: 800, color: '#10B981', border: 'none' }}>{m.stats.wonDeals}</td>
+                          <td style={{ padding: '14px', fontWeight: 900, color: '#0D9488', border: 'none' }}>{fmtINR(m.stats.revenue)}</td>
+                          <td style={{ padding: '14px', fontWeight: 800, color: '#7C3AED', border: 'none' }}>{fmtINR(m.stats.target || 0)}</td>
+                          <td style={{ padding: '14px', border: 'none' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div style={{ flex: 1, height: '6px', backgroundColor: '#F1E8EE', borderRadius: '999px', overflow: 'hidden', width: '100%' }}>
+                                <div style={{ width: `${Math.max(4, achievement)}%`, height: '100%', background: achievement >= 100 ? 'linear-gradient(90deg, #10B981 0%, #059669 100%)' : achievement >= 75 ? 'linear-gradient(90deg, #2563EB 0%, #0D9488 100%)' : 'linear-gradient(90deg, #7C3AED 0%, #D97706 100%)', borderRadius: '999px', transition: 'width 0.6s ease' }} />
+                              </div>
+                              <strong style={{ fontSize: '11.5px', color: '#0F172A', fontWeight: 900, minWidth: '40px', display: 'inline-block', textAlign: 'right' }}>{achievement}%</strong>
+                            </div>
+                          </td>
+                          <td style={{ padding: '14px', border: 'none' }}>
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                              <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ padding: '4px 8px', fontSize: '11px' }}>
-                                <TrendingUp size={11} /> Analysis
+                              <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px' }}>
+                                <TrendingUp size={10} /> Analysis
                               </button>
-                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '4px 8px', fontSize: '11px' }}>
-                                <Target size={11} /> Target
+                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px' }}>
+                                <Target size={10} /> Set Target
                               </button>
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      )}
+                      {teamMembers.length === 0 && (
+                        <tr>
+                          <td colSpan={10} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
+                            No team members found
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1344,50 +1455,109 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     const q = teamSearch.trim().toLowerCase();
                     if (!q) return true;
                     return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
-                  }).map((m: any, idx: number) => (
-                    <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #2563EB', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
+                  }).map((m: any, idx: number) => {
+                    const achievement = m.stats?.achievementPct || 0;
+                    const isAvailable = m.availabilityStatus === 'Available';
+                    return (
+                      <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ 
+                        backgroundColor: '#FFFFFF', 
+                        borderRadius: '20px', 
+                        padding: '18px', 
+                        border: '1px solid #E2E8F0',
+                        borderTop: '5px solid #2563EB',
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        gap: '12px',
+                        animationDelay: `${idx * 50}ms`,
+                        boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
+                        transition: 'all 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
+                        e.currentTarget.style.boxShadow = '0 24px 48px rgba(30, 58, 138, 0.15)';
+                        e.currentTarget.style.borderColor = '#2563EB';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                        e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
+                        e.currentTarget.style.borderColor = '#E2E8F0';
+                      }}
+                    >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ backgroundColor: '#1E3A8A', color: '#DBEAFE', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
+                        <span style={{ backgroundColor: '#1E3A8A', color: '#DBEAFE', fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', letterSpacing: '0.05em' }}>{m.employeeId}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', fontWeight: 800, color: isAvailable ? '#047857' : '#9A6715' }}>
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: isAvailable ? '#10B981' : '#D97706', animation: isAvailable ? 'pulseDot 2s infinite' : 'none' }} />
+                          {isAvailable ? 'Available' : 'Busy'}
+                        </span>
                       </div>
-                      <div>
-                        <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
-                        <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', fontWeight: 900, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 6px 16px rgba(30, 58, 138, 0.3)' }}>
+                          {String(m.name || 'EX').slice(0, 2).toUpperCase()}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                          <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0E1828' }}>{m.name}</h4>
+                          <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{m.designation || 'Sales Executive'}</div>
+                        </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
-                        <div>Clients: <strong>{m.stats.clients}</strong></div>
-                        <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
-                        <div>Deals: <strong>{m.stats.totalDeals}</strong></div>
-                        <div>Won: <strong>{m.stats.wonDeals}</strong></div>
-                        <div>Calls: <strong>{m.stats.callsCount}</strong></div>
-                        <div>Meetings: <strong>{m.stats.meetingsCount}</strong></div>
-                        <div>Follow-ups: <strong>{m.stats.totalFollowUps}</strong></div>
-                        <div>Quotes: <strong>{m.stats.quotationsCount}</strong></div>
-                        <div>Revenue: <strong>{fmtINR(m.stats.revenue)}</strong></div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '12px', borderRadius: '12px', fontSize: '11.5px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>Clients</span>
+                          <strong style={{ color: '#0F172A' }}>{m.stats.clients}</strong>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>Leads</span>
+                          <strong style={{ color: '#0F172A' }}>{m.stats.assignedLeads}</strong>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#B58A45', textTransform: 'uppercase' }}>Deals</span>
+                          <strong style={{ color: '#0F172A' }}>{m.stats.totalDeals}</strong>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#10B981', textTransform: 'uppercase' }}>Won</span>
+                          <strong style={{ color: '#0F172A' }}>{m.stats.wonDeals}</strong>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedEmployee(m);
-                          setEmployeeDetailOpen(true);
-                        }}
-                        className="sales-btn-secondary"
-                        style={{ width: '100%' }}
-                      >
-                        <TrendingUp size={13} /> View Full Analysis
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTargetModalEmp(m);
-                          setNewTargetVal(String(m.stats.target));
-                        }}
-                        className="sales-btn-primary"
-                      >
-                        <Target size={13} /> Set Monthly Target
-                      </button>
+                      <div style={{ marginTop: '6px' }}>
+                        <div style={{ fontSize: '10px', fontWeight: 800, color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>Target Achievement</div>
+                        <div style={{ height: '8px', background: '#F1E8EE', borderRadius: '999px', overflow: 'hidden', width: '100%', marginBottom: '6px' }}>
+                          <div style={{ width: `${Math.max(4, achievement)}%`, height: '100%', background: achievement >= 100 ? 'linear-gradient(90deg, #10B981 0%, #059669 100%)' : achievement >= 75 ? 'linear-gradient(90deg, #2563EB 0%, #0D9488 100%)' : 'linear-gradient(90deg, #7C3AED 0%, #D97706 100%)', borderRadius: '999px', transition: 'width 0.8s ease' }} />
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800 }}>
+                          <span style={{ color: '#64748B' }}>Target</span>
+                          <span style={{ color: '#0F172A' }}>{fmtINR(m.stats.target || 0)}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800 }}>
+                          <span style={{ color: '#64748B' }}>Achievement</span>
+                          <span style={{ color: achievement >= 100 ? '#059669' : achievement >= 75 ? '#2563EB' : '#7C3AED', fontWeight: 900 }}>{achievement}%</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800, marginTop: '6px' }}>
+                          <span style={{ color: '#64748B' }}>Revenue</span>
+                          <span style={{ color: '#0D9488', fontWeight: 900 }}>{fmtINR(m.stats.revenue)}</span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                        <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569' }}>
+                          <TrendingUp size={11} /> Analysis
+                        </button>
+                        <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)', border: 'none', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
+                          <Target size={11} /> Target
+                        </button>
+                      </div>
                     </div>
-                  ))}
+                  )}
+                  {teamMembers.length === 0 && (
+                    <div className="sales-card-anim sales-sheen-card" style={{ 
+                      gridColumn: '1 / -1',
+                      textAlign: 'center', 
+                      padding: '48px 24px', 
+                      color: '#64748B', 
+                      fontWeight: 800,
+                      fontSize: '14px',
+                    }}>
+                      <Users size={40} style={{ opacity: 0.2, marginBottom: '12px' }} />
+                      <div>No team members found</div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
