@@ -1332,17 +1332,26 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             <div style={{ width: `${achPct}%`, height: '100%', background: 'linear-gradient(90deg, #2563EB, #059669)', borderRadius: '999px' }} />
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTargetModalEmp(m);
-                            setNewTargetVal(String(m.stats.target));
-                          }}
-                          className="sales-btn-primary"
-                          style={{ background: 'linear-gradient(135deg, #1E3A8A, #0D9488)', border: 'none' }}
-                        >
-                          <Target size={13} /> Set Monthly Target
-                        </button>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEmp(m)}
+                            style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', cursor: 'pointer' }}
+                          >
+                            📊 Analyze
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetModalEmp(m);
+                              setNewTargetVal(String(m.stats.target));
+                            }}
+                            className="sales-btn-primary"
+                            style={{ flex: 1, background: 'linear-gradient(135deg, #1E3A8A, #0D9488)', border: 'none' }}
+                          >
+                            <Target size={13} /> Target
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
