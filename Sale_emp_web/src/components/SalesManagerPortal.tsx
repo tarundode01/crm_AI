@@ -77,6 +77,15 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [leadRoutingMode, setLeadRoutingMode] = useState<'manual' | 'auto'>('manual');
   const [createEmpOpen, setCreateEmpOpen] = useState(false);
   const [empForm, setEmpForm] = useState({ name: '', email: '', password: '', mobile: '', designation: 'Senior Sales Executive', department: 'Enterprise Sales & Revenue', monthlySalesTarget: '500000' });
+  const [tabSwitching, setTabSwitching] = useState(false);
+
+  const handleTabChange = (nextTab: ManagerTab) => {
+    if (nextTab === tab) return;
+    setTabSwitching(true);
+    setTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => setTabSwitching(false), 180);
+  };
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -451,7 +460,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setTab(item.id)}
+                        onClick={() => handleTabChange(item.id)}
                         className="sales-nav-item"
                         style={{
                           display: 'flex',
@@ -547,6 +556,16 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
           )}
 
           {/* TAB 1: OVERVIEW */}
+          {tabSwitching ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <style>{`@keyframes mgrTabShimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } } .mgr-tab-skel { background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 1200px 100%; animation: mgrTabShimmer 1.2s infinite linear; border-radius: 14px; }`}</style>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+                {[1, 2, 3, 4].map((i) => <div key={i} className="mgr-tab-skel" style={{ height: '86px' }} />)}
+              </div>
+              <div className="mgr-tab-skel" style={{ height: '300px' }} />
+            </div>
+          ) : (
+            <>
           {tab === 'overview' && (
             <>
               {/* Executive Welcome Banner */}
@@ -3444,6 +3463,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               </form>
               </div>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>
