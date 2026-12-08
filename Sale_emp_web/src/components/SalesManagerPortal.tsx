@@ -6,19 +6,16 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
-  Clock,
   Crown,
   FileCheck2,
   LayoutDashboard,
   LogOut,
   Megaphone,
-  Menu,
   PhoneCall,
   RefreshCw,
   Search,
   ShieldCheck,
   Target,
-  TrendingUp,
   UserCheck,
   Users,
   XCircle,
@@ -72,6 +69,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [quoteSearch, setQuoteSearch] = useState('');
   const [quoteFilter, setQuoteFilter] = useState<'all' | 'Pending Approval' | 'Approved' | 'Rejected' | 'Draft'>('all');
   const [quoteViewMode, setQuoteViewMode] = useState<'table' | 'cards'>('table');
+  const [teamSearch, _setTeamSearch] = useState('');
+  const [activitiesViewMode, _setActivitiesViewMode] = useState<'table' | 'cards'>('table');
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -81,22 +80,6 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [dateRange, setDateRange] = useState<'all' | 'today' | '7d' | '30d'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [menuSearch, setMenuSearch] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 992);
-  const [rejectModal, setRejectModal] = useState({ open: false, quoteId: '' });
-  const [rejectReason, setRejectReason] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
-  const [employeeDetailOpen, setEmployeeDetailOpen] = useState(false);
-  const [empDetailView, setEmpDetailView] = useState<'table' | 'chart'>('table');
-  const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
-  const [activitiesViewMode, setActivitiesViewMode] = useState<'table' | 'cards'>('table');
-  const [teamSearch, setTeamSearch] = useState('');
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 992);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const mgrRequest = useCallback(
     async (path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: any) => {
@@ -166,22 +149,11 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   };
 
   const handleReviewQuote = async (id: string, decision: 'approve' | 'reject') => {
-    if (decision === 'reject') {
-      setRejectModal({ open: true, quoteId: id });
-      return;
-    }
-    await mgrRequest(`/sales-manager/quotations/${id}/review`, 'POST', { decision, reason: '' });
+    const reason = decision === 'reject' ? window.prompt('Enter rejection / revision reason:') || '' : '';
+    if (decision === 'reject' && !reason.trim()) return;
+    await mgrRequest(`/sales-manager/quotations/${id}/review`, 'POST', { decision, reason });
     await loadManagerDashboard();
     notify(`Quotation ${decision === 'approve' ? 'approved' : 'returned for revision'}.`);
-  };
-
-  const handleSubmitReject = async (reason: string) => {
-    if (!reason.trim()) return;
-    await mgrRequest(`/sales-manager/quotations/${rejectModal.quoteId}/review`, 'POST', { decision: 'reject', reason: reason.trim() });
-    setRejectModal({ open: false, quoteId: '' });
-    setRejectReason('');
-    await loadManagerDashboard();
-    notify('Quotation rejected. Employee notified.');
   };
 
   const handleSaveTarget = async (e: React.FormEvent) => {
@@ -358,76 +330,55 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
     heading: string;
     items: Array<{ id: ManagerTab; label: string; icon: any; badge?: number }>;
   }> = [
-    {
-      heading: 'OVERVIEW',
-      items: [
-        { id: 'overview', label: 'Manager Dashboard', icon: LayoutDashboard },
-        { id: 'analytics', label: 'Team Analytics & Growth', icon: BarChart3 },
-      ],
-    },
-    {
-      heading: 'SALES WORKSPACE',
-      items: [
-        { id: 'leads', label: 'Lead Distribution', icon: UserCheck, badge: kpis.unassignedLeads },
-        { id: 'pipeline', label: 'Team Pipeline & Deals', icon: Briefcase, badge: deals.length },
-        { id: 'customers', label: 'Team Customers', icon: ShieldCheck, badge: customers.length },
-      ],
-    },
-    {
-      heading: 'OPERATIONS & APPROVALS',
-      items: [
-        { id: 'approvals', label: 'Quotation Approvals', icon: FileCheck2, badge: pendingQuotes.length },
-        { id: 'account-approvals' as any, label: 'Account Approval', icon: ShieldCheck, badge: accountRequests.filter((r: any) => r.accountStatus === 'Pending').length },
-      ],
-    },
-    {
-      heading: 'TEAM MANAGEMENT',
-      items: [{ id: 'team', label: 'Team & Targets', icon: Users, badge: teamMembers.length }],
-    },
-    {
-      heading: 'ACTIVITIES & COMMS',
-      items: [
-        { id: 'activities', label: 'Team Calls & Follow-ups', icon: PhoneCall, badge: kpis.overdueFollowUps },
-        { id: 'announcements', label: 'Tasks & Broadcasts', icon: Megaphone },
-      ],
-    },
-  ];
+      {
+        heading: 'OVERVIEW',
+        items: [
+          { id: 'overview', label: 'Manager Dashboard', icon: LayoutDashboard },
+          { id: 'analytics', label: 'Team Analytics & Growth', icon: BarChart3 },
+        ],
+      },
+      {
+        heading: 'SALES WORKSPACE',
+        items: [
+          { id: 'leads', label: 'Lead Distribution', icon: UserCheck, badge: kpis.unassignedLeads },
+          { id: 'pipeline', label: 'Team Pipeline & Deals', icon: Briefcase, badge: deals.length },
+          { id: 'customers', label: 'Team Customers', icon: ShieldCheck, badge: customers.length },
+        ],
+      },
+      {
+        heading: 'OPERATIONS & APPROVALS',
+        items: [
+          { id: 'approvals', label: 'Quotation Approvals', icon: FileCheck2, badge: pendingQuotes.length },
+          { id: 'account-approvals' as any, label: 'Account Approval', icon: ShieldCheck, badge: accountRequests.filter((r: any) => r.accountStatus === 'Pending').length },
+        ],
+      },
+      {
+        heading: 'TEAM MANAGEMENT',
+        items: [{ id: 'team', label: 'Team & Targets', icon: Users, badge: teamMembers.length }],
+      },
+      {
+        heading: 'ACTIVITIES & COMMS',
+        items: [
+          { id: 'activities', label: 'Team Calls & Follow-ups', icon: PhoneCall, badge: kpis.overdueFollowUps },
+          { id: 'announcements', label: 'Tasks & Broadcasts', icon: Megaphone },
+        ],
+      },
+    ];
 
   return (
-    <div style={{ height: '100vh', overflow: sidebarOpen && isMobile ? 'hidden' : 'auto', display: 'flex', backgroundColor: '#F4F7FB' }}>
+    <div style={{ height: '100vh', overflow: 'hidden', display: 'flex', backgroundColor: '#F4F7FB' }}>
       {/* Executive Manager Sidebar (Soft Royal Indigo-Mist & Gold) */}
-      {sidebarOpen && isMobile && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.35)',
-            backdropFilter: 'blur(4px)',
-            zIndex: 90,
-            animation: 'backdropFade 0.25s ease forwards',
-          }}
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
       <aside
         style={{
-          position: isMobile ? 'fixed' : 'relative',
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: sidebarOpen ? '268px' : isMobile ? '0px' : '72px',
-          minWidth: sidebarOpen ? '268px' : isMobile ? '0px' : '72px',
+          width: '268px',
           background: 'linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 55%, #F8FAFC 100%)',
           borderRight: '1px solid #C7D2FE',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: sidebarOpen ? '18px 14px' : '14px 10px',
+          padding: '18px 14px',
           flexShrink: 0,
-          boxShadow: sidebarOpen && isMobile ? '8px 0 32px rgba(30, 58, 138, 0.18)' : '4px 0 20px rgba(30, 58, 138, 0.06)',
-          zIndex: sidebarOpen && isMobile ? 110 : 60,
-          transition: 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1), min-width 0.3s cubic-bezier(0.22, 1, 0.36, 1), padding 0.3s ease, box-shadow 0.3s ease',
-          overflow: 'hidden',
+          boxShadow: '4px 0 20px rgba(30, 58, 138, 0.06)',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', overflowY: 'auto' }}>
@@ -435,31 +386,22 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
             <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
               <Crown size={19} />
             </div>
-            {sidebarOpen && (
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Sales Manager</div>
-                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Executive Command</div>
-              </div>
-            )}
-            {sidebarOpen && isMobile && (
-              <button type="button" onClick={() => setSidebarOpen(false)} style={{ background: 'none', border: 'none', color: '#1E3A8A', cursor: 'pointer', padding: '6px', fontSize: '18px', lineHeight: '1' }}>
-                <XCircle size={20} />
-              </button>
-            )}
+            <div>
+              <div style={{ fontSize: '14.5px', fontWeight: 900, color: '#0F172A' }}>Sales Manager</div>
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>Executive Command</div>
+            </div>
           </div>
 
-          {sidebarOpen && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FFFFFF', border: '1px solid #C7D2FE', borderRadius: '10px', padding: '7px 10px' }}>
-              <Search size={13} color="#1E3A8A" />
-              <input
-                type="text"
-                value={menuSearch}
-                onChange={(e) => setMenuSearch(e.target.value)}
-                placeholder="Jump to menu..."
-                style={{ border: 'none', background: 'transparent', outline: 'none', color: '#0F172A', fontSize: '12px', width: '100%' }}
-              />
-            </div>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#FFFFFF', border: '1px solid #C7D2FE', borderRadius: '10px', padding: '7px 10px' }}>
+            <Search size={13} color="#1E3A8A" />
+            <input
+              type="text"
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+              placeholder="Jump to menu..."
+              style={{ border: 'none', background: 'transparent', outline: 'none', color: '#0F172A', fontSize: '12px', width: '100%' }}
+            />
+          </div>
 
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {navGroups.map((grp) => {
@@ -469,111 +411,117 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               if (visibleItems.length === 0) return null;
               const isCollapsed = Boolean(collapsedGroups[grp.heading]) && !menuSearch.trim();
               return (
-              <div key={grp.heading} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <button
-                  type="button"
-                  onClick={() => setCollapsedGroups((prev) => ({ ...prev, [grp.heading]: !prev[grp.heading] }))}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    background: 'none',
-                    border: 'none',
-                    fontSize: '10px',
-                    fontWeight: 900,
-                    color: '#475569',
-                    letterSpacing: '0.08em',
-                    padding: '4px 10px',
-                    cursor: 'pointer',
-                    opacity: sidebarOpen ? 1 : 0.6,
-                  }}
-                >
-                  <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', width: sidebarOpen ? 'auto' : 0, overflow: 'hidden', display: sidebarOpen ? 'block' : 'inline-block' }}>{grp.heading}</span>
-                  {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                </button>
-                {!isCollapsed && sidebarOpen && visibleItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className="sales-nav-item"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '9px 12px',
-                        borderRadius: '11px',
-                        border: active ? '1px solid #93C5FD' : '1px solid transparent',
-                        background: active ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent',
-                        color: active ? '#FFFFFF' : '#1E293B',
-                        fontSize: '12.5px',
-                        fontWeight: active ? 900 : 700,
-                        cursor: 'pointer',
-                        transition: 'all 0.16s ease',
-                        boxShadow: active ? '0 4px 12px rgba(30, 58, 138, 0.22)' : 'none',
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
-                        <Icon size={15} color={active ? '#FDE68A' : '#1E3A8A'} />
-                        <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', marginLeft: sidebarOpen ? 4 : 0 }}>{item.label}</span>
-                      </span>
-                      {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span style={{ fontSize: '10.5px', fontWeight: 900, padding: '1px 7px', borderRadius: '999px', backgroundColor: active ? '#FDE68A' : '#FFFFFF', color: '#1E3A8A' }}>
-                          {item.badge}
+                <div key={grp.heading} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setCollapsedGroups((prev) => ({ ...prev, [grp.heading]: !prev[grp.heading] }))}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '10px',
+                      fontWeight: 900,
+                      color: '#475569',
+                      letterSpacing: '0.08em',
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span>{grp.heading}</span>
+                    {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                  </button>
+                  {!isCollapsed && visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setTab(item.id)}
+                        className="sales-nav-item"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '9px 12px',
+                          borderRadius: '11px',
+                          border: active ? '1px solid #93C5FD' : '1px solid transparent',
+                          background: active ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent',
+                          color: active ? '#FFFFFF' : '#1E293B',
+                          fontSize: '12.5px',
+                          fontWeight: active ? 900 : 700,
+                          cursor: 'pointer',
+                          transition: 'all 0.16s ease',
+                          boxShadow: active ? '0 4px 12px rgba(30, 58, 138, 0.22)' : 'none',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                          <Icon size={15} color={active ? '#FDE68A' : '#1E3A8A'} />
+                          {item.label}
                         </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                        {typeof item.badge === 'number' && item.badge > 0 && (
+                          <span style={{ fontSize: '10.5px', fontWeight: 900, padding: '1px 7px', borderRadius: '999px', backgroundColor: active ? '#FDE68A' : '#FFFFFF', color: '#1E3A8A' }}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>
         </div>
 
-        <button type="button" onClick={onLogout} className="sales-btn-danger" style={{ width: '100%', opacity: sidebarOpen ? 1 : 0.7, transition: 'opacity 0.2s ease' }}>
-          <LogOut size={14} />
-          <span style={{ opacity: sidebarOpen ? 1 : 0, transition: 'opacity 0.2s ease', marginLeft: sidebarOpen ? 8 : 0 }}>Sign Out</span>
+        <button type="button" onClick={onLogout} className="sales-btn-danger" style={{ width: '100%' }}>
+          <LogOut size={14} /> Sign Out
         </button>
       </aside>
 
       {/* Main Content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Topbar */}
-        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)', zIndex: sidebarOpen && isMobile ? 200 : 40, position: 'relative' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'nowrap' }}>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              style={{
-                background: 'rgba(255,255,255,0.12)',
-                border: 'none',
-                color: '#FFFFFF',
-                borderRadius: '9px',
-                padding: '7px 10px',
-                fontSize: '14px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'background 0.2s ease, transform 0.2s ease',
-                zIndex: 210,
-                position: 'relative',
-              }}
-            >
-              <Menu size={16} strokeWidth={2.5} />
-            </button>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '15px', fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block', maxWidth: '100%', opacity: sidebarOpen && isMobile ? 0.3 : 1, transition: 'opacity 0.2s ease' }}>{manager.name}</div>
+        <header className="sales-topbar" style={{ background: 'linear-gradient(125deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div>
+              <div style={{ fontSize: '16px', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {manager.name}
+                <span style={{ fontSize: '10.5px', backgroundColor: 'rgba(253,230,138,0.18)', color: '#FDE68A', padding: '2px 8px', borderRadius: '999px' }}>
+                  {manager.role} • {manager.employeeId}
+                </span>
+                <span style={{ backgroundColor: 'rgba(13, 148, 136, 0.28)', color: '#99F6E4', border: '1px solid rgba(153, 246, 228, 0.35)', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
+                  Tenant: {manager.tenantId || 'default'}
+                </span>
+              </div>
+              <div style={{ fontSize: '11px', opacity: 0.85 }}>{manager.designation} • {manager.department}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
-            <button type="button" onClick={() => void loadManagerDashboard()} style={{ background: 'rgba(255,255,255,0.14)', border: 'none', color: '#FFFFFF', borderRadius: '9px', padding: '7px 11px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, backgroundColor: 'rgba(16,185,129,0.2)', color: '#A7F3D0', padding: '4px 10px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <ShieldCheck size={13} /> RBAC Protected
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const res = await mgrRequest('/sales-manager/demo-data', 'DELETE');
+                  await loadManagerDashboard();
+                  notify(`Removed ${res.deletedCount || 0} dummy demo leads.`);
+                } catch (err: any) {
+                  setBanner(err?.message || 'Failed to clear demo data');
+                }
+              }}
+              style={{ backgroundColor: 'rgba(245, 158, 11, 0.2)', color: '#FDE68A', border: '1px solid rgba(253, 230, 138, 0.35)', borderRadius: '9px', padding: '6px 11px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Clear Demo Data
+            </button>
+            <button type="button" onClick={() => void loadManagerDashboard()} style={{ background: 'rgba(255,255,255,0.14)', border: 'none', color: '#FFFFFF', borderRadius: '9px', padding: '7px 11px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <RefreshCw size={13} /> Sync
+            </button>
+            <button type="button" onClick={onLogout} style={{ background: 'rgba(225,29,72,0.85)', border: 'none', color: '#FFFFFF', borderRadius: '9px', padding: '7px 11px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <LogOut size={13} /> Exit
             </button>
           </div>
           <div className="sales-gold-trim" />
@@ -699,103 +647,47 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 </div>
               </div>
 
-              {/* 8 Premium Executive KPI Cards */}
-              <div className="sales-kpi-grid-5 sales-stagger">
-                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%)', border: '1px solid rgba(30, 58, 138, 0.15)', boxShadow: '0 8px 24px rgba(30, 58, 138, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '50ms' }}>
-                  <div className="sales-premium-card::before" style={{ content: "''", position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#1E3A8A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>📊</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E3A8A', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Pipeline Value</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(30, 58, 138, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#1E3A8A', fontWeight: 900 }}>₹</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0F172A', marginTop: '2px' }}>{fmtINR(kpis.totalPipelineValue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.totalDeals} deals • {kpis.wonDeals} won</div>
+              {/* 8 Clickable Executive KPI Cards */}
+              <div className="sales-hero-4 sales-stagger">
+                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '1px solid #CFE2FF', borderLeft: '4px solid #1E3A8A', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>TEAM PIPELINE VALUE</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{fmtINR(kpis.totalPipelineValue)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.totalDeals} total deals • {kpis.wonDeals} won</div>
                 </div>
-                <div onClick={() => setTab('pipeline')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 100%)', border: '1px solid rgba(5, 150, 105, 0.15)', boxShadow: '0 8px 24px rgba(5, 150, 105, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '100ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#059669', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)' }}>💰</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Monthly Revenue</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#059669', fontWeight: 900 }}>₹</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(kpis.monthlyRevenue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.targetAchievementPct}% of target</div>
+                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '1px solid #BBF7D0', borderLeft: '4px solid #059669', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#047857' }}>MONTHLY REVENUE</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{fmtINR(kpis.monthlyRevenue)}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.targetAchievementPct}% of {fmtINR(kpis.monthlyTeamTarget)}</div>
                 </div>
-                <div onClick={() => setTab('team')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FAF5FF 0%, #F8FAFC 100%)', border: '1px solid rgba(124, 58, 237, 0.15)', boxShadow: '0 8px 24px rgba(124, 58, 237, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '150ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #7C3AED 0%, #0D9488 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#7C3AED', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)' }}>👥</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Members</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#7C3AED', fontWeight: 900 }}>+</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#6D28D9', marginTop: '2px' }}>{kpis.totalTeamMembers}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.activeEmployees} available now</div>
+                <div onClick={() => setTab('team')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1px solid #E9D5FF', borderLeft: '4px solid #7C3AED', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#6D28D9' }}>TEAM MEMBERS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalTeamMembers}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.activeEmployees} Available now</div>
                 </div>
-                <div onClick={() => setTab('approvals')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FDF8EE 0%, #F8FAFC 100%)', border: '1px solid rgba(181, 138, 69, 0.15)', boxShadow: '0 8px 24px rgba(181, 138, 69, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '200ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #B58A45 0%, #D97706 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#D97706', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(217, 119, 6, 0.25)' }}>✅</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#9A6715', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Pending Approvals</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(217, 119, 6, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#D97706', fontWeight: 900 }}>!</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#D97706', marginTop: '2px' }}>{kpis.pendingApprovals}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.unassignedLeads} unassigned leads</div>
+                <div onClick={() => setTab('approvals')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FDF8EE 0%, #FFFFFF 100%)', border: '1px solid #F2DFB6', borderLeft: '4px solid #B58A45', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#9A6715' }}>PENDING APPROVALS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#9A6715', marginTop: '4px' }}>{kpis.pendingApprovals}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.unassignedLeads} unassigned leads</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 100%)', border: '1px solid rgba(2, 132, 199, 0.15)', boxShadow: '0 8px 24px rgba(2, 132, 199, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '250ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0284C7 0%, #0D9488 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#0284C7', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)' }}>🎯</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#0369A1', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Assigned Leads</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(2, 132, 199, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#0284C7', fontWeight: 900 }}>📋</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0284C7', marginTop: '2px' }}>{kpis.totalAssignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.qualifiedLeads} qualified</div>
+                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 100%)', border: '1px solid #BAE6FD', borderLeft: '4px solid #0284C7', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0369A1' }}>ASSIGNED LEADS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalAssignedLeads}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.qualifiedLeads} qualified / negotiation</div>
                 </div>
-                <div onClick={() => setTab('leads')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF1F2 0%, #F8FAFC 100%)', border: '1px solid rgba(225, 29, 72, 0.15)', boxShadow: '0 8px 24px rgba(225, 29, 72, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '300ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #E11D48 0%, #DC2626 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#BE123C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(190, 18, 60, 0.25)' }}>⚠️</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Unassigned Leads</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(190, 18, 60, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#BE123C', fontWeight: 900 }}>📥</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#BE123C', marginTop: '2px' }}>{kpis.unassignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.newLeadsToday} new today</div>
+                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF1F2 0%, #FFFFFF 100%)', border: '1px solid #FECDD3', borderLeft: '4px solid #E11D48', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#BE123C' }}>UNASSIGNED LEADS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{kpis.unassignedLeads}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.newLeadsToday} new today</div>
                 </div>
-                <div onClick={() => setTab('activities')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #FFF7ED 0%, #F8FAFC 100%)', border: '1px solid rgba(234, 88, 12, 0.15)', boxShadow: '0 8px 24px rgba(234, 88, 12, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '350ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #EA580C 0%, #D97706 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#EA580C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(234, 88, 12, 0.25)' }}>🔔</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#C2410C', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Overdue Follow-ups</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(234, 88, 12, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#EA580C', fontWeight: 900 }}>⏰</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#EA580C', marginTop: '2px' }}>{kpis.overdueFollowUps}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{kpis.followUpsDueToday} due today</div>
+                <div onClick={() => setTab('activities')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF7ED 0%, #FFFFFF 100%)', border: '1px solid #FED7AA', borderLeft: '4px solid #EA580C', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#C2410C' }}>OVERDUE FOLLOW-UPS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#C2410C', marginTop: '4px' }}>{kpis.overdueFollowUps}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.followUpsDueToday} due today</div>
                 </div>
-                <div onClick={() => setTab('customers')} className="sales-premium-card sales-card-anim" style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 18px', borderRadius: '18px', background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)', border: '1px solid rgba(13, 148, 136, 0.15)', boxShadow: '0 8px 24px rgba(13, 148, 136, 0.08)', position: 'relative', overflow: 'hidden', animationDelay: '400ms' }}>
-                  <div style={{ position: 'absolute', top: '0', left: '0', right: '0', height: '3px', background: 'linear-gradient(135deg, #0D9488 0%, #10B981 100%)' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: '#0D9488', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)' }}>🤝</div>
-                      <div style={{ fontSize: '10px', fontWeight: 900, color: '#0F766E', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Team Customers</div>
-                    </div>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(13, 148, 136, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', color: '#0D9488', fontWeight: 900 }}>🏢</div>
-                  </div>
-                  <div style={{ fontSize: '28px', fontWeight: 900, color: '#0D9488', marginTop: '2px' }}>{customers.length}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Active accounts</div>
+                <div onClick={() => setTab('customers')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)', border: '1px solid #99F6E4', borderLeft: '4px solid #0D9488', borderRadius: '16px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0F766E' }}>TEAM CUSTOMERS</div>
+                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{customers.length}</div>
+                  <div style={{ fontSize: '11px', color: '#64748B' }}>Active & converted accounts</div>
                 </div>
               </div>
 
@@ -1253,315 +1145,35 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 2: TEAM & TARGETS */}
           {tab === 'team' && (
-            <div className="sales-page-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Premium Header */}
-              <div className="sales-card-anim sales-sheen-card" style={{ 
-                background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #0D9488 100%)',
-                borderRadius: '20px',
-                padding: '20px 24px',
-                color: '#FFFFFF',
-                boxShadow: '0 20px 40px rgba(30, 58, 138, 0.25)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}>
-                <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '120px', height: '120px', background: 'rgba(255,255,255,0.12)', borderRadius: '50%', filter: 'blur(20px)' }} />
-                <div style={{ position: 'absolute', bottom: '-30px', left: '-30px', width: '100px', height: '100px', background: 'rgba(255,255,255,0.1)', borderRadius: '50%', filter: 'blur(16px)' }} />
-                <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Users size={18} color="#FDE68A" />
-                      <span style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#FDE68A' }}>Team & Targets</span>
-                    </div>
-                    <h2 style={{ margin: '2px 0 0', fontSize: '20px', fontWeight: 900 }}>Sales Team Performance</h2>
-                    <div style={{ fontSize: '12px', opacity: 0.9, fontWeight: 700 }}>
-                      {teamMembers.length} team members • {kpis.targetAchievementPct}% target achievement
-                    </div>
+            <div className="sales-customer-grid sales-stagger">
+              {teamMembers.map((m: any, idx: number) => (
+                <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', padding: '16px', border: '1px solid #E8DCE4', borderTop: '4px solid #803160', display: 'flex', flexDirection: 'column', gap: '10px', animationDelay: `${idx * 55}ms` }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ backgroundColor: '#3E103E', color: '#FDE68A', fontSize: '10.5px', fontWeight: 900, padding: '2px 8px', borderRadius: '6px' }}>{m.employeeId}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669' }}>{m.availabilityStatus}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '14px', padding: '8px 14px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                      <Target size={16} color="#FDE68A" />
-                      <div style={{ position: 'absolute', top: '-2px', right: '-2px', width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', border: '2px solid #1E3A8A', animation: 'pulseDot 2s infinite' }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '10px', fontWeight: 800, color: '#FDE68A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Team Target</div>
-                      <div style={{ fontSize: '16px', fontWeight: 900, color: '#FFFFFF' }}>{fmtINR(kpis.monthlyTeamTarget || kpis.monthlyRevenue)}</div>
-                    </div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 900 }}>{m.name}</h4>
+                    <div style={{ fontSize: '12px', color: '#64748B' }}>{m.email} • {m.mobile}</div>
                   </div>
-                </div>
-              </div>
-
-              {/* Team KPI Row */}
-              <div className="sales-stagger" style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
-                gap: '12px',
-                flexShrink: 0,
-              }}>
-                {[
-                  { label: 'Total Members', value: teamMembers.length, color: '#1E3A8A', bg: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '#CFE2FF', icon: <Users size={16} color="#1E3A8A" /> },
-                  { label: 'Total Clients', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.clients || 0), 0), color: '#2563EB', bg: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '#BFDBFE', icon: <Briefcase size={16} color="#2563EB" /> },
-                  { label: 'Total Leads', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.assignedLeads || 0), 0), color: '#059669', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#BBF7D0', icon: <UserCheck size={16} color="#059669" /> },
-                  { label: 'Total Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.totalDeals || 0), 0), color: '#7C3AED', bg: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '#E9D5FF', icon: <Target size={16} color="#7C3AED" /> },
-                  { label: 'Won Deals', value: teamMembers.reduce((s: number, m: any) => s + (m.stats.wonDeals || 0), 0), color: '#10B981', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#A7F3D0', icon: <CheckCircle2 size={16} color="#10B981" /> },
-                  { label: 'Revenue', value: fmtINR(teamMembers.reduce((s: number, m: any) => s + (m.stats.revenue || 0), 0)), color: '#D97706', bg: 'linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 100%)', border: '#F2DFB6', icon: <BarChart3 size={16} color="#D97706" /> },
-                ].map((k, i) => (
-                  <div key={k.label} className="sales-card-anim sales-premium-card sales-sheen-card" style={{ 
-                    background: k.bg, 
-                    borderRadius: '16px', 
-                    padding: '14px 16px', 
-                    border: `1px solid ${k.border}`,
-                    borderLeft: `4px solid ${k.color}`,
-                    boxShadow: '0 8px 20px rgba(15,23,42,0.06)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    animationDelay: `${i * 40}ms`,
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: `${k.color}20`, color: k.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', flexShrink: 0, boxShadow: `0 4px 10px ${k.color}33` }}>
-                          {k.icon}
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: 900, color: k.color, textTransform: 'uppercase', letterSpacing: '0.05em', marginLeft: '2px' }}>{k.label}</div>
-                      </div>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 900, color: k.color }} />
-                    </div>
-                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{k.value}</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#FAF7FA', padding: '10px', borderRadius: '10px', fontSize: '12px' }}>
+                    <div>Leads: <strong>{m.stats.assignedLeads}</strong></div>
+                    <div>Calls: <strong>{m.stats.callsCount}</strong></div>
+                    <div>Pending FU: <strong>{m.stats.pendingFollowUps}</strong></div>
+                    <div>Target: <strong>{fmtINR(m.stats.target)}</strong></div>
                   </div>
-                ))}
-              </div>
-
-              {/* Controls Row: Search + View Mode */}
-              <div className="sales-card-anim sales-sheen-card" style={{ 
-                background: '#FFFFFF', 
-                borderRadius: '14px', 
-                border: '1px solid #E2E8F0', 
-                padding: '12px 16px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '14px',
-                boxShadow: '0 6px 18px rgba(15,23,42,0.04)',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '8px 14px', minWidth: '260px', flex: 1 }}>
-                  <Search size={14} color="#1E3A8A" />
-                  <input
-                    type="text"
-                    value={teamSearch}
-                    onChange={(e) => setTeamSearch(e.target.value)}
-                    placeholder="Search employee name, email, or ID..."
-                    style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '12.5px', fontWeight: 600, color: '#0E1828' }}
-                  />
-                </div>
-                <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '11px', border: '1px solid #CBD5E1' }}>
-                  <button type="button" onClick={() => setTeamViewMode('table')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'table' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: teamViewMode === 'table' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
-                    Table
-                  </button>
-                  <button type="button" onClick={() => setTeamViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: teamViewMode === 'cards' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: teamViewMode === 'cards' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
-                    Cards
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetModalEmp(m);
+                      setNewTargetVal(String(m.stats.target));
+                    }}
+                    className="sales-btn-primary"
+                  >
+                    <Target size={13} /> Set Monthly Target
                   </button>
                 </div>
-              </div>
-
-              {teamViewMode === 'table' ? (
-                <div className="sales-table-wrap sales-card-anim" style={{ overflowX: 'auto', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 10px 30px rgba(15,23,42,0.06)' }}>
-                  <table className="sales-table" style={{ borderRadius: '16px' }}>
-                    <thead>
-                      <tr style={{ background: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' }}>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Employee</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Status</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Clients</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Leads</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Deals</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Won</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Revenue</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Target</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Achievement</th>
-                        <th style={{ color: '#FFFFFF', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '14px', border: 'none' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {teamMembers.filter((m: any) => {
-                        const q = teamSearch.trim().toLowerCase();
-                        if (!q) return true;
-                        return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
-                      }).map((m: any, idx: number) => {
-                        const achievement = m.stats?.achievementPct || 0;
-                        const isAvailable = m.availabilityStatus === 'Available';
-                        return (
-                          <tr key={m._id} className="sales-card-anim" style={{ 
-                            animationDelay: `${idx * 30}ms`,
-                            borderBottom: '1px solid #F4ECF0',
-                            transition: 'all 0.2s ease',
-                            position: 'relative',
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = '#FAF5FF'; e.currentTarget.style.transform = 'scale(1.02)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(124,58,237,0.08)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-                        >
-                          <td style={{ padding: '14px', fontWeight: 900, color: '#0F172A', border: 'none' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', fontWeight: 900, fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
-                                {String(m.name || 'EX').slice(0, 2).toUpperCase()}
-                              </div>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                <div style={{ fontWeight: 900, color: '#0E1828', fontSize: '13px' }}>{m.name}</div>
-                                <div style={{ fontSize: '11px', color: '#64748B' }}>{m.employeeId} • {m.email}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td style={{ padding: '14px', border: 'none' }}>
-                            <span style={{ fontSize: '10.5px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px', backgroundColor: isAvailable ? '#ECFDF5' : '#FEF3C7', color: isAvailable ? '#047857' : '#9A6715', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: isAvailable ? '#10B981' : '#D97706', animation: isAvailable ? 'pulseDot 2s infinite' : 'none' }} />
-                              {m.availabilityStatus}
-                            </span>
-                          </td>
-                          <td style={{ padding: '14px', fontWeight: 800, color: '#2563EB', border: 'none' }}>{m.stats.clients}</td>
-                          <td style={{ padding: '14px', fontWeight: 800, color: '#059669', border: 'none' }}>{m.stats.assignedLeads}</td>
-                          <td style={{ padding: '14px', fontWeight: 800, color: '#B58A45', border: 'none' }}>{m.stats.totalDeals}</td>
-                          <td style={{ padding: '14px', fontWeight: 800, color: '#10B981', border: 'none' }}>{m.stats.wonDeals}</td>
-                          <td style={{ padding: '14px', fontWeight: 900, color: '#0D9488', border: 'none' }}>{fmtINR(m.stats.revenue)}</td>
-                          <td style={{ padding: '14px', fontWeight: 800, color: '#7C3AED', border: 'none' }}>{fmtINR(m.stats.target || 0)}</td>
-                          <td style={{ padding: '14px', border: 'none' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <div style={{ flex: 1, height: '6px', backgroundColor: '#F1E8EE', borderRadius: '999px', overflow: 'hidden', width: '100%' }}>
-                                <div style={{ width: `${Math.max(4, achievement)}%`, height: '100%', background: achievement >= 100 ? 'linear-gradient(90deg, #10B981 0%, #059669 100%)' : achievement >= 75 ? 'linear-gradient(90deg, #2563EB 0%, #0D9488 100%)' : 'linear-gradient(90deg, #7C3AED 0%, #D97706 100%)', borderRadius: '999px', transition: 'width 0.6s ease' }} />
-                              </div>
-                              <strong style={{ fontSize: '11.5px', color: '#0F172A', fontWeight: 900, minWidth: '40px', display: 'inline-block', textAlign: 'right' }}>{achievement}%</strong>
-                            </div>
-                          </td>
-                          <td style={{ padding: '14px', border: 'none' }}>
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                              <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px' }}>
-                                <TrendingUp size={10} /> Analysis
-                              </button>
-                              <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ padding: '5px 10px', fontSize: '11px', borderRadius: '8px', background: '#1E3A8A', border: 'none', color: '#FFFFFF' }}>
-                                <Target size={10} /> Set Target
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )})}
-                      {teamMembers.length === 0 && (
-                        <tr>
-                          <td colSpan={10} style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontWeight: 700, border: 'none' }}>
-                            No team members found
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="sales-customer-grid sales-stagger">
-                  {teamMembers.filter((m: any) => {
-                    const q = teamSearch.trim().toLowerCase();
-                    if (!q) return true;
-                    return `${m.name} ${m.email} ${m.employeeId} ${m.mobile}`.toLowerCase().includes(q);
-                  }).map((m: any, idx: number) => {
-                    const achievement = m.stats?.achievementPct || 0;
-                    const isAvailable = m.availabilityStatus === 'Available';
-                    return (
-                      <div key={m._id} className="sales-card-anim sales-sheen-card" style={{ 
-                        backgroundColor: '#FFFFFF', 
-                        borderRadius: '20px', 
-                        padding: '18px', 
-                        border: '1px solid #E2E8F0',
-                        borderTop: '5px solid #2563EB',
-                        display: 'flex', 
-                        flexDirection: 'column', 
-                        gap: '12px',
-                        animationDelay: `${idx * 50}ms`,
-                        boxShadow: '0 12px 32px rgba(15,23,42,0.08)',
-                        transition: 'all 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-6px) scale(1.01)';
-                        e.currentTarget.style.boxShadow = '0 24px 48px rgba(30, 58, 138, 0.15)';
-                        e.currentTarget.style.borderColor = '#2563EB';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                        e.currentTarget.style.boxShadow = '0 12px 32px rgba(15,23,42,0.08)';
-                        e.currentTarget.style.borderColor = '#E2E8F0';
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ backgroundColor: '#1E3A8A', color: '#DBEAFE', fontSize: '10px', fontWeight: 900, padding: '3px 9px', borderRadius: '7px', letterSpacing: '0.05em' }}>{m.employeeId}</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', fontWeight: 800, color: isAvailable ? '#047857' : '#9A6715' }}>
-                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: isAvailable ? '#10B981' : '#D97706', animation: isAvailable ? 'pulseDot 2s infinite' : 'none' }} />
-                          {isAvailable ? 'Available' : 'Busy'}
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: 'linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%)', color: '#FDE68A', fontWeight: 900, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 6px 16px rgba(30, 58, 138, 0.3)' }}>
-                          {String(m.name || 'EX').slice(0, 2).toUpperCase()}
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                          <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0E1828' }}>{m.name}</h4>
-                          <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{m.designation || 'Sales Executive'}</div>
-                        </div>
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', backgroundColor: '#FAF7FA', padding: '12px', borderRadius: '12px', fontSize: '11.5px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#2563EB', textTransform: 'uppercase' }}>Clients</span>
-                          <strong style={{ color: '#0F172A' }}>{m.stats.clients}</strong>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>Leads</span>
-                          <strong style={{ color: '#0F172A' }}>{m.stats.assignedLeads}</strong>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#B58A45', textTransform: 'uppercase' }}>Deals</span>
-                          <strong style={{ color: '#0F172A' }}>{m.stats.totalDeals}</strong>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#10B981', textTransform: 'uppercase' }}>Won</span>
-                          <strong style={{ color: '#0F172A' }}>{m.stats.wonDeals}</strong>
-                        </div>
-                      </div>
-                      <div style={{ marginTop: '6px' }}>
-                        <div style={{ fontSize: '10px', fontWeight: 800, color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>Target Achievement</div>
-                        <div style={{ height: '8px', background: '#F1E8EE', borderRadius: '999px', overflow: 'hidden', width: '100%', marginBottom: '6px' }}>
-                          <div style={{ width: `${Math.max(4, achievement)}%`, height: '100%', background: achievement >= 100 ? 'linear-gradient(90deg, #10B981 0%, #059669 100%)' : achievement >= 75 ? 'linear-gradient(90deg, #2563EB 0%, #0D9488 100%)' : 'linear-gradient(90deg, #7C3AED 0%, #D97706 100%)', borderRadius: '999px', transition: 'width 0.8s ease' }} />
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800 }}>
-                          <span style={{ color: '#64748B' }}>Target</span>
-                          <span style={{ color: '#0F172A' }}>{fmtINR(m.stats.target || 0)}</span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800 }}>
-                          <span style={{ color: '#64748B' }}>Achievement</span>
-                          <span style={{ color: achievement >= 100 ? '#059669' : achievement >= 75 ? '#2563EB' : '#7C3AED', fontWeight: 900 }}>{achievement}%</span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 800, marginTop: '6px' }}>
-                          <span style={{ color: '#64748B' }}>Revenue</span>
-                          <span style={{ color: '#0D9488', fontWeight: 900 }}>{fmtINR(m.stats.revenue)}</span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                        <button type="button" onClick={() => { setSelectedEmployee(m); setEmployeeDetailOpen(true); }} className="sales-btn-secondary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569' }}>
-                          <TrendingUp size={11} /> Analysis
-                        </button>
-                        <button type="button" onClick={() => { setTargetModalEmp(m); setNewTargetVal(String(m.stats.target)); }} className="sales-btn-primary" style={{ flex: 1, padding: '9px', fontSize: '11px', borderRadius: '10px', fontWeight: 800, background: '#1E3A8A', border: 'none', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(30, 58, 138, 0.25)' }}>
-                          <Target size={11} /> Target
-                        </button>
-                      </div>
-                      </div>
-                  )})}
-                  {teamMembers.length === 0 && (
-                    <div className="sales-card-anim sales-sheen-card" style={{ 
-                      gridColumn: '1 / -1',
-                      textAlign: 'center', 
-                      padding: '48px 24px', 
-                      color: '#64748B', 
-                      fontWeight: 800,
-                      fontSize: '14px',
-                    }}>
-                      <Users size={40} style={{ opacity: 0.2, marginBottom: '12px' }} />
-                      <div>No team members found</div>
-                    </div>
-                  )}
-                </div>
-              )}
+              ))}
             </div>
           )}
 
@@ -1742,14 +1354,14 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const prioStyle = prio === 'Urgent'
                               ? { bg: '#FFE4E6', color: '#BE123C' }
                               : prio === 'High'
-                              ? { bg: '#FEF3C7', color: '#B45309' }
-                              : { bg: '#E0F2FE', color: '#0369A1' };
+                                ? { bg: '#FEF3C7', color: '#B45309' }
+                                : { bg: '#E0F2FE', color: '#0369A1' };
                             const stage = l.lifecycleStage || 'New';
                             const stageStyle = stage.toLowerCase().includes('negotiation')
                               ? { bg: '#EDE9FE', color: '#6D28D9' }
                               : stage.toLowerCase().includes('proposal')
-                              ? { bg: '#DCFCE7', color: '#15803D' }
-                              : { bg: '#F1F5F9', color: '#334155' };
+                                ? { bg: '#DCFCE7', color: '#15803D' }
+                                : { bg: '#F1F5F9', color: '#334155' };
                             const initials = (l.customerName || 'L').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
 
                             return (
@@ -1841,14 +1453,14 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         const prioStyle = prio === 'Urgent'
                           ? { bg: '#FFE4E6', color: '#BE123C' }
                           : prio === 'High'
-                          ? { bg: '#FEF3C7', color: '#B45309' }
-                          : { bg: '#E0F2FE', color: '#0369A1' };
+                            ? { bg: '#FEF3C7', color: '#B45309' }
+                            : { bg: '#E0F2FE', color: '#0369A1' };
                         const stage = l.lifecycleStage || 'New';
                         const stageStyle = stage.toLowerCase().includes('negotiation')
                           ? { bg: '#EDE9FE', color: '#6D28D9' }
                           : stage.toLowerCase().includes('proposal')
-                          ? { bg: '#DCFCE7', color: '#15803D' }
-                          : { bg: '#F1F5F9', color: '#334155' };
+                            ? { bg: '#DCFCE7', color: '#15803D' }
+                            : { bg: '#F1F5F9', color: '#334155' };
                         const initials = (l.customerName || 'L').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
                         const isSelected = selectedLeadIds.includes(l._id);
 
@@ -2009,7 +1621,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>Add sales executives to assign leads.</div>
                           </div>
                         ) : (
-                          assignTeamOptions
+                          <>{assignTeamOptions}</>
                         )}
                       </div>
                     </div>
@@ -2121,9 +1733,9 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                    <input type="text" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} placeholder="Search deal name, ID, client, or owner..." className="sales-input" style={{ width: '100%', maxWidth: 'none', background: '#FFFFFF' }} />
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', width: '100%' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                    <input type="text" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} placeholder="Search deal name, ID, client, or owner..." className="sales-input" style={{ flex: '1 1 240px', maxWidth: '340px', background: '#FFFFFF' }} />
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       {['all', 'Negotiation', 'Proposal', 'Qualification', 'Closed Won'].map((f) => (
                         <button key={f} type="button" onClick={() => setDealFilter(f as any)} style={{ padding: '6px 12px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, border: dealFilter === f ? '1px solid #7C3AED' : '1px solid #CBD5E1', background: dealFilter === f ? '#7C3AED' : '#FFFFFF', color: dealFilter === f ? '#FFFFFF' : '#334155', cursor: 'pointer' }}>
                           {f === 'all' ? `All (${deals.length})` : f}
@@ -2133,8 +1745,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {dealViewMode === 'table' ? (
-                    <div className="sales-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                      <table className="sales-table" style={{ minWidth: '640px' }}>
+                    <div className="sales-table-wrap">
+                      <table className="sales-table">
                         <thead>
                           <tr>
                             <th>Deal</th>
@@ -2151,8 +1763,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const stStyle = st.toLowerCase().includes('won')
                               ? { bg: '#DCFCE7', color: '#15803D' }
                               : st.toLowerCase().includes('negotiation')
-                              ? { bg: '#EDE9FE', color: '#6D28D9' }
-                              : { bg: '#E0F2FE', color: '#0369A1' };
+                                ? { bg: '#EDE9FE', color: '#6D28D9' }
+                                : { bg: '#E0F2FE', color: '#0369A1' };
                             const initials = (d.customerName || d.dealName || 'D').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
                             return (
                               <tr key={d._id}>
@@ -2193,7 +1805,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       </table>
                     </div>
                   ) : (
-                    <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+                    <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: '14px' }}>
                       {filteredDeals.map((d: any, idx: number) => {
                         const prob = Number(d.probability || 0);
                         const initials = (d.customerName || d.dealName || 'D').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -2316,8 +1928,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const segStyle = seg.toLowerCase().includes('high')
                               ? { bg: '#EDE9FE', color: '#6D28D9' }
                               : seg.toLowerCase().includes('new')
-                              ? { bg: '#E0F2FE', color: '#0369A1' }
-                              : { bg: '#F1F5F9', color: '#334155' };
+                                ? { bg: '#E0F2FE', color: '#0369A1' }
+                                : { bg: '#F1F5F9', color: '#334155' };
 
                             return (
                               <tr key={c._id}>
@@ -2521,107 +2133,107 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                   </div>
 
                   {acctViewMode === 'table' ? (
-                  <div className="sales-table-wrap">
-                    <table className="sales-table">
-                      <thead>
-                        <tr>
-                          <th>Employee</th>
-                          <th>Contact</th>
-                          <th>Role / Dept</th>
-                          <th>Status</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredAccounts.length === 0 ? (
+                    <div className="sales-table-wrap">
+                      <table className="sales-table">
+                        <thead>
                           <tr>
-                            <td colSpan={5} style={{ textAlign: 'center', color: '#64748B', fontWeight: 700, padding: '24px' }}>
-                              No matching employee account requests found.
-                            </td>
+                            <th>Employee</th>
+                            <th>Contact</th>
+                            <th>Role / Dept</th>
+                            <th>Status</th>
+                            <th>Action</th>
                           </tr>
-                        ) : filteredAccounts.map((reqItem: any) => {
-                          const st = reqItem.accountStatus || 'Approved';
-                          const badgeStyle = st === 'Pending'
-                            ? { bg: '#FEF3C7', color: '#B45309', border: '#FDE68A' }
-                            : st === 'Rejected'
-                            ? { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3' }
-                            : { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' };
-                          const initials = (reqItem.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
-
-                          return (
-                            <tr key={reqItem._id}>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '11.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {initials}
-                                  </div>
-                                  <div>
-                                    <div style={{ fontWeight: 900, color: '#0F172A' }}>{reqItem.name}</div>
-                                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{reqItem.employeeId}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td>
-                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>{reqItem.email}</div>
-                                <div style={{ fontSize: '11px', color: '#64748B' }}>{reqItem.mobile}</div>
-                              </td>
-                              <td style={{ fontSize: '12px' }}>
-                                <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8' }}>
-                                  {reqItem.designation || 'Sales Executive'}
-                                </span>
-                                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '3px' }}>{reqItem.department || 'Sales'}</div>
-                              </td>
-                              <td>
-                                <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: badgeStyle.bg, color: badgeStyle.color, border: `1px solid ${badgeStyle.border}` }}>
-                                  {st}
-                                </span>
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    disabled={st === 'Approved'}
-                                    onClick={() => void handleAccountDecision(reqItem._id, 'Approved')}
-                                    style={{
-                                      padding: '6px 12px',
-                                      borderRadius: '8px',
-                                      fontSize: '11.5px',
-                                      fontWeight: 800,
-                                      background: st === 'Approved' ? '#D1FAE5' : '#059669',
-                                      color: st === 'Approved' ? '#047857' : '#FFFFFF',
-                                      border: 'none',
-                                      cursor: st === 'Approved' ? 'not-allowed' : 'pointer',
-                                      opacity: st === 'Approved' ? 0.7 : 1,
-                                    }}
-                                  >
-                                    ✓ Accept
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={st === 'Rejected'}
-                                    onClick={() => void handleAccountDecision(reqItem._id, 'Rejected')}
-                                    style={{
-                                      padding: '6px 12px',
-                                      borderRadius: '8px',
-                                      fontSize: '11.5px',
-                                      fontWeight: 800,
-                                      background: st === 'Rejected' ? '#FFE4E6' : '#E11D48',
-                                      color: st === 'Rejected' ? '#BE123C' : '#FFFFFF',
-                                      border: 'none',
-                                      cursor: st === 'Rejected' ? 'not-allowed' : 'pointer',
-                                      opacity: st === 'Rejected' ? 0.7 : 1,
-                                    }}
-                                  >
-                                    ✕ Reject
-                                  </button>
-                                </div>
+                        </thead>
+                        <tbody>
+                          {filteredAccounts.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} style={{ textAlign: 'center', color: '#64748B', fontWeight: 700, padding: '24px' }}>
+                                No matching employee account requests found.
                               </td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                          ) : filteredAccounts.map((reqItem: any) => {
+                            const st = reqItem.accountStatus || 'Approved';
+                            const badgeStyle = st === 'Pending'
+                              ? { bg: '#FEF3C7', color: '#B45309', border: '#FDE68A' }
+                              : st === 'Rejected'
+                                ? { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3' }
+                                : { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' };
+                            const initials = (reqItem.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+
+                            return (
+                              <tr key={reqItem._id}>
+                                <td>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: 'linear-gradient(135deg, #1E3A8A, #2563EB)', color: '#FFFFFF', fontWeight: 900, fontSize: '11.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                      {initials}
+                                    </div>
+                                    <div>
+                                      <div style={{ fontWeight: 900, color: '#0F172A' }}>{reqItem.name}</div>
+                                      <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{reqItem.employeeId}</div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>{reqItem.email}</div>
+                                  <div style={{ fontSize: '11px', color: '#64748B' }}>{reqItem.mobile}</div>
+                                </td>
+                                <td style={{ fontSize: '12px' }}>
+                                  <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8' }}>
+                                    {reqItem.designation || 'Sales Executive'}
+                                  </span>
+                                  <div style={{ fontSize: '11px', color: '#64748B', marginTop: '3px' }}>{reqItem.department || 'Sales'}</div>
+                                </td>
+                                <td>
+                                  <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: badgeStyle.bg, color: badgeStyle.color, border: `1px solid ${badgeStyle.border}` }}>
+                                    {st}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button
+                                      type="button"
+                                      disabled={st === 'Approved'}
+                                      onClick={() => void handleAccountDecision(reqItem._id, 'Approved')}
+                                      style={{
+                                        padding: '6px 12px',
+                                        borderRadius: '8px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 800,
+                                        background: st === 'Approved' ? '#D1FAE5' : '#059669',
+                                        color: st === 'Approved' ? '#047857' : '#FFFFFF',
+                                        border: 'none',
+                                        cursor: st === 'Approved' ? 'not-allowed' : 'pointer',
+                                        opacity: st === 'Approved' ? 0.7 : 1,
+                                      }}
+                                    >
+                                      ✓ Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={st === 'Rejected'}
+                                      onClick={() => void handleAccountDecision(reqItem._id, 'Rejected')}
+                                      style={{
+                                        padding: '6px 12px',
+                                        borderRadius: '8px',
+                                        fontSize: '11.5px',
+                                        fontWeight: 800,
+                                        background: st === 'Rejected' ? '#FFE4E6' : '#E11D48',
+                                        color: st === 'Rejected' ? '#BE123C' : '#FFFFFF',
+                                        border: 'none',
+                                        cursor: st === 'Rejected' ? 'not-allowed' : 'pointer',
+                                        opacity: st === 'Rejected' ? 0.7 : 1,
+                                      }}
+                                    >
+                                      ✕ Reject
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   ) : (
                     <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
                       {filteredAccounts.map((reqItem: any, idx: number) => {
@@ -2629,8 +2241,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                         const badgeStyle = st === 'Pending'
                           ? { bg: '#FEF3C7', color: '#B45309', border: '#FDE68A' }
                           : st === 'Rejected'
-                          ? { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3' }
-                          : { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' };
+                            ? { bg: '#FFE4E6', color: '#BE123C', border: '#FECDD3' }
+                            : { bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' };
                         const initials = (reqItem.name || 'E').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
 
                         return (
@@ -2764,10 +2376,10 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                             const stStyle = st === 'Pending Approval'
                               ? { bg: '#FEF3C7', color: '#B45309' }
                               : st === 'Rejected'
-                              ? { bg: '#FFE4E6', color: '#BE123C' }
-                              : st === 'Approved' || st === 'Accepted' || st === 'Sent'
-                              ? { bg: '#DCFCE7', color: '#15803D' }
-                              : { bg: '#F1F5F9', color: '#334155' };
+                                ? { bg: '#FFE4E6', color: '#BE123C' }
+                                : st === 'Approved' || st === 'Accepted' || st === 'Sent'
+                                  ? { bg: '#DCFCE7', color: '#15803D' }
+                                  : { bg: '#F1F5F9', color: '#334155' };
 
                             return (
                               <tr key={q._id}>
@@ -2837,111 +2449,33 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
           {/* TAB 6: TEAM CALLS & FOLLOW-UPS */}
           {tab === 'activities' && (
-            <div className="sales-page-reveal" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Premium Header */}
-              <div className="sales-card-anim sales-sheen-card" style={{ 
-                background: 'linear-gradient(135deg, #0B132B 0%, #1C2541 55%, #1E3A8A 100%)',
-                borderRadius: '20px',
-                padding: '20px 24px',
-                color: '#FFFFFF',
-                boxShadow: '0 20px 40px rgba(11, 19, 43, 0.25)',
-                position: 'relative',
-                overflow: 'hidden',
-              }}>
-                <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '120px', height: '120px', background: 'rgba(255,255,255,0.12)', borderRadius: '50%', filter: 'blur(20px)' }} />
-                <div style={{ position: 'absolute', bottom: '-30px', left: '-30px', width: '100px', height: '100px', background: 'rgba(255,255,255,0.1)', borderRadius: '50%', filter: 'blur(16px)' }} />
-                <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <PhoneCall size={18} color="#FDE68A" />
-                      <span style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#FDE68A' }}>Team Calls & Follow-ups</span>
-                    </div>
-                    <h2 style={{ margin: '2px 0 0', fontSize: '20px', fontWeight: 900 }}>Team Communication Center</h2>
-                    <div style={{ fontSize: '12px', opacity: 0.9, fontWeight: 700 }}>
-                      {calls.length} Calls Logged • {followUps.length} Follow-ups • {kpis.overdueFollowUps} Overdue
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button type="button" onClick={() => setTab('leads')} style={{ backgroundColor: '#D4AF37', color: '#0F172A', border: 'none', borderRadius: '10px', padding: '8px 13px', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}>
-                      Assign Leads
-                    </button>
-                    <button type="button" onClick={() => void loadManagerDashboard()} style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.25)', borderRadius: '10px', padding: '8px 13px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}>
-                      Sync Data
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Importance Information Cards */}
-              <div className="sales-stagger" style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
-                gap: '12px',
-                flexShrink: 0,
-              }}>
-                {[
-                  { label: 'Total Calls', value: calls.length, color: '#1E3A8A', bg: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '#CFE2FF', icon: <PhoneCall size={16} color="#1E3A8A" /> },
-                  { label: 'Total Follow-ups', value: followUps.length, color: '#059669', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#BBF7D0', icon: <CheckCircle2 size={16} color="#059669" /> },
-                  { label: 'Overdue', value: kpis.overdueFollowUps, color: '#E11D48', bg: 'linear-gradient(135deg, #FFF1F2 0%, #FFFFFF 100%)', border: '#FECACA', icon: <Clock size={16} color="#E11D48" /> },
-                  { label: 'Due Today', value: kpis.followUpsDueToday, color: '#D97706', bg: 'linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 100%)', border: '#F2DFB6', icon: <Target size={16} color="#D97706" /> },
-                  { label: 'Completed', value: followUps.filter((f: any) => f.status === 'Completed').length, color: '#10B981', bg: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '#A7F3D0', icon: <CheckCircle2 size={16} color="#10B981" /> },
-                  { label: 'Avg Duration', value: calls.length > 0 ? `${Math.round(calls.reduce((s: number, c: any) => s + (c.durationSeconds || 0), 0) / calls.length / 60)}m` : '0m', color: '#7C3AED', bg: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '#E9D5FF', icon: <RefreshCw size={16} color="#7C3AED" /> },
-                ].map((k, i) => (
-                  <div key={k.label} className="sales-card-anim sales-premium-card sales-sheen-card" style={{ 
-                    background: k.bg, 
-                    borderRadius: '16px', 
-                    padding: '14px 16px', 
-                    border: `1px solid ${k.border}`,
-                    borderLeft: `4px solid ${k.color}`,
-                    boxShadow: '0 8px 20px rgba(15,23,42,0.06)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    animationDelay: `${i * 40}ms`,
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: `${k.color}20`, color: k.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', flexShrink: 0, boxShadow: `0 4px 10px ${k.color}33` }}>
-                          {k.icon}
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: 900, color: k.color, textTransform: 'uppercase', letterSpacing: '0.05em', marginLeft: '2px' }}>{k.label}</div>
+            <div className="sales-grid-2">
+              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
+                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Recent Team Calls ({calls.length})</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {calls.slice(0, 12).map((c: any) => (
+                    <div key={c._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                      <div>
+                        <strong>{c.customerName}</strong> ({c.employee?.name || 'Exec'})
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>{c.direction} • {c.outcome}</div>
                       </div>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 900, color: k.color }} />
+                      <span style={{ fontWeight: 800, color: '#803160' }}>{Math.floor((c.durationSeconds || 0) / 60)}m {(c.durationSeconds || 0) % 60}s</span>
                     </div>
-                    <div style={{ fontSize: '22px', fontWeight: 900, color: '#0F172A', marginTop: '8px' }}>{k.value}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Controls: Search + View Mode */}
-              <div className="sales-card-anim sales-sheen-card" style={{ 
-                background: '#FFFFFF', 
-                borderRadius: '14px', 
-                border: '1px solid #E2E8F0', 
-                padding: '12px 16px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '14px',
-                boxShadow: '0 6px 18px rgba(15,23,42,0.04)',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#F8FAFC', border: '1.5px solid #CBD5E1', borderRadius: '12px', padding: '8px 14px', minWidth: '260px', flex: 1 }}>
-                  <PhoneCall size={14} color="#1E3A8A" />
-                  <input
-                    type="text"
-                    value={teamSearch}
-                    onChange={(e) => setTeamSearch(e.target.value)}
-                    placeholder="Search customer, employee, or outcome..."
-                    style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '12.5px', fontWeight: 600, color: '#0E1828' }}
-                  />
+                  ))}
                 </div>
-                <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '11px', border: '1px solid #CBD5E1' }}>
-                  <button type="button" onClick={() => setActivitiesViewMode('table')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: activitiesViewMode === 'table' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: activitiesViewMode === 'table' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
-                    Table
-                  </button>
-                  <button type="button" onClick={() => setActivitiesViewMode('cards')} style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: activitiesViewMode === 'cards' ? 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)' : 'transparent', color: activitiesViewMode === 'cards' ? '#FFFFFF' : '#475569', transition: 'all 0.2s ease' }}>
-                    Cards
-                  </button>
+              </div>
+              <div className="sales-card sales-card-anim" style={{ padding: '16px' }}>
+                <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900 }}>Team Follow-ups ({followUps.length})</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {followUps.slice(0, 12).map((f: any) => (
+                    <div key={f._id} style={{ padding: '9px 12px', borderRadius: '10px', backgroundColor: '#FAF7FA', border: '1px solid #EFE4EA', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                      <div>
+                        <strong>{f.customerName}</strong> ({f.employee?.name || 'Exec'})
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>{new Date(f.followUpDate).toLocaleDateString()} • {f.followUpTime}</div>
+                      </div>
+                      <span style={{ fontWeight: 800, color: f.status === 'Completed' ? '#059669' : '#B58A45' }}>{f.status}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -3350,135 +2884,6 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
               <button type="submit" className="sales-btn-primary">Save Target</button>
             </div>
           </form>
-        </div>
-      )}
-
-      {/* Quotation Rejection Reason Modal */}
-      {employeeDetailOpen && selectedEmployee && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 10000 }} onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }}>
-          <div className="sales-modal-card" style={{ maxWidth: '640px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ background: 'linear-gradient(135deg, #3E103E 0%, #803160 100%)', color: '#FFFFFF', padding: '14px 18px', borderRadius: '12px 12px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>{selectedEmployee.name}</h3>
-                <div style={{ fontSize: '11px', opacity: 0.85 }}>{selectedEmployee.employeeId} • {selectedEmployee.email} • {selectedEmployee.mobile}</div>
-              </div>
-              <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
-            </div>
-            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: '3px', borderRadius: '10px', border: '1px solid #CBD5E1', alignSelf: 'flex-start' }}>
-                <button type="button" onClick={() => setEmpDetailView('table')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: empDetailView === 'table' ? '#3E103E' : 'transparent', color: empDetailView === 'table' ? '#FFFFFF' : '#475569' }}>Table</button>
-                <button type="button" onClick={() => setEmpDetailView('chart')} style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', fontWeight: 800, border: 'none', cursor: 'pointer', background: empDetailView === 'chart' ? '#3E103E' : 'transparent', color: empDetailView === 'chart' ? '#FFFFFF' : '#475569' }}>Chart</button>
-              </div>
-              {empDetailView === 'table' ? (
-                <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                    {[
-                      { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
-                      { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
-                      { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
-                      { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
-                      { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
-                      { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
-                      { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
-                      { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
-                      { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
-                    ].map((k) => (
-                      <div key={k.label} style={{ backgroundColor: '#FAF7FA', borderRadius: '10px', padding: '12px', textAlign: 'center', border: `1px solid #E8DCE4` }}>
-                        <div style={{ fontSize: '10px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>{k.label}</div>
-                        <div style={{ fontSize: '20px', fontWeight: 900, color: k.color, marginTop: '4px' }}>{k.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
-                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
-                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
-                      <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8DCE4', borderRadius: '12px', padding: '16px 14px 12px', position: 'relative' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 900, color: '#3E103E', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Performance Metrics — Bar Chart</div>
-                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: '220px', borderBottom: '1px solid #CBD5E1', borderLeft: '1px solid #CBD5E1', padding: '0 6px 6px 6px', position: 'relative' }}>
-                      {[
-                        { label: 'Clients', value: selectedEmployee.stats.clients, color: '#803160' },
-                        { label: 'Leads', value: selectedEmployee.stats.assignedLeads, color: '#2563EB' },
-                        { label: 'Deals', value: selectedEmployee.stats.totalDeals, color: '#B58A45' },
-                        { label: 'Won', value: selectedEmployee.stats.wonDeals, color: '#059669' },
-                        { label: 'Lost', value: selectedEmployee.stats.lostDeals, color: '#E11D48' },
-                        { label: 'Calls', value: selectedEmployee.stats.callsCount, color: '#0D9488' },
-                        { label: 'Meetings', value: selectedEmployee.stats.meetingsCount, color: '#7C3AED' },
-                        { label: 'Follow-ups', value: selectedEmployee.stats.totalFollowUps, color: '#D97706' },
-                        { label: 'Quotes', value: selectedEmployee.stats.quotationsCount, color: '#1E3A8A' },
-                      ].map((k) => {
-                        const maxVal = Math.max(selectedEmployee.stats.clients, selectedEmployee.stats.assignedLeads, selectedEmployee.stats.totalDeals, selectedEmployee.stats.wonDeals, selectedEmployee.stats.lostDeals, selectedEmployee.stats.callsCount, selectedEmployee.stats.meetingsCount, selectedEmployee.stats.totalFollowUps, selectedEmployee.stats.quotationsCount, 1);
-                        const pct = Math.round((k.value / maxVal) * 100);
-                        return (
-                          <div key={k.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', gap: '4px' }}>
-                            <div style={{ fontSize: '10px', fontWeight: 900, color: k.color }}>{k.value}</div>
-                            <div style={{ width: '100%', maxWidth: '44px', height: `${Math.max(pct, 4)}%`, background: `linear-gradient(180deg, ${k.color} 0%, ${k.color}88 100%)`, borderRadius: '6px 6px 0 0', boxShadow: `0 2px 6px ${k.color}44`, transition: 'height 0.5s ease' }} />
-                            <div style={{ fontSize: '9px', fontWeight: 800, color: '#475569', textAlign: 'center', lineHeight: 1.1, marginTop: '2px' }}>{k.label}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px', fontSize: '9px', color: '#94A3B8', fontWeight: 700 }}>
-                      <span>0</span>
-                      <span>Max: {Math.max(selectedEmployee.stats.clients, selectedEmployee.stats.assignedLeads, selectedEmployee.stats.totalDeals, selectedEmployee.stats.wonDeals, selectedEmployee.stats.lostDeals, selectedEmployee.stats.callsCount, selectedEmployee.stats.meetingsCount, selectedEmployee.stats.totalFollowUps, selectedEmployee.stats.quotationsCount)}</span>
-                    </div>
-                  </div>
-                  <div style={{ backgroundColor: '#F4F7FB', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Revenue (Won)</div>
-                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.revenue)}</div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>Target</div>
-                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#3E103E', marginTop: '2px' }}>{fmtINR(selectedEmployee.stats.target)}</div>
-                      <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700, marginTop: '2px' }}>{selectedEmployee.stats.achievementPct}% achieved</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="button" onClick={() => { setEmployeeDetailOpen(false); setSelectedEmployee(null); }} className="sales-btn-secondary">Close</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {rejectModal.open && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 10000 }} onClick={() => setRejectModal({ open: false, quoteId: '' })}>
-          <div className="sales-modal-card" style={{ maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ background: 'linear-gradient(135deg, #BE123C 0%, #E11D48 100%)', color: '#FFFFFF', padding: '14px 18px', borderRadius: '12px 12px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Reject Quotation</h3>
-              <button type="button" onClick={() => setRejectModal({ open: false, quoteId: '' })} style={{ background: 'none', border: 'none', color: '#FFFFFF', fontWeight: 900, cursor: 'pointer' }}>✕</button>
-            </div>
-            <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#64748B', marginBottom: '4px', textTransform: 'uppercase' }}>Rejection Reason *</label>
-                <textarea
-                  required
-                  rows={4}
-                  placeholder="Explain why this quotation is rejected so the executive can revise it..."
-                  className="sales-input"
-                  style={{ resize: 'vertical', minHeight: '100px' }}
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" onClick={() => setRejectModal({ open: false, quoteId: '' })} className="sales-btn-secondary">Cancel</button>
-                <button type="button" onClick={() => handleSubmitReject(rejectReason)} className="sales-btn-danger">Reject Quotation</button>
-              </div>
-            </div>
-          </div>
         </div>
       )}
     </div>
