@@ -74,6 +74,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   const [teamMemberSearch, setTeamMemberSearch] = useState('');
   const [teamViewMode, setTeamViewMode] = useState<'table' | 'cards'>('table');
   const [teamFilter, setTeamFilter] = useState<'all' | 'Available' | 'Top Performers' | 'Pending FU'>('all');
+  const [leadRoutingMode, setLeadRoutingMode] = useState<'manual' | 'auto'>('manual');
   const [targetModalEmp, setTargetModalEmp] = useState<any>(null);
   const [newTargetVal, setNewTargetVal] = useState('500000');
   const [taskModal, setTaskModal] = useState({ employeeId: '', title: '', priority: 'High', dueDate: '' });
@@ -344,6 +345,7 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
         heading: 'SALES WORKSPACE',
         items: [
           { id: 'leads', label: 'Lead Distribution', icon: UserCheck, badge: kpis.unassignedLeads },
+          { id: 'routing' as any, label: 'Lead Routing Rules', icon: Target },
           { id: 'pipeline', label: 'Team Pipeline & Deals', icon: Briefcase, badge: deals.length },
           { id: 'customers', label: 'Team Customers', icon: ShieldCheck, badge: customers.length },
         ],
@@ -1968,6 +1970,88 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                     </div>
                   </div>
                 )}
+              </div>
+            );
+          })()}
+
+          {/* TAB 3B: LEAD ROUTING RULES */}
+          {tab === ('routing' as any) && (() => {
+            const unassignedCnt = leads.filter((l: any) => !l.assignedTo).length;
+            const avgLeads = teamMembers.length > 0 ? (leads.length / teamMembers.length).toFixed(1) : '0';
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Active Routing Mode</div>
+                    <div style={{ fontSize: '20px', fontWeight: 900, color: '#0F172A', marginTop: '4px' }}>{leadRoutingMode === 'manual' ? 'Manual (Default)' : 'Auto Round-Robin'}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Manager controlled</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFF1F2, #FFFFFF)', borderLeft: '4px solid #E11D48' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', textTransform: 'uppercase' }}>Unassigned Leads</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{unassignedCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Waiting in queue</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase' }}>Active Executives</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{teamMembers.length}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Eligible for routing</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FAF5FF, #FFFFFF)', borderLeft: '4px solid #7C3AED' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', textTransform: 'uppercase' }}>Avg Leads / Exec</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#6D28D9', marginTop: '4px' }}>{avgLeads}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Workload balance</div>
+                  </div>
+                </div>
+
+                <div className="sales-grid-2">
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '20px', borderTop: '5px solid #2563EB', border: leadRoutingMode === 'manual' ? '2px solid #2563EB' : '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>👤 Manual Lead Assignment</h3>
+                      <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'manual' ? '#DBEAFE' : '#F1F5F9', color: leadRoutingMode === 'manual' ? '#1D4ED8' : '#64748B' }}>
+                        {leadRoutingMode === 'manual' ? 'Active (Default)' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#475569' }}>
+                      New customer leads stay in the Unassigned queue so the Sales Manager can review and assign them manually to any executive.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setLeadRoutingMode('manual'); notify('Switched to Manual Lead Assignment mode.'); }}
+                      className="sales-btn-primary"
+                      style={{ marginTop: 'auto' }}
+                    >
+                      Use Manual Assignment
+                    </button>
+                  </div>
+
+                  <div className="sales-card sales-card-anim sales-sheen-card" style={{ padding: '20px', borderTop: '5px solid #059669', border: leadRoutingMode === 'auto' ? '2px solid #059669' : '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>⚡ Automatic Equal Round-Robin</h3>
+                      <span style={{ padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: leadRoutingMode === 'auto' ? '#DCFCE7' : '#F1F5F9', color: leadRoutingMode === 'auto' ? '#15803D' : '#64748B' }}>
+                        {leadRoutingMode === 'auto' ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#475569' }}>
+                      Automatically distributes all unassigned leads equally across active Sales Executives (lowest current leads first).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          setLeadRoutingMode('auto');
+                          const res = await mgrRequest('/sales-manager/leads/auto-assign', 'POST', {});
+                          await loadManagerDashboard();
+                          notify(`Auto-distributed ${res.assignedCount || 0} unassigned leads equally!`);
+                        } catch (err: any) {
+                          setBanner(err?.message || 'Failed to auto-distribute leads');
+                        }
+                      }}
+                      style={{ marginTop: 'auto', padding: '10px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 900, background: 'linear-gradient(135deg, #059669, #0D9488)', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}
+                    >
+                      ⚡ Activate & Distribute Equally Now
+                    </button>
+                  </div>
+                </div>
               </div>
             );
           })()}
