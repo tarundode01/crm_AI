@@ -6,16 +6,16 @@ const signToken = (id) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign({ 
-    id:user._id,
-    name:user.name,
-    email:user.email,
-    role:user.role,
-    tenantId:user.tenantId,
-    customerId:user.customerId,
-    employeeId:user.employeeId
-    
-   }, process.env.JWT_SECRET, {
+  return jwt.sign({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    tenantId: user.tenantId,
+    customerId: user.customerId,
+    employeeId: user.employeeId
+
+  }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || '5m'
   });
 };
@@ -23,7 +23,14 @@ const signToken = (id) => {
 /**
  * Register Enterprise Tenant & Admin
  * POST /api/v1/auth/register-tenant
+ * isme new comapny ka admin register karega 
+ * Matlab jab koi nayi company tumhara CRM use karna chahegi, toh ye function:
+1. Company ki details lega.
+2. Check karega ki company pehle se registered toh nahi hai.
+3. Company ka Tenant record banayega.
+   Us company ka Admin account banayega.
  */
+
 exports.registerTenant = async (req, res) => {
   try {
     const { tenantName, slug, adminName, email, password, mobile } = req.body;
@@ -102,6 +109,7 @@ exports.login = async (req, res) => {
     }
 
     // High performance background non-blocking lastLogin update
+    // ab ye logi ke bad ik ik chij 
     User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }).exec();
 
     const token = signToken(user._id);
@@ -135,6 +143,7 @@ exports.login = async (req, res) => {
 /**
  * Register Customer Portal User & Profile
  * POST /api/v1/auth/register-customer
+ * Customer Portal par customer ka account register karna, uska Customer Profile banana, Login Credentials create karna aur JWT Token generate karna.
  */
 exports.registerCustomer = async (req, res) => {
   try {
@@ -166,7 +175,7 @@ exports.registerCustomer = async (req, res) => {
       name,
       companyName: companyName || `${name} Corp`,
       email: email.toLowerCase(),
-      mobile: mobile || '9876543210',
+      mobile: mobile,
       gstNumber: gstNumber || '',
       status: 'Active',
       healthStatus: 'Excellent',
@@ -175,7 +184,7 @@ exports.registerCustomer = async (req, res) => {
         {
           type: 'Billing',
           completeAddress: address || 'Corporate Headquarters',
-          city: city || 'Mumbai',
+          city: city,
           state: 'Maharashtra',
           pincode: (address && address.match(/\b\d{6}\b/)) ? address.match(/\b\d{6}\b/)[0] : '400001',
           country: 'India',
@@ -190,7 +199,7 @@ exports.registerCustomer = async (req, res) => {
       name,
       email: email.toLowerCase(),
       password,
-      mobile: mobile || '9876543210',
+      mobile: mobile,
       role: 'Customer Portal User',
       customerId: customer._id,
       permissions: ['view', 'create', 'export']
@@ -224,8 +233,13 @@ exports.registerSalesEmployee = async (req, res) => {
     const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey } = req.body;
     const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : 'Sales Executive';
 
-    if (allowedRole === 'Sales Manager' && String(managerSecretKey || '').trim() !== (process.env.MANAGER_SECRET_KEY || '123456789')) {
-      return res.status(403).json({ success: false, message: 'Invalid Sales Manager Security Key.' });
+    if (allowedRole === 'Sales Manager') {
+      if (!process.env.MANAGER_SECRET_KEY) {
+        return res.status(500).json({ success: false, message: 'Server security key not configured.' });
+      }
+      if (String(managerSecretKey || '').trim() !== process.env.MANAGER_SECRET_KEY) {
+        return res.status(403).json({ success: false, message: 'Invalid Sales Manager Security Key.' });
+      }
     }
 
     if (!name || !email || !password) {
