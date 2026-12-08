@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
   Copy,
@@ -680,8 +681,8 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
       )}
 
       {/* Create / Edit Quotation Builder Modal */}
-      {showBuilder && (
-        <div className="sales-modal-backdrop" style={{ zIndex: 9999, padding: '20px 16px' }}>
+      {showBuilder && createPortal(
+        <div className="sales-modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 99999, padding: '20px 16px' }}>
           <div className="sales-modal-card" style={{ maxWidth: '840px', maxHeight: '90vh', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ background: 'linear-gradient(135deg, #2B072B 0%, #803160 100%)', color: '#FFFFFF', padding: '16px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
               <div>
@@ -887,7 +888,8 @@ export const QuotationsView: React.FC<QuotationsViewProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Printable Real Commercial Quotation Preview Modal */}
