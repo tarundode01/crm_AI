@@ -149,9 +149,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const estForecast = Number(targetProgress.expectedRevenue || Math.round(pipelineVal * 0.45));
 
     if (chartTab === 'trend') {
-      const mNames = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Current'];
       const baseTarget = Math.max(100000, Math.round(targetProgress.monthlyTarget || 500000));
-      const factors = [0.42, 0.56, 0.64, 0.78, 0.89, 1];
       return {
         title: 'Revenue Trajectory & Pipeline Value',
         subtitle: 'Animated monthly revenue spline against pipeline target capacity',
@@ -161,12 +159,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         colorB: 'linear-gradient(180deg, #FBBF24 0%, #B58A45 100%)',
         strokeColor: '#10B981',
         isCurrency: true,
-        items: mNames.map((m, idx) => {
-          const isCur = idx === mNames.length - 1;
-          const a = isCur ? Math.max(baseTarget, pipelineVal) : Math.round(baseTarget * factors[idx]);
-          const b = isCur ? Math.max(wonRev, estForecast) : Math.round(baseTarget * factors[idx] * (0.45 + idx * 0.06));
-          return { label: m, valA: a, valB: b };
-        }),
+        items: [
+          { label: 'Target', valA: baseTarget, valB: wonRev },
+          { label: 'Pipeline', valA: pipelineVal, valB: estForecast },
+          { label: 'Forecast', valA: estForecast, valB: wonRev },
+          { label: 'Won Rev', valA: wonRev, valB: wonRev },
+          { label: 'Quota Gap', valA: Math.max(0, baseTarget - wonRev), valB: estForecast },
+        ],
       };
     }
 
