@@ -362,7 +362,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       {
         heading: 'ACTIVITIES & COMMS',
         items: [
-          { id: 'activities', label: 'Team Calls & Follow-ups', icon: PhoneCall, badge: kpis.overdueFollowUps },
+          { id: 'calls' as any, label: 'Team Calls', icon: PhoneCall, badge: calls.length },
+          { id: 'followups' as any, label: 'Team Follow-ups', icon: Target, badge: kpis.overdueFollowUps },
           { id: 'announcements', label: 'Tasks & Broadcasts', icon: Megaphone },
         ],
       },
@@ -2720,6 +2721,203 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* TAB 6A: TEAM CALLS */}
+          {tab === ('calls' as any) && (() => {
+            const incomingCnt = calls.filter((c: any) => c.direction === 'Incoming').length;
+            const outgoingCnt = calls.filter((c: any) => c.direction !== 'Incoming').length;
+            const avgSec = calls.length > 0 ? Math.round(calls.reduce((s: number, c: any) => s + Number(c.durationSeconds || 0), 0) / calls.length) : 0;
+            const filteredCalls = calls.filter((c: any) => {
+              const q = teamSearch.trim().toLowerCase();
+              if (!q) return true;
+              return `${c.customerName} ${c.phone} ${c.employee?.name} ${c.direction} ${c.outcome} ${c.notes}`.toLowerCase().includes(q);
+            });
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Total Calls</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '4px' }}>{calls.length}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{filteredCalls.length} shown</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase' }}>Incoming Calls</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{incomingCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Client inbound</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFF1F2, #FFFFFF)', borderLeft: '4px solid #E11D48' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', textTransform: 'uppercase' }}>Outgoing Calls</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{outgoingCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Executive outbound</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FAF5FF, #FFFFFF)', borderLeft: '4px solid #7C3AED' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#6D28D9', textTransform: 'uppercase' }}>Avg Call Duration</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#6D28D9', marginTop: '4px' }}>{Math.floor(avgSec / 60)}m {avgSec % 60}s</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Per logged call</div>
+                  </div>
+                </div>
+
+                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #2563EB' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team Call History & Recordings ({filteredCalls.length})</h3>
+                      <div style={{ fontSize: '12px', color: '#64748B' }}>Live call logs from all sales executives with duration, outcome, and audio recordings</div>
+                    </div>
+                    <input type="text" value={teamSearch} onChange={(e) => _setTeamSearch(e.target.value)} placeholder="Search customer, phone, executive, outcome..." className="sales-input" style={{ flex: '1 1 240px', maxWidth: '320px', background: '#F8FAFC' }} />
+                  </div>
+
+                  <div className="sales-table-wrap">
+                    <table className="sales-table">
+                      <thead>
+                        <tr>
+                          <th>Customer / Client</th>
+                          <th>Executive</th>
+                          <th>Direction & Outcome</th>
+                          <th>Duration</th>
+                          <th>Recording / Notes</th>
+                          <th>Date & Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCalls.map((c: any) => {
+                          const dur = Number(c.durationSeconds || 0);
+                          return (
+                            <tr key={c._id}>
+                              <td>
+                                <div style={{ fontWeight: 900, color: '#0F172A' }}>{c.customerName}</div>
+                                <div style={{ fontSize: '11px', color: '#64748B' }}>{c.phone || 'N/A'}</div>
+                              </td>
+                              <td>
+                                <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8' }}>
+                                  {c.employee?.name || 'Executive'}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                  <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: c.direction === 'Incoming' ? '#ECFDF5' : '#FFE4E6', color: c.direction === 'Incoming' ? '#047857' : '#BE123C' }}>
+                                    {c.direction || 'Outgoing'}
+                                  </span>
+                                  <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: '#F1F5F9', color: '#334155' }}>
+                                    {c.outcome || 'Connected'}
+                                  </span>
+                                </div>
+                              </td>
+                              <td style={{ fontWeight: 900, color: '#7C3AED' }}>{Math.floor(dur / 60)}m {dur % 60}s</td>
+                              <td style={{ fontSize: '11.5px', color: '#334155', maxWidth: '220px' }}>
+                                {c.recordingUrl ? (
+                                  <audio controls src={c.recordingUrl} style={{ height: '28px', width: '180px' }} />
+                                ) : (
+                                  <span>{c.notes || '—'}</span>
+                                )}
+                              </td>
+                              <td style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 700 }}>
+                                {c.createdAt ? new Date(c.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* TAB 6B: TEAM FOLLOW-UPS */}
+          {tab === ('followups' as any) && (() => {
+            const overdueCnt = followUps.filter((f: any) => f.status !== 'Completed' && new Date(f.followUpDate) < new Date()).length;
+            const completedCnt = followUps.filter((f: any) => f.status === 'Completed').length;
+            const pendingCnt = followUps.length - completedCnt;
+            const filteredFUs = followUps.filter((f: any) => {
+              const q = teamSearch.trim().toLowerCase();
+              if (!q) return true;
+              return `${f.customerName} ${f.employee?.name} ${f.status} ${f.notes}`.toLowerCase().includes(q);
+            });
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="sales-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', flexShrink: 0 }}>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #EFF6FF, #FFFFFF)', borderLeft: '4px solid #2563EB' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Total Follow-ups</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', marginTop: '4px' }}>{followUps.length}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>{filteredFUs.length} shown</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFF1F2, #FFFFFF)', borderLeft: '4px solid #E11D48' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#BE123C', textTransform: 'uppercase' }}>Overdue</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{overdueCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Needs immediate action</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FFFBEB, #FFFFFF)', borderLeft: '4px solid #D97706' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#B45309', textTransform: 'uppercase' }}>Pending</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#B45309', marginTop: '4px' }}>{pendingCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Scheduled</div>
+                  </div>
+                  <div className="sales-card sales-kpi-card sales-sheen-card" style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #ECFDF5, #FFFFFF)', borderLeft: '4px solid #059669' }}>
+                    <div style={{ fontSize: '10px', fontWeight: 900, color: '#047857', textTransform: 'uppercase' }}>Completed</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{completedCnt}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 700 }}>Done by team</div>
+                  </div>
+                </div>
+
+                <div className="sales-card sales-card-anim" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', borderTop: '4px solid #D97706' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Team Follow-ups & Client Notes ({filteredFUs.length})</h3>
+                      <div style={{ fontSize: '12px', color: '#64748B' }}>Track every scheduled follow-up, date, time, notes, and completion status</div>
+                    </div>
+                    <input type="text" value={teamSearch} onChange={(e) => _setTeamSearch(e.target.value)} placeholder="Search customer, executive, status, or notes..." className="sales-input" style={{ flex: '1 1 240px', maxWidth: '320px', background: '#F8FAFC' }} />
+                  </div>
+
+                  <div className="sales-table-wrap">
+                    <table className="sales-table">
+                      <thead>
+                        <tr>
+                          <th>Customer / Client</th>
+                          <th>Executive</th>
+                          <th>Follow-up Date</th>
+                          <th>Time</th>
+                          <th>Notes</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredFUs.map((f: any) => {
+                          const isDone = f.status === 'Completed';
+                          const isOver = !isDone && new Date(f.followUpDate) < new Date();
+                          const stStyle = isDone
+                            ? { bg: '#DCFCE7', color: '#15803D' }
+                            : isOver
+                            ? { bg: '#FFE4E6', color: '#BE123C' }
+                            : { bg: '#FEF3C7', color: '#B45309' };
+
+                          return (
+                            <tr key={f._id}>
+                              <td style={{ fontWeight: 900, color: '#0F172A' }}>{f.customerName}</td>
+                              <td>
+                                <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: '#EFF6FF', color: '#1D4ED8' }}>
+                                  {f.employee?.name || 'Executive'}
+                                </span>
+                              </td>
+                              <td style={{ fontWeight: 700, color: '#334155' }}>{f.followUpDate ? new Date(f.followUpDate).toLocaleDateString('en-IN') : '—'}</td>
+                              <td style={{ fontWeight: 700, color: '#334155' }}>{f.followUpTime || '—'}</td>
+                              <td style={{ fontSize: '12px', color: '#475569', maxWidth: '240px' }}>{f.notes || '—'}</td>
+                              <td>
+                                <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, background: stStyle.bg, color: stStyle.color }}>
+                                  {isDone ? 'Completed' : isOver ? 'Overdue' : f.status || 'Pending'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             );
