@@ -1390,15 +1390,47 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                               <div style={{ fontSize: '15px', fontWeight: 900, color: '#D97706' }}>{selectedEmp.stats?.wonDeals || 0}</div>
                             </div>
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px', alignItems: 'end', height: '160px', padding: '14px', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-                            {empBars.map((b) => (
-                              <div key={b.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
-                                <span style={{ fontSize: '11px', fontWeight: 900, color: '#0F172A' }}>{b.val}</span>
-                                <div style={{ width: '100%', maxWidth: '34px', height: `${Math.max(12, Math.round((b.val / maxEmpBar) * 100))}%`, background: b.color, borderRadius: '8px 8px 4px 4px' }} />
-                                <span style={{ fontSize: '10px', fontWeight: 800, color: '#475569' }}>{b.label}</span>
+                          {(() => {
+                            const svgW = 540;
+                            const svgH = 165;
+                            const padX = 36;
+                            const padTop = 24;
+                            const padBottom = 28;
+                            const plotW = svgW - padX * 2;
+                            const plotH = svgH - padTop - padBottom;
+                            const pts = empBars.map((b, i) => ({
+                              ...b,
+                              x: padX + (i / (empBars.length - 1)) * plotW,
+                              y: padTop + plotH - (b.val / maxEmpBar) * plotH,
+                            }));
+                            const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+                            const areaPath = `${linePath} L ${pts[pts.length - 1].x} ${padTop + plotH} L ${pts[0].x} ${padTop + plotH} Z`;
+                            return (
+                              <div style={{ background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '10px' }}>
+                                <div style={{ fontSize: '11px', fontWeight: 900, color: '#1E3A8A', marginBottom: '4px' }}>PERFORMANCE AREA GRAPH</div>
+                                <svg viewBox={`0 0 ${svgW} ${svgH}`} style={{ width: '100%', height: '165px', display: 'block' }}>
+                                  <defs>
+                                    <linearGradient id="empPerfAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="0%" stopColor="#2563EB" stopOpacity="0.4" />
+                                      <stop offset="100%" stopColor="#0D9488" stopOpacity="0.03" />
+                                    </linearGradient>
+                                  </defs>
+                                  {[0, 0.5, 1].map((t) => (
+                                    <line key={t} x1={padX - 10} y1={padTop + plotH * (1 - t)} x2={svgW - padX + 10} y2={padTop + plotH * (1 - t)} stroke="#CBD5E1" strokeDasharray="4 4" strokeWidth="1" />
+                                  ))}
+                                  <path d={areaPath} fill="url(#empPerfAreaGrad)" />
+                                  <path d={linePath} fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                                  {pts.map((p) => (
+                                    <g key={p.label}>
+                                      <circle cx={p.x} cy={p.y} r="5.5" fill="#FFFFFF" stroke="#0D9488" strokeWidth="3" />
+                                      <text x={p.x} y={p.y - 10} textAnchor="middle" fontSize="11" fontWeight="900" fill="#0F172A">{p.val}</text>
+                                      <text x={p.x} y={padTop + plotH + 18} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#475569">{p.label}</text>
+                                    </g>
+                                  ))}
+                                </svg>
                               </div>
-                            ))}
-                          </div>
+                            );
+                          })()}
                           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                             <button type="button" onClick={() => { setTargetModalEmp(selectedEmp); setNewTargetVal(String(selectedEmp.stats?.target || 500000)); setSelectedEmp(null); }} className="sales-btn-primary">
                               <Target size={13} /> Update Monthly Target
