@@ -11,8 +11,6 @@ import {
   LogOut,
   MessageSquarePlus,
   Receipt,
-  Search,
-  SendHorizontal,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -51,12 +49,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeProjectsCount,
   invoicesCount = 0,
   onLogout,
-  onOpenTicketModal,
+  onOpenTicketModal: _onOpenTicketModal,
   isMobileOpen = false,
   onCloseMobile,
 }) => {
   const [navSearch, setNavSearch] = useState('');
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [openGroups, setOpenGroups] = useState<{ core: boolean; desk: boolean; account: boolean }>({
     core: true,
     desk: true,
@@ -315,95 +312,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: isSearchFocused ? '#FFFFFF' : '#FAF7F9',
-              border: isSearchFocused ? '1.5px solid #803160' : '1px solid #EAE0E6',
-              borderRadius: '11px',
-              padding: '8px 11px',
-              boxShadow: isSearchFocused ? '0 4px 14px rgba(128, 49, 96, 0.12)' : 'none',
-              transform: isSearchFocused ? 'translateY(-1px)' : 'none',
-              transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-          >
-            <Search
-              size={14}
-              color={isSearchFocused ? '#803160' : '#94A3B8'}
-              style={{ transition: 'color 0.2s ease', flexShrink: 0 }}
-            />
-            <input
-              type="text"
-              value={navSearch}
-              onChange={(e) => setNavSearch(e.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setIsSearchFocused(false)}
-              placeholder="Find workspace or tool..."
-              style={{
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                fontSize: '12.5px',
-                color: '#0E1828',
-                fontWeight: 600,
-                width: '100%',
-              }}
-            />
-            {navSearch && (
-              <button
-                type="button"
-                onClick={() => setNavSearch('')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#94A3B8',
-                  cursor: 'pointer',
-                  padding: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 2. TOP QUICK ENQUIRY ACTION BUTTON */}
-        <div
-          style={{
-            padding: '12px 14px 11px',
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #F3EEF2',
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            onClick={onOpenTicketModal}
-            className="sidebar-cta-btn"
-            style={{
-              width: '100%',
-              background: 'linear-gradient(135deg, #3E103E 0%, #803160 100%)',
-              color: '#FFFFFF',
-              border: '1px solid rgba(226, 190, 118, 0.45)',
-              borderRadius: '11px',
-              padding: '10px 14px',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(128, 49, 96, 0.26)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-          >
-            <SendHorizontal size={15} color="#FDE68A" />
-            <span>+ Submit New Enquiry</span>
-          </button>
         </div>
 
         {/* 3. SCROLLABLE SIMPLE MENU */}
