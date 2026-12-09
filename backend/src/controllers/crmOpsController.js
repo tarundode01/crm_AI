@@ -10,7 +10,11 @@ const { CustomerDocument, CustomerContract } = require('../models/CustomerAssets
 
 /**
  * 3. Opportunity & Lead Operations (Section 3)
+ * Opportunity ka matlab hai kisi customer se business deal milne ka chance (Sales Deal).  
+   Yaani koi customer tumhari company ka product ya service kharidne mein interested hai, toh uske saath hone wali possible deal ko Opportunity kehte hain
  */
+
+//Bas bhai, tumhare CRM example mein ?. ka matlab hai: pehle check karo req.user exist karta hai ya nahi; karta hai toh uski property nikalo, nahi karta toh error mat do.
 exports.createOpportunity = async (req, res) => {
   try {
     const tenantId = req.tenantId;
@@ -45,6 +49,7 @@ exports.createOpportunity = async (req, res) => {
     });
 
     // Also route customer enquiry to Sales Manager's Lead Distribution queue
+    // Customer Portal se aayi enquiry ko SalesLead collection mein save karna
     try {
       const SalesLead = require('../models/SalesLead');
       const cust = targetCustomerId ? await Customer.findById(targetCustomerId).lean() : null;
@@ -79,6 +84,7 @@ exports.createOpportunity = async (req, res) => {
   }
 };
 
+// ab Opportunity ki stage update karna, yani deal abhi kis condition mein hai — New, Negotiation, Won ya Lost.
 exports.updateOpportunityStage = async (req, res) => {
   try {
     const tenantId = req.tenantId;
@@ -111,6 +117,7 @@ exports.updateOpportunityStage = async (req, res) => {
 
 /**
  * 6. Quotation Operations (Section 6)
+ * 
  */
 exports.createQuotation = async (req, res) => {
   try {
@@ -159,7 +166,7 @@ exports.createQuotation = async (req, res) => {
 
     const validUntil = new Date();
     validUntil.setDate(validUntil.getDate() + (Number(validDays) || 15));
-
+    //Quotation ki pricing calculate karna
     let subtotal = 0;
     let discountTotal = 0;
     let taxTotal = 0;
@@ -187,20 +194,25 @@ exports.createQuotation = async (req, res) => {
       };
     });
 
+    // Quotation ki payment installments (Payment Milestones) banana 
+    // Milestones ka matlab hai payment ke alag-alag stages
+
     const totalAmount = subtotal + taxTotal;
+    // Check karta hai ki paymentMilestones ek array hai ya nahi.
+    // Agar array hai to usme se paymentMilestones nikale jata hai
     const normalizedMilestones = Array.isArray(paymentMilestones) && paymentMilestones.length > 0
       ? paymentMilestones.map((m) => ({
-          milestoneName: m.milestoneName || 'Sprint Milestone',
-          percentage: Number(m.percentage) || 0,
-          amount: m.amount !== undefined ? Number(m.amount) : Math.round((totalAmount * (Number(m.percentage) || 0)) / 100),
-          ...(m.dueDate ? { dueDate: m.dueDate } : {}),
-          status: 'Pending'
-        }))
+        milestoneName: m.milestoneName || 'Sprint Milestone',
+        percentage: Number(m.percentage) || 0,
+        amount: m.amount !== undefined ? Number(m.amount) : Math.round((totalAmount * (Number(m.percentage) || 0)) / 100),
+        ...(m.dueDate ? { dueDate: m.dueDate } : {}),
+        status: 'Pending'
+      }))
       : [
-          { milestoneName: 'Kickoff & Architecture Advance (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
-          { milestoneName: 'Staging & UAT Delivery (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
-          { milestoneName: 'Production Go-Live Handover (20%)', percentage: 20, amount: totalAmount - Math.round(totalAmount * 0.4) * 2, status: 'Pending' }
-        ];
+        { milestoneName: 'Kickoff & Architecture Advance (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
+        { milestoneName: 'Staging & UAT Delivery (40%)', percentage: 40, amount: Math.round(totalAmount * 0.4), status: 'Pending' },
+        { milestoneName: 'Production Go-Live Handover (20%)', percentage: 20, amount: totalAmount - Math.round(totalAmount * 0.4) * 2, status: 'Pending' }
+      ];
 
     const quotation = await Quotation.create({
       tenantId,
@@ -236,6 +248,7 @@ exports.createQuotation = async (req, res) => {
   }
 };
 
+// updateQuotation status like reject 
 exports.updateQuotationStatus = async (req, res) => {
   try {
     const tenantId = req.tenantId;
@@ -307,7 +320,7 @@ exports.verifyPayment = async (req, res) => {
     const payment = await Payment.findOneAndUpdate(
       { _id: req.params.id, tenantId },
       {
-      status: finalStatus,
+        status: finalStatus,
         isVerified: status === 'Verified',
         verifiedBy: req.user._id,
         verifiedAt: new Date(),
@@ -380,15 +393,15 @@ exports.createProject = async (req, res) => {
     const allowedMilestoneStatuses = ['Pending', 'In Progress', 'Ready for Review', 'Changes Requested', 'Completed'];
     const normalizedMilestones = Array.isArray(milestones)
       ? milestones.filter(m => m && (m.title || m.name)).map((m, idx) => ({
-          title: (m.title || m.name).trim(),
-          sprintTag: m.sprintTag || `Sprint ${idx + 1}`,
-          description: m.description || '',
-          deliverableUrl: m.deliverableUrl || '',
-          releaseNotes: m.releaseNotes || '',
-          ...(m.dueDate ? { dueDate: m.dueDate } : {}),
-          status: allowedMilestoneStatuses.includes(m.status) ? m.status : 'Pending',
-          ...(m.status === 'Completed' ? { completedAt: new Date() } : {})
-        }))
+        title: (m.title || m.name).trim(),
+        sprintTag: m.sprintTag || `Sprint ${idx + 1}`,
+        description: m.description || '',
+        deliverableUrl: m.deliverableUrl || '',
+        releaseNotes: m.releaseNotes || '',
+        ...(m.dueDate ? { dueDate: m.dueDate } : {}),
+        status: allowedMilestoneStatuses.includes(m.status) ? m.status : 'Pending',
+        ...(m.status === 'Completed' ? { completedAt: new Date() } : {})
+      }))
       : [];
 
     const completedMs = normalizedMilestones.filter(m => m.status === 'Completed').length;
@@ -1048,10 +1061,10 @@ exports.createMeeting = async (req, res) => {
       (platform === 'Google Meet'
         ? `https://meet.google.com/${validRoomSlug.slice(0, 3)}-${validRoomSlug.slice(4, 8)}-${validRoomSlug.slice(9, 12)}`
         : platform === 'Zoom'
-        ? `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 8999999999)}`
-        : platform === 'Microsoft Teams'
-        ? `https://teams.microsoft.com/l/meetup-join/${validRoomSlug}`
-        : '');
+          ? `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 8999999999)}`
+          : platform === 'Microsoft Teams'
+            ? `https://teams.microsoft.com/l/meetup-join/${validRoomSlug}`
+            : '');
 
     const meeting = await Meeting.create({
       tenantId,
@@ -1076,10 +1089,10 @@ exports.createMeeting = async (req, res) => {
       onlineMeetingLink: resolvedLink,
       agendaItems: Array.isArray(agendaItems)
         ? agendaItems.filter(a => a && a.topic).map(a => ({
-            topic: a.topic,
-            owner: a.owner || hostName,
-            durationMins: Number(a.durationMins) || 15
-          }))
+          topic: a.topic,
+          owner: a.owner || hostName,
+          durationMins: Number(a.durationMins) || 15
+        }))
         : [],
       notes,
       status
@@ -1433,19 +1446,19 @@ exports.createContract = async (req, res) => {
     const defaultClauses = Array.isArray(clauses) && clauses.length > 0
       ? clauses.filter(c => c && c.heading)
       : [
-          {
-            heading: 'Confidentiality & Mutual NDA',
-            summary: 'Both parties agree to strict ISO-27001 confidentiality regarding proprietary source code, data & commercial pricing.'
-          },
-          {
-            heading: 'Intellectual Property & Code Ownership',
-            summary: '100% custom software IP and deliverables transfer to Client upon milestone settlement.'
-          },
-          {
-            heading: 'SLA & Critical Response Remedies',
-            summary: '99.9% platform uptime guarantee with 15-minute P1 escalation response window.'
-          }
-        ];
+        {
+          heading: 'Confidentiality & Mutual NDA',
+          summary: 'Both parties agree to strict ISO-27001 confidentiality regarding proprietary source code, data & commercial pricing.'
+        },
+        {
+          heading: 'Intellectual Property & Code Ownership',
+          summary: '100% custom software IP and deliverables transfer to Client upon milestone settlement.'
+        },
+        {
+          heading: 'SLA & Critical Response Remedies',
+          summary: '99.9% platform uptime guarantee with 15-minute P1 escalation response window.'
+        }
+      ];
 
     const contract = await CustomerContract.create({
       tenantId,

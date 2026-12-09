@@ -262,7 +262,7 @@ exports.registerSalesEmployee = async (req, res) => {
       name,
       email: email.toLowerCase(),
       password,
-      mobile: mobile || '+91 98200 11223',
+      mobile: mobile,
       role: allowedRole,
       employeeId: empCode,
       designation: designation || (allowedRole === 'Sales Manager' ? 'Sales Manager' : 'Senior Sales Executive'),
