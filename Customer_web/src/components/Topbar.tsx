@@ -3,9 +3,7 @@ import {
   Bell,
   FileText,
   Headphones,
-  LogOut,
   Menu,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 
@@ -32,7 +30,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   subTitle,
   openTicketsCount,
   quotationsCount,
-  onLogout,
+  onLogout: _onLogout,
   onOpenSupport,
   onOpenMobileMenu,
   onOpenProfile,
