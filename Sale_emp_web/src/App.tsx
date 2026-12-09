@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CustomerPortal } from './components/CustomerPortal';
+import { BusinessAdminPortal } from './components/BusinessAdminPortal';
 import {
   BellRing,
   Building2,
@@ -298,6 +299,12 @@ export function App() {
       sessionStorage.setItem('sales_emp_role', user.role);
       setUserRole(user.role);
     }
+    if (user?.role === 'Admin' || user?.role === 'Business Admin') {
+      window.history.replaceState(null, '', '/businessadmin');
+      setToken(newToken);
+      setLoading(false);
+      return;
+    }
     if (user?.role === 'Sales Manager') {
       window.history.replaceState(null, '', '/manager');
       setToken(newToken);
@@ -467,6 +474,10 @@ export function App() {
 
   if (!token) {
     return <AuthScreen apiBaseUrl={API_BASE_URL} onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  if (userRole === 'Admin' || userRole === 'Business Admin') {
+    return <BusinessAdminPortal apiBaseUrl={API_BASE_URL} token={token} onLogout={handleLogout} />;
   }
 
   if (userRole === 'Sales Manager' || dashboard?.employee?.role === 'Sales Manager') {
