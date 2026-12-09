@@ -88,16 +88,6 @@ export const Topbar: React.FC<TopbarProps> = ({
 
       {/* Right: Responsive Animated Action Controls */}
       <div className="topbar-actions-group">
-        {/* Multi-Tenant Security Seal */}
-        <div className="topbar-ssl-pill web-hide-tablet" title="TLS Encrypted Multi-Tenant Session">
-          <span
-            className="pulse-status-dot"
-            style={{ backgroundColor: '#4ADE80', marginRight: 0 }}
-          />
-          <ShieldCheck size={13} color="#4ADE80" />
-          <span>256-Bit SSL</span>
-        </div>
-
         {/* Help Desk Quick Action */}
         <button
           type="button"
@@ -287,15 +277,6 @@ export const Topbar: React.FC<TopbarProps> = ({
         </button>
 
         {/* Sign Out */}
-        <button
-          type="button"
-          onClick={onLogout}
-          className="topbar-exit-btn"
-          title="Sign Out from Portal"
-        >
-          <LogOut size={13} />
-          <span className="topbar-btn-label-sm">Exit</span>
-        </button>
       </div>
 
       {/* Animated Metallic Gold Bottom Border Trim */}
