@@ -540,7 +540,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                 setLoading(true);
                 setError(null);
                 try {
-                  const demoEmail = 'admin.demo@balajicrm.in';
+                  const demoEmail = 'business.admin.demo@balajicrm.in';
                   const demoPass = 'Admin@123';
                   const loginRes = await fetch(`${apiBaseUrl}/auth/login`, {
                     method: 'POST',
