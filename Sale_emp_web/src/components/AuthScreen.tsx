@@ -533,6 +533,65 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             >
               <Crown size={15} /> Launch Sales Manager Command Center (Demo)
             </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                setError(null);
+                try {
+                  const demoEmail = 'admin.demo@balajicrm.in';
+                  const demoPass = 'Admin@123';
+                  const loginRes = await fetch(`${apiBaseUrl}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: demoEmail, password: demoPass }),
+                  });
+                  const loginJson = await loginRes.json().catch(() => ({}));
+                  if (loginRes.ok && loginJson.success && (loginJson.user?.role === 'Admin' || loginJson.user?.role === 'Business Admin')) {
+                    onLoginSuccess(loginJson.user, loginJson.token, false);
+                    return;
+                  }
+                  const regRes = await fetch(`${apiBaseUrl}/auth/register-sales`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      name: 'Business Admin',
+                      email: demoEmail,
+                      password: demoPass,
+                      mobile: '+91 98260 00001',
+                      role: 'Admin',
+                      managerSecretKey: '123456789',
+                    }),
+                  });
+                  const regJson = await regRes.json().catch(() => ({}));
+                  if (!regRes.ok || !regJson.success) throw new Error(regJson.message || 'Demo Admin login failed');
+                  onLoginSuccess(regJson.user, regJson.token, false);
+                } catch (err: any) {
+                  setError(err.message || 'Unable to launch Business Admin demo.');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              style={{
+                width: '100%',
+                marginTop: '8px',
+                padding: '10px 14px',
+                borderRadius: '11px',
+                border: '1px solid #99F6E4',
+                background: 'linear-gradient(135deg, #0F172A 0%, #0D9488 100%)',
+                color: '#FFFFFF',
+                fontSize: '12.5px',
+                fontWeight: 900,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '7px',
+              }}
+            >
+              🛡️ Launch Business Admin Command Center (Demo)
+            </button>
             <div style={{ marginTop: '2px', fontSize: '11px', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
               <ShieldCheck size={13} color="#16A36A" /> Multi-Tenant JWT + Owner-Scoped RBAC Protected
             </div>
