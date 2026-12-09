@@ -19,7 +19,7 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSuccess }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [loginPortal, setLoginPortal] = useState<'employee' | 'manager'>('employee');
+  const [loginPortal, setLoginPortal] = useState<'employee' | 'manager' | 'admin'>('employee');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -121,7 +121,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       }
 
       if (mode === 'login' && loginPortal === 'manager' && json.user?.role !== 'Sales Manager') {
-        setError('This account is a Sales Executive account, not a Sales Manager. Use Employee Login.');
+        setError('This account is not a Sales Manager account. Use Employee or Admin Login.');
+        return;
+      }
+      if (mode === 'login' && loginPortal === 'admin' && json.user?.role !== 'Admin' && json.user?.role !== 'Business Admin') {
+        setError('This account is not a Business Admin account.');
         return;
       }
 
@@ -287,6 +291,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             {[
               { id: 'emp_login', label: 'Employee Login', m: 'login' as const, p: 'employee' as const },
               { id: 'mgr_login', label: 'Manager Login', m: 'login' as const, p: 'manager' as const },
+              { id: 'admin_login', label: 'Admin Login', m: 'login' as const, p: 'admin' as const },
               { id: 'register', label: 'Create Account', m: 'register' as const, p: 'employee' as const },
             ].map((tab) => {
               const isActive =
@@ -372,6 +377,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                     >
                       <option value="Sales Executive">Sales Executive</option>
                       <option value="Sales Manager">Sales Manager</option>
+                  <option value="Admin">Business Admin</option>
                     </select>
                   </div>
                   <div>

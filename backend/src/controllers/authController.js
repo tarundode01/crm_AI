@@ -231,14 +231,14 @@ exports.registerCustomer = async (req, res) => {
 exports.registerSalesEmployee = async (req, res) => {
   try {
     const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey } = req.body;
-    const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : 'Sales Executive';
+    const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : role === 'Admin' || role === 'Business Admin' ? 'Admin' : 'Sales Executive';
 
-    if (allowedRole === 'Sales Manager') {
+    if (allowedRole === 'Sales Manager' || allowedRole === 'Admin') {
       if (!process.env.MANAGER_SECRET_KEY) {
         return res.status(500).json({ success: false, message: 'Server security key not configured.' });
       }
       if (String(managerSecretKey || '').trim() !== process.env.MANAGER_SECRET_KEY) {
-        return res.status(403).json({ success: false, message: 'Invalid Sales Manager Security Key.' });
+        return res.status(403).json({ success: false, message: `Invalid ${allowedRole} Security Key.` });
       }
     }
 
@@ -270,11 +270,11 @@ exports.registerSalesEmployee = async (req, res) => {
       reportingManagerName: allowedRole === 'Sales Manager' ? 'Business Admin / VP Sales' : 'Vikram Mehta (VP Sales)',
       availabilityStatus: 'Available',
       monthlySalesTarget: Number(monthlySalesTarget) || (allowedRole === 'Sales Manager' ? 2500000 : 500000),
-      accountStatus: allowedRole === 'Sales Manager' ? 'Approved' : 'Pending',
-      permissions: allowedRole === 'Sales Manager' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
+      accountStatus: allowedRole === 'Sales Manager' || allowedRole === 'Admin' ? 'Approved' : 'Pending',
+      permissions: allowedRole === 'Sales Manager' || allowedRole === 'Admin' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
     });
 
-    if (allowedRole !== 'Sales Manager') {
+    if (allowedRole !== 'Sales Manager' && allowedRole !== 'Admin') {
       return res.status(201).json({
         success: true,
         pendingApproval: true,
