@@ -72,7 +72,6 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'customer-portal-settings', label: 'Customer Portal' },
       { id: 'sales-exec-desk', label: 'Sales Executive Desk' },
       { id: 'sales-manager-desk', label: 'Sales Manager Desk' },
-      { id: 'pending-approvals', label: 'Approval Center' },
     ],
   },
   {
