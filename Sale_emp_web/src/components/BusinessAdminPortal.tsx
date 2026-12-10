@@ -131,6 +131,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [editingUser, setEditingUser] = useState<any>(null);
+  const [viewingUser, setViewingUser] = useState<any>(null);
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -1384,6 +1385,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                       <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
                       <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E' }}>{u.role} • {u.department || 'General'}</div>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                        <button type="button" onClick={() => setViewingUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                         <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
@@ -1419,7 +1421,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             </span>
                           </td>
                           <td style={{ padding: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                            <button type="button" onClick={() => setViewingUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
+                        <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                             <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                             <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
                             <button type="button" disabled={saving} onClick={() => handleDeleteUser(u._id)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
@@ -1773,6 +1776,38 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               {saving ? 'Saving...' : 'Save Monthly Target'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* View User Details Modal */}
+      {viewingUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
+          <div className="admin-fade-in" style={{ background: '#FFF', borderRadius: '18px', overflow: 'hidden', width: '100%', maxWidth: '480px', boxShadow: '0 24px 48px rgba(4,47,46,0.28)' }}>
+            <div style={{ background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)', padding: '16px 20px', borderBottom: '2px solid #D4AF37', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#FFF' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>{viewingUser.name}</h3>
+                <div style={{ fontSize: '11.5px', color: '#99F6E4' }}>{viewingUser.role} • {viewingUser.employeeId || 'CRM User'}</div>
+              </div>
+              <button type="button" onClick={() => setViewingUser(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+            </div>
+            <div style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12.5px' }}>
+              {[
+                ['Email', viewingUser.email],
+                ['Mobile', viewingUser.mobile || '—'],
+                ['Role', viewingUser.role],
+                ['Status', viewingUser.accountStatus || 'Approved'],
+                ['Department', viewingUser.department || '—'],
+                ['Designation', viewingUser.designation || '—'],
+                ['Reporting Manager', viewingUser.reportingManagerName || '—'],
+                ['Monthly Target', `₹${Number(viewingUser.monthlySalesTarget || 0).toLocaleString('en-IN')}`],
+              ].map(([k, v]) => (
+                <div key={k} style={{ background: '#F8FAFC', padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>{k}</div>
+                  <div style={{ fontWeight: 800, color: '#0F172A', marginTop: '3px', wordBreak: 'break-word' }}>{v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
