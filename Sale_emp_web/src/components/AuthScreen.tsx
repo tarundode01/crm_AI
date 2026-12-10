@@ -27,7 +27,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [mobile, setMobile] = useState('');
   const [designation, setDesignation] = useState('Senior Sales Executive');
   const [department, setDepartment] = useState('Enterprise Sales & Revenue');
-  const [role, setRole] = useState<'Sales Executive' | 'Sales Manager'>('Sales Executive');
+  const [role, setRole] = useState<'Sales Executive' | 'Sales Manager' | 'Admin'>('Sales Executive');
   const [managerKey, setManagerKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +68,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       setError('Invalid Manager Security Key. Please enter 123456789 to sign in as Sales Manager.');
       return;
     }
-    if (mode === 'register' && role === 'Sales Manager' && managerKey.trim() !== '123456789') {
-      setError('Invalid Manager Security Key. Enter 123456789 to create a Sales Manager account.');
+    if (mode === 'register' && (role === 'Sales Manager' || role === 'Admin') && managerKey.trim() !== '123456789') {
+      setError(`Invalid Security Key. Enter 123456789 to create a ${role === 'Admin' ? 'Business Admin' : 'Sales Manager'} account.`);
       return;
     }
 
@@ -439,10 +439,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               </div>
             </div>
 
-            {isManagerTheme && (
+            {(isManagerTheme || (mode === 'register' && role === 'Admin')) && (
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#1E3A8A', marginBottom: '4px' }}>
-                  Manager Security Key *
+                  {role === 'Admin' && mode === 'register' ? 'Business Admin Security Key *' : 'Manager Security Key *'}
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1.5px solid #93C5FD', backgroundColor: '#EFF6FF', borderRadius: '10px', padding: '0 12px' }}>
                   <ShieldCheck size={15} color="#1E3A8A" />
@@ -451,7 +451,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                     required
                     value={managerKey}
                     onChange={(e) => setManagerKey(e.target.value)}
-                    placeholder="Enter Manager Security Key"
+                    placeholder={role === 'Admin' && mode === 'register' ? 'Enter Security Key (123456789)' : 'Enter Manager Security Key'}
                     style={{ border: 'none', background: 'transparent', outline: 'none', padding: '10px 0', width: '100%', fontSize: '13px', fontWeight: 700 }}
                   />
                 </div>
@@ -484,7 +484,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                     : 'Sign In to Sales Desk'
                   : role === 'Sales Manager'
                     ? 'Create Sales Manager Account'
-                    : 'Create Sales Employee Account'}
+                    : role === 'Admin'
+                      ? 'Create Business Admin Account'
+                      : 'Create Sales Employee Account'}
             </button>
           </form>
 
