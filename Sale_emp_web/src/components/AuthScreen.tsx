@@ -59,6 +59,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const isManagerTheme =
     (mode === 'login' && loginPortal === 'manager') ||
     (mode === 'register' && role === 'Sales Manager');
+  const isAdminTheme =
+    (mode === 'login' && loginPortal === 'admin') ||
+    (mode === 'register' && role === 'Admin');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,9 +231,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
     <div
       style={{
         minHeight: '100vh',
-        background: isManagerTheme
-          ? 'radial-gradient(circle at 20% 20%, #1E3A8A 0%, #0F172A 55%, #090D16 100%)'
-          : 'radial-gradient(circle at 20% 20%, #5B194D 0%, #3E103E 52%, #240724 100%)',
+        background: isAdminTheme
+          ? 'radial-gradient(circle at 20% 20%, #0F766E 0%, #134E4A 55%, #042F2E 100%)'
+          : isManagerTheme
+            ? 'radial-gradient(circle at 20% 20%, #1E3A8A 0%, #0F172A 55%, #090D16 100%)'
+            : 'radial-gradient(circle at 20% 20%, #5B194D 0%, #3E103E 52%, #240724 100%)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -251,9 +256,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       >
         <div
           style={{
-            background: isManagerTheme
-              ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
-              : 'linear-gradient(135deg, #3E103E 0%, #803160 100%)',
+            background: isAdminTheme
+              ? 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)'
+              : isManagerTheme
+                ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
+                : 'linear-gradient(135deg, #3E103E 0%, #803160 100%)',
             padding: '22px 26px',
             color: '#FFFFFF',
             borderBottom: '3px solid #D4AF37',
@@ -273,11 +280,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                 flexShrink: 0,
               }}
             >
-              {isManagerTheme ? <Crown size={22} color="#FDE68A" /> : <Briefcase size={22} color="#FDE68A" />}
+              {isAdminTheme ? (
+                <ShieldCheck size={22} color="#FDE68A" />
+              ) : isManagerTheme ? (
+                <Crown size={22} color="#FDE68A" />
+              ) : (
+                <Briefcase size={22} color="#FDE68A" />
+              )}
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: '19px', fontWeight: 900 }}>
-                {isManagerTheme ? 'Sales Manager Command Center' : 'Sales Executive Workspace'}
+                {isAdminTheme
+                  ? 'Business Admin Command Center'
+                  : isManagerTheme
+                    ? 'Sales Manager Command Center'
+                    : 'Sales Executive Workspace'}
               </h1>
               <p style={{ margin: '3px 0 0', fontSize: '12px', color: 'rgba(255,255,255,0.82)' }}>
                 Balaji Enterprise CRM • Role-Based Secure Access
@@ -463,9 +480,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               disabled={loading}
               style={{
                 marginTop: '4px',
-                background: isManagerTheme
-                  ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
-                  : 'linear-gradient(135deg, #3E103E 0%, #803160 100%)',
+                background: isAdminTheme
+                  ? 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)'
+                  : isManagerTheme
+                    ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
+                    : 'linear-gradient(135deg, #3E103E 0%, #803160 100%)',
                 color: '#FFFFFF',
                 border: 'none',
                 padding: '12px',
@@ -479,9 +498,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               {loading
                 ? 'Authenticating...'
                 : mode === 'login'
-                  ? loginPortal === 'manager'
-                    ? 'Sign In to Manager Dashboard'
-                    : 'Sign In to Sales Desk'
+                  ? loginPortal === 'admin'
+                    ? 'Sign In to Business Admin'
+                    : loginPortal === 'manager'
+                      ? 'Sign In to Manager Dashboard'
+                      : 'Sign In to Sales Desk'
                   : role === 'Sales Manager'
                     ? 'Create Sales Manager Account'
                     : role === 'Admin'
