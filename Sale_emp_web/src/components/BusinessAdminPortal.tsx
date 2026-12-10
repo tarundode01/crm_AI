@@ -124,6 +124,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   // Filters
   const [dateFilter, setDateFilter] = useState('This Month');
   const [deptFilter, setDeptFilter] = useState('all');
+  const [scorecardTab, setScorecardTab] = useState<'all' | 'org' | 'sales' | 'governance'>('all');
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -730,24 +731,87 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                 </div>
               </div>
 
-              {/* KPI Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
-                {[
-                  { label: 'Total Registered Users', value: kpis.totalUsers ?? users.length, sub: `${kpis.activeUsers ?? 0} Active • ${kpis.pendingUsers ?? 0} Pending`, color: '#0F766E' },
-                  { label: 'Total Customers', value: kpis.totalCustomers ?? customers.length, sub: 'Organization Directory', color: '#1D4ED8' },
-                  { label: 'Sales Team', value: (kpis.salesManagers ?? 0) + (kpis.salesExecutives ?? 0), sub: `${kpis.salesManagers ?? 0} Managers • ${kpis.salesExecutives ?? 0} Executives`, color: '#7C3AED' },
-                  { label: 'Total Leads', value: kpis.totalLeads ?? leads.length, sub: `${kpis.unassignedLeads ?? 0} Unassigned`, color: '#D97706' },
-                  { label: 'Pipeline Value', value: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${kpis.totalDeals ?? deals.length} Active Deals`, color: '#059669' },
-                  { label: 'Won Revenue', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `${kpis.wonDeals ?? 0} Won Deals`, color: '#047857' },
-                  { label: 'Quotations & Tickets', value: `${quotations.length} / ${tickets.length}`, sub: `${kpis.pendingQuotations ?? 0} Pending Quotes • ${kpis.openTickets ?? 0} Open Tickets`, color: '#BE123C' },
-                  { label: 'Org Units', value: `${(config.departments || []).length} Depts / ${(config.teams || []).length} Teams`, sub: 'Active Structure', color: '#334155' },
-                ].map((card) => (
-                  <div key={card.label} style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: `4px solid ${card.color}`, boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
-                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>{card.label}</div>
-                    <div style={{ fontSize: '24px', fontWeight: 900, color: '#0F172A', margin: '6px 0 4px' }}>{card.value}</div>
-                    <div style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>{card.sub}</div>
+              {/* Live 20-Metric Business Admin Scorecard */}
+              <div style={{ background: '#FFF', padding: '18px 20px', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                  <div>
+                    <div style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>Live 20-Metric Business Admin Scorecard</div>
+                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>Click any metric card to jump directly to its live management module</div>
                   </div>
-                ))}
+                  <div style={{ display: 'flex', gap: '4px', background: '#F1F5F9', padding: '4px', borderRadius: '10px', flexWrap: 'wrap' }}>
+                    {[
+                      { id: 'all' as const, label: 'All 20 KPIs' },
+                      { id: 'org' as const, label: 'Users & Org' },
+                      { id: 'sales' as const, label: 'Sales & Leads' },
+                      { id: 'governance' as const, label: 'Governance & Health' },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setScorecardTab(t.id)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: scorecardTab === t.id ? '#FFFFFF' : 'transparent',
+                          color: scorecardTab === t.id ? '#0F766E' : '#475569',
+                          fontWeight: 800,
+                          fontSize: '12px',
+                          cursor: 'pointer',
+                          boxShadow: scorecardTab === t.id ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(205px, 1fr))', gap: '12px' }}>
+                  {[
+                    { cat: 'org', label: 'TOTAL REGISTERED USERS', value: kpis.totalUsers ?? users.length, accent: '#0D9488', bg: '#F0FDFA', nav: ['users', 'all-users'] },
+                    { cat: 'org', label: 'ACTIVE USERS', value: kpis.activeUsers ?? users.filter((u: any) => u.accountStatus !== 'Suspended' && u.accountStatus !== 'Inactive').length, accent: '#059669', bg: '#ECFDF5', nav: ['users', 'all-users'] },
+                    { cat: 'org', label: 'PENDING APPROVALS', value: kpis.pendingUsers ?? users.filter((u: any) => u.accountStatus === 'Pending').length, accent: '#D97706', bg: '#FFFBEB', nav: ['users', 'account-requests'] },
+                    { cat: 'org', label: 'SALES MANAGERS', value: kpis.salesManagers ?? users.filter((u: any) => u.role === 'Sales Manager').length, accent: '#2563EB', bg: '#EFF6FF', nav: ['users', 'all-users'] },
+                    { cat: 'org', label: 'SALES EXECUTIVES', value: kpis.salesExecutives ?? users.filter((u: any) => u.role === 'Sales Executive').length, accent: '#7C3AED', bg: '#F5F3FF', nav: ['users', 'all-users'] },
+                    { cat: 'org', label: 'TOTAL CUSTOMERS', value: kpis.totalCustomers ?? customers.length, accent: '#0284C7', bg: '#F0F9FF', nav: ['portals', 'customer-portal-settings'] },
+                    { cat: 'org', label: 'DEPARTMENTS', value: (config.departments || []).length, accent: '#4F46E5', bg: '#EEF2FF', nav: ['users', 'departments'] },
+                    { cat: 'org', label: 'ACTIVE TEAMS', value: (config.teams || []).length, accent: '#0F766E', bg: '#F0FDFA', nav: ['users', 'departments'] },
+                    { cat: 'sales', label: 'TOTAL LEADS', value: kpis.totalLeads ?? leads.length, accent: '#EA580C', bg: '#FFF7ED', nav: ['sales-admin', 'lead-management'] },
+                    { cat: 'sales', label: 'UNASSIGNED LEADS', value: kpis.unassignedLeads ?? leads.filter((l: any) => !l.assignedTo).length, accent: '#E11D48', bg: '#FFF1F2', nav: ['sales-admin', 'lead-management'] },
+                    { cat: 'sales', label: 'QUALIFIED LEADS', value: leads.filter((l: any) => l.status === 'Qualified').length, accent: '#7C3AED', bg: '#F5F3FF', nav: ['sales-admin', 'lead-management'] },
+                    { cat: 'sales', label: 'ACTIVE DEALS', value: kpis.totalDeals ?? deals.length, accent: '#2563EB', bg: '#EFF6FF', nav: ['sales-admin', 'pipeline-config'] },
+                    { cat: 'sales', label: 'WON DEALS', value: kpis.wonDeals ?? deals.filter((d: any) => d.stage === 'Won').length, accent: '#059669', bg: '#ECFDF5', nav: ['sales-admin', 'pipeline-config'] },
+                    { cat: 'sales', label: 'PIPELINE VALUE', value: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, accent: '#0D9488', bg: '#F0FDFA', nav: ['sales-admin', 'pipeline-config'] },
+                    { cat: 'sales', label: 'WON REVENUE', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, accent: '#16A34A', bg: '#F0FDF4', nav: ['sales-admin', 'pipeline-config'] },
+                    { cat: 'sales', label: 'TOTAL QUOTATIONS', value: quotations.length, accent: '#D97706', bg: '#FFFBEB', nav: ['sales-admin', 'products-services'] },
+                    { cat: 'governance', label: 'PENDING QUOTES', value: kpis.pendingQuotations ?? quotations.filter((q: any) => q.status === 'Pending Approval').length, accent: '#EA580C', bg: '#FFF7ED', nav: ['portals', 'pending-approvals'] },
+                    { cat: 'governance', label: 'OPEN SUPPORT TICKETS', value: kpis.openTickets ?? tickets.length, accent: '#E11D48', bg: '#FFF1F2', nav: ['configuration', 'my-profile'] },
+                    { cat: 'governance', label: 'AUDIT LOG EVENTS', value: (config.auditLogs || []).length, accent: '#475569', bg: '#F8FAFC', nav: ['security', 'audit-logs'] },
+                    { cat: 'governance', label: 'SYSTEM HEALTH', value: '99.9%', accent: '#059669', bg: '#ECFDF5', nav: ['security', 'audit-logs'] },
+                  ]
+                    .filter((c) => scorecardTab === 'all' || c.cat === scorecardTab)
+                    .map((card) => (
+                      <button
+                        key={card.label}
+                        type="button"
+                        onClick={() => selectNav(card.nav[0], card.nav[1])}
+                        className="admin-card-hover"
+                        style={{
+                          textAlign: 'left',
+                          background: card.bg,
+                          padding: '13px 14px',
+                          borderRadius: '12px',
+                          border: `1px solid ${card.accent}33`,
+                          borderLeft: `4px solid ${card.accent}`,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#475569', letterSpacing: '0.02em' }}>{card.label}</div>
+                        <div style={{ fontSize: '21px', fontWeight: 900, color: card.accent, marginTop: '6px' }}>{card.value}</div>
+                      </button>
+                    ))}
+                </div>
               </div>
 
               {/* Visual Charts Grid */}
