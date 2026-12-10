@@ -116,6 +116,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [sidebarSearch, setSidebarSearch] = useState('');
 
   const [loading, setLoading] = useState(true);
+  const [tabSwitching, setTabSwitching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [data, setData] = useState<any>(null);
@@ -171,11 +172,13 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   };
 
   const selectNav = (groupId: string, itemId: string) => {
+    setTabSwitching(true);
     setActiveGroup(groupId);
     setActiveItem(itemId);
     setExpandedGroups((prev) => ({ ...prev, [groupId]: true }));
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => setTabSwitching(false), 180);
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -316,11 +319,17 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
   if (loading && !data) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', background: '#F8FAFC', padding: '24px', gap: '20px' }}>
-        <div style={{ width: '270px', height: '92vh', background: '#E2E8F0', borderRadius: '16px' }} />
+      <div style={{ minHeight: '100vh', display: 'flex', background: '#F1F5F9', padding: '24px', gap: '20px' }}>
+        <style>{`@keyframes adminShimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}.admin-shimmer{background:linear-gradient(90deg,#E2E8F0 25%,#F8FAFC 50%,#E2E8F0 75%);background-size:1200px 100%;animation:adminShimmer 1.4s infinite linear}`}</style>
+        <div className="admin-shimmer" style={{ width: '270px', height: '92vh', borderRadius: '16px' }} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ height: '84px', background: '#E2E8F0', borderRadius: '16px' }} />
-          <div style={{ height: '340px', background: '#E2E8F0', borderRadius: '16px' }} />
+          <div className="admin-shimmer" style={{ height: '84px', borderRadius: '16px' }} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '14px' }}>
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="admin-shimmer" style={{ height: '110px', borderRadius: '14px' }} />
+            ))}
+          </div>
+          <div className="admin-shimmer" style={{ height: '300px', borderRadius: '16px' }} />
         </div>
       </div>
     );
@@ -362,7 +371,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const activeItemObj = activeGroupObj?.items.find((i) => i.id === activeItem);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', background: '#F1F5F9', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F0FDFA 100%)', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <style>{`
+        @keyframes adminShimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
+        @keyframes adminFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .admin-shimmer { background: linear-gradient(90deg, #E2E8F0 25%, #F8FAFC 50%, #E2E8F0 75%); background-size: 1200px 100%; animation: adminShimmer 1.4s infinite linear; }
+        .admin-fade-in { animation: adminFadeIn 0.25s ease-out both; }
+        .admin-card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .admin-card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08) !important; }
+      `}</style>
       {/* Sticky Enterprise Sidebar */}
       <aside
         style={{
@@ -552,7 +569,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           </div>
         </header>
 
-        <main style={{ padding: '22px 24px', flex: 1 }}>
+        <main className={tabSwitching ? 'admin-shimmer' : 'admin-fade-in'} style={{ padding: '22px 24px', flex: 1 }}>
           {banner && (
             <div
               style={{
