@@ -1507,7 +1507,30 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           {/* 3. ORGANIZATION MANAGEMENT */}
           {(activeGroup === 'organization' || activeItem === 'departments') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <form onSubmit={handleAddOrgUnit} style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                {[
+                  { label: 'DEPARTMENTS', val: (config.departments || []).length, sub: 'Active Units', pill: 'Structure', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'ACTIVE TEAMS', val: (config.teams || []).length, sub: 'Sales & Ops', pill: 'Teams', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                  { label: 'BRANCHES', val: (config.branches || []).length, sub: 'Locations', pill: 'Offices', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'TOTAL STAFF', val: users.length, sub: `${users.filter((u: any) => u.role === 'Sales Manager').length} Managers`, pill: 'Workforce', accent: '#D97706', bg: '#FFFBEB', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                ].map((c) => (
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                      <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <form onSubmit={handleAddOrgUnit} className="admin-card-hover" style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>Unit Type</label>
                   <select value={newOrgUnit.type} onChange={(e) => setNewOrgUnit({ ...newOrgUnit, type: e.target.value })} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
@@ -1528,25 +1551,27 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, marginBottom: '4px' }}>Head / Manager</label>
                   <input value={newOrgUnit.headName} onChange={(e) => setNewOrgUnit({ ...newOrgUnit, headName: e.target.value })} placeholder="Manager Name" style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
                 </div>
-                <button type="submit" disabled={saving} style={{ padding: '9px 16px', borderRadius: '8px', border: 'none', background: '#0F766E', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
+                <button type="submit" disabled={saving} style={{ padding: '9px 16px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
                   <Plus size={14} style={{ verticalAlign: 'middle' }} /> Add Unit
                 </button>
               </form>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
-                <div style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                  <h3 style={{ margin: '0 0 10px', fontSize: '15px' }}>Departments ({(config.departments || []).length})</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #0D9488' }}>
+                  <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900, color: '#0F766E' }}>Departments ({(config.departments || []).length})</h3>
                   {(config.departments || []).map((d: any, idx: number) => (
-                    <div key={idx} style={{ padding: '8px 0', borderBottom: '1px solid #F1F5F9', fontSize: '13px' }}>
-                      <strong>{d.name}</strong> {d.code ? `(${d.code})` : ''} — {d.headName || 'Unassigned'}
+                    <div key={idx} style={{ padding: '10px', marginBottom: '6px', background: '#F0FDFA', borderRadius: '9px', border: '1px solid #CCFBF1', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div><strong>{d.name}</strong> {d.code ? `(${d.code})` : ''}</div>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#0F766E' }}>{d.headName || 'Unassigned'}</span>
                     </div>
                   ))}
                 </div>
-                <div style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                  <h3 style={{ margin: '0 0 10px', fontSize: '15px' }}>Teams ({(config.teams || []).length})</h3>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #2563EB' }}>
+                  <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 900, color: '#1D4ED8' }}>Teams ({(config.teams || []).length})</h3>
                   {(config.teams || []).map((t: any, idx: number) => (
-                    <div key={idx} style={{ padding: '8px 0', borderBottom: '1px solid #F1F5F9', fontSize: '13px' }}>
-                      <strong>{t.name}</strong> — {t.managerName || 'Manager'} ({t.department || 'Sales'})
+                    <div key={idx} style={{ padding: '10px', marginBottom: '6px', background: '#EFF6FF', borderRadius: '9px', border: '1px solid #DBEAFE', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div><strong>{t.name}</strong></div>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#1D4ED8' }}>{t.managerName || 'Manager'} • {t.department || 'Sales'}</span>
                     </div>
                   ))}
                 </div>
