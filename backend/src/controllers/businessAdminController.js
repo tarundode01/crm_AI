@@ -151,15 +151,17 @@ exports.updateUserStatusByAdmin = async (req, res) => {
   try {
     const tenantId = req.tenantId;
     const { userId } = req.params;
-    const { isActive, accountStatus, name, mobile, role, department, designation, monthlySalesTarget } = req.body;
+    const { isActive, accountStatus, name, email, mobile, role, department, designation, reportingManagerName, monthlySalesTarget } = req.body;
     const update = {};
     if (typeof isActive === 'boolean') update.isActive = isActive;
     if (accountStatus) update.accountStatus = accountStatus;
     if (name) update.name = name;
+    if (email) update.email = String(email).toLowerCase().trim();
     if (mobile !== undefined) update.mobile = mobile;
     if (role) update.role = role;
     if (department !== undefined) update.department = department;
     if (designation !== undefined) update.designation = designation;
+    if (reportingManagerName !== undefined) update.reportingManagerName = reportingManagerName;
     if (monthlySalesTarget !== undefined) update.monthlySalesTarget = Number(monthlySalesTarget);
 
     const updated = await User.findOneAndUpdate({ _id: userId, tenantId }, { $set: update }, { new: true }).select('-password');

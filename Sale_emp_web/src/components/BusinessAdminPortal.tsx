@@ -288,10 +288,13 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           name: editingUser.name,
+          email: editingUser.email,
           mobile: editingUser.mobile,
           role: editingUser.role,
           department: editingUser.department,
           designation: editingUser.designation,
+          reportingManagerName: editingUser.reportingManagerName,
+          monthlySalesTarget: editingUser.monthlySalesTarget,
           accountStatus: editingUser.accountStatus,
         }),
       });
@@ -2672,8 +2675,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               </div>
               <button type="button" onClick={() => setEditingUser(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
             </div>
-            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '72vh', overflowY: 'auto' }}>
               <input required placeholder="Full Name" value={editingUser.name || ''} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <input required type="email" placeholder="Work Email" value={editingUser.email || ''} onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
               <input placeholder="Mobile" value={editingUser.mobile || ''} onChange={(e) => setEditingUser({ ...editingUser, mobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
               <select value={editingUser.role || 'Sales Executive'} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }}>
                 <option value="Sales Executive">Sales Executive</option>
@@ -2683,6 +2687,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               </select>
               <input placeholder="Department" value={editingUser.department || ''} onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
               <input placeholder="Designation" value={editingUser.designation || ''} onChange={(e) => setEditingUser({ ...editingUser, designation: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <input placeholder="Reporting Manager" value={editingUser.reportingManagerName || ''} onChange={(e) => setEditingUser({ ...editingUser, reportingManagerName: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <input type="number" placeholder="Monthly Sales Target (₹)" value={editingUser.monthlySalesTarget ?? 500000} onChange={(e) => setEditingUser({ ...editingUser, monthlySalesTarget: Number(e.target.value) })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
               <select value={editingUser.accountStatus || 'Approved'} onChange={(e) => setEditingUser({ ...editingUser, accountStatus: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }}>
                 <option value="Approved">Approved</option>
                 <option value="Pending">Pending</option>
