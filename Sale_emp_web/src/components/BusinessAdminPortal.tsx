@@ -133,6 +133,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [editingUser, setEditingUser] = useState<any>(null);
   const [viewingUser, setViewingUser] = useState<any>(null);
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<any>(null);
+  const [expandedMgrId, setExpandedMgrId] = useState<string | null>(null);
+  const [expandedExecId, setExpandedExecId] = useState<string | null>(null);
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -682,6 +684,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             >
               <span>{banner.text}</span>
               <button type="button" onClick={() => setBanner(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+              {/* Interactive Manager -> Executive -> Client/Lead/Deal/Quote Drill-Down */}
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #7C3AED' }}>
+                <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  Interactive Manager → Sales Executive → Client & Deal Drill-Down
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                    const mgrExecs = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department));
+                    const isMgrOpen = expandedMgrId === mgr._id;
+                    return (
+                      <div key={mgr._id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMgrId(isMgrOpen ? null : mgr._id)}
+                          style={{ width: '100%', padding: '12px 14px', background: isMgrOpen ? '#EEF2FF' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left' }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
+                            <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
+                          </div>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                          </span>
+                        </button>
+                        {isMgrOpen && (
+                          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
+                            {mgrExecs.map((ex: any) => {
+                              const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
+                              const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+                              const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const isExOpen = expandedExecId === ex._id;
+                              return (
+                                <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedExecId(isExOpen ? null : ex._id)}
+                                    style={{ width: '100%', padding: '10px 12px', background: isExOpen ? '#F0FDFA' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap', gap: '8px' }}
+                                  >
+                                    <div>
+                                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
+                                      <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                    </div>
+                                  </button>
+                                  {isExOpen && (
+                                    <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
+                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {mgrExecs.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Executives under this manager.</div>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                    <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                  )}
+                </div>
+              </div>
               {/* Leads by Source & Manager-wise Team Graph */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
                 <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
@@ -995,6 +1066,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                       <div><span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: '#F59E0B', marginRight: '8px' }} />Leads & Deals: {leads.length + deals.length}</div>
                     </div>
                   </div>
+                </div>
+              </div>
+              {/* Interactive Manager -> Executive -> Client/Lead/Deal/Quote Drill-Down */}
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #7C3AED' }}>
+                <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  Interactive Manager → Sales Executive → Client & Deal Drill-Down
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                    const mgrExecs = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department));
+                    const isMgrOpen = expandedMgrId === mgr._id;
+                    return (
+                      <div key={mgr._id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMgrId(isMgrOpen ? null : mgr._id)}
+                          style={{ width: '100%', padding: '12px 14px', background: isMgrOpen ? '#EEF2FF' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left' }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
+                            <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
+                          </div>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                          </span>
+                        </button>
+                        {isMgrOpen && (
+                          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
+                            {mgrExecs.map((ex: any) => {
+                              const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
+                              const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+                              const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const isExOpen = expandedExecId === ex._id;
+                              return (
+                                <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedExecId(isExOpen ? null : ex._id)}
+                                    style={{ width: '100%', padding: '10px 12px', background: isExOpen ? '#F0FDFA' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap', gap: '8px' }}
+                                  >
+                                    <div>
+                                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
+                                      <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                    </div>
+                                  </button>
+                                  {isExOpen && (
+                                    <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
+                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {mgrExecs.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Executives under this manager.</div>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                    <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                  )}
                 </div>
               </div>
               {/* Leads by Source & Manager-wise Team Graph */}
@@ -1444,6 +1584,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                 </div>
               )}
             </div>
+              {/* Interactive Manager -> Executive -> Client/Lead/Deal/Quote Drill-Down */}
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #7C3AED' }}>
+                <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  Interactive Manager → Sales Executive → Client & Deal Drill-Down
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                    const mgrExecs = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department));
+                    const isMgrOpen = expandedMgrId === mgr._id;
+                    return (
+                      <div key={mgr._id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMgrId(isMgrOpen ? null : mgr._id)}
+                          style={{ width: '100%', padding: '12px 14px', background: isMgrOpen ? '#EEF2FF' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left' }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
+                            <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
+                          </div>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                          </span>
+                        </button>
+                        {isMgrOpen && (
+                          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
+                            {mgrExecs.map((ex: any) => {
+                              const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
+                              const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+                              const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const isExOpen = expandedExecId === ex._id;
+                              return (
+                                <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedExecId(isExOpen ? null : ex._id)}
+                                    style={{ width: '100%', padding: '10px 12px', background: isExOpen ? '#F0FDFA' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap', gap: '8px' }}
+                                  >
+                                    <div>
+                                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
+                                      <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                    </div>
+                                  </button>
+                                  {isExOpen && (
+                                    <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
+                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {mgrExecs.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Executives under this manager.</div>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                    <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                  )}
+                </div>
+              </div>
               {/* Leads by Source & Manager-wise Team Graph */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
                 <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
@@ -1574,6 +1783,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                       <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#1D4ED8' }}>{t.managerName || 'Manager'} • {t.department || 'Sales'}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+              {/* Interactive Manager -> Executive -> Client/Lead/Deal/Quote Drill-Down */}
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #7C3AED' }}>
+                <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  Interactive Manager → Sales Executive → Client & Deal Drill-Down
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                    const mgrExecs = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department));
+                    const isMgrOpen = expandedMgrId === mgr._id;
+                    return (
+                      <div key={mgr._id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMgrId(isMgrOpen ? null : mgr._id)}
+                          style={{ width: '100%', padding: '12px 14px', background: isMgrOpen ? '#EEF2FF' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left' }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
+                            <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
+                          </div>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                          </span>
+                        </button>
+                        {isMgrOpen && (
+                          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
+                            {mgrExecs.map((ex: any) => {
+                              const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
+                              const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+                              const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const isExOpen = expandedExecId === ex._id;
+                              return (
+                                <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedExecId(isExOpen ? null : ex._id)}
+                                    style={{ width: '100%', padding: '10px 12px', background: isExOpen ? '#F0FDFA' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap', gap: '8px' }}
+                                  >
+                                    <div>
+                                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
+                                      <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                    </div>
+                                  </button>
+                                  {isExOpen && (
+                                    <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
+                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {mgrExecs.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Executives under this manager.</div>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                    <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                  )}
                 </div>
               </div>
               {/* Leads by Source & Manager-wise Team Graph */}
@@ -1710,6 +1988,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                     </div>
                   </div>
                 )}
+              </div>
+              {/* Interactive Manager -> Executive -> Client/Lead/Deal/Quote Drill-Down */}
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', borderTop: '4px solid #7C3AED' }}>
+                <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  Interactive Manager → Sales Executive → Client & Deal Drill-Down
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                    const mgrExecs = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department));
+                    const isMgrOpen = expandedMgrId === mgr._id;
+                    return (
+                      <div key={mgr._id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden' }}>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMgrId(isMgrOpen ? null : mgr._id)}
+                          style={{ width: '100%', padding: '12px 14px', background: isMgrOpen ? '#EEF2FF' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left' }}
+                        >
+                          <div>
+                            <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
+                            <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
+                          </div>
+                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                          </span>
+                        </button>
+                        {isMgrOpen && (
+                          <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
+                            {mgrExecs.map((ex: any) => {
+                              const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
+                              const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+                              const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const isExOpen = expandedExecId === ex._id;
+                              return (
+                                <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedExecId(isExOpen ? null : ex._id)}
+                                    style={{ width: '100%', padding: '10px 12px', background: isExOpen ? '#F0FDFA' : '#F8FAFC', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', textAlign: 'left', flexWrap: 'wrap', gap: '8px' }}
+                                  >
+                                    <div>
+                                      <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
+                                      <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                    </div>
+                                  </button>
+                                  {isExOpen && (
+                                    <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
+                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                            {mgrExecs.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Executives under this manager.</div>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                    <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                  )}
+                </div>
               </div>
               {/* Leads by Source & Manager-wise Team Graph */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
