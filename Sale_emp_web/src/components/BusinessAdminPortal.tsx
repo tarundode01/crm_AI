@@ -136,6 +136,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [expandedMgrId, setExpandedMgrId] = useState<string | null>(null);
   const [expandedExecId, setExpandedExecId] = useState<string | null>(null);
   const [analysisManager, setAnalysisManager] = useState<any>(null);
+  const [infoExec, setInfoExec] = useState<any>(null);
+  const [infoPeriod, setInfoPeriod] = useState<'Weekly' | 'Monthly' | 'Yearly' | 'Overall'>('Monthly');
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -745,6 +747,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
+                                      <span
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInfoExec(ex);
+                                        }}
+                                        style={{ padding: '2px 9px', borderRadius: '99px', background: '#0F766E', color: '#FFF', cursor: 'pointer' }}
+                                      >
+                                        Info
+                                      </span>
                                     </div>
                                   </button>
                                   {isExOpen && (
@@ -1143,6 +1154,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
+                                      <span
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInfoExec(ex);
+                                        }}
+                                        style={{ padding: '2px 9px', borderRadius: '99px', background: '#0F766E', color: '#FFF', cursor: 'pointer' }}
+                                      >
+                                        Info
+                                      </span>
                                     </div>
                                   </button>
                                   {isExOpen && (
@@ -1673,6 +1693,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
+                                      <span
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInfoExec(ex);
+                                        }}
+                                        style={{ padding: '2px 9px', borderRadius: '99px', background: '#0F766E', color: '#FFF', cursor: 'pointer' }}
+                                      >
+                                        Info
+                                      </span>
                                     </div>
                                   </button>
                                   {isExOpen && (
@@ -1888,6 +1917,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
+                                      <span
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInfoExec(ex);
+                                        }}
+                                        style={{ padding: '2px 9px', borderRadius: '99px', background: '#0F766E', color: '#FFF', cursor: 'pointer' }}
+                                      >
+                                        Info
+                                      </span>
                                     </div>
                                   </button>
                                   {isExOpen && (
@@ -2107,6 +2145,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               </span>
                             </td>
                             <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
+                              <button type="button" onClick={() => setInfoExec(ex)} style={{ padding: '4px 8px', borderRadius: '6px', border: 'none', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Info</button>
                               <button type="button" onClick={() => setViewingUser(ex)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
                               <button type="button" onClick={() => setEditingUser({ ...ex })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                             </td>
@@ -2255,6 +2294,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
+                                      <span
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setInfoExec(ex);
+                                        }}
+                                        style={{ padding: '2px 9px', borderRadius: '99px', background: '#0F766E', color: '#FFF', cursor: 'pointer' }}
+                                      >
+                                        Info
+                                      </span>
                                     </div>
                                   </button>
                                   {isExOpen && (
@@ -2377,6 +2425,57 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           </form>
         </div>
       )}
+
+      {/* Sales Executive Info & Performance Area Graph Modal */}
+      {infoExec && (() => {
+        const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(infoExec._id) || l.assignedToName === infoExec.name);
+        const exDeals = deals.filter((d: any) => String(d.ownerId) === String(infoExec._id) || d.ownerName === infoExec.name);
+        const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(infoExec._id) || q.salesExecutiveName === infoExec.name);
+        const exRev = exDeals.filter((d: any) => d.stage === 'Won').reduce((s: number, d: any) => s + (Number(d.value) || 0), 0);
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '16px' }}>
+            <div className="admin-fade-in" style={{ background: '#FFF', borderRadius: '18px', overflow: 'hidden', width: '100%', maxWidth: '600px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 48px rgba(4,47,46,0.28)' }}>
+              <div style={{ background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)', padding: '16px 20px', borderBottom: '2px solid #D4AF37', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#FFF' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>{infoExec.name} — Performance & Leads Info</h3>
+                  <div style={{ fontSize: '11.5px', color: '#99F6E4' }}>{infoExec.email} • {infoExec.department || 'Sales'}</div>
+                </div>
+                <button type="button" onClick={() => setInfoExec(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+              </div>
+              <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', gap: '6px', background: '#F1F5F9', padding: '4px', borderRadius: '10px', alignSelf: 'flex-start' }}>
+                  {(['Weekly', 'Monthly', 'Yearly', 'Overall'] as const).map((p) => (
+                    <button key={p} type="button" onClick={() => setInfoPeriod(p)} style={{ padding: '5px 12px', borderRadius: '8px', border: 'none', background: infoPeriod === p ? '#0F766E' : 'transparent', color: infoPeriod === p ? '#FFF' : '#475569', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>{p}</button>
+                  ))}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', fontSize: '12px' }}>
+                  <div style={{ background: '#FFFBEB', padding: '10px', borderRadius: '10px', borderTop: '3px solid #D97706' }}><strong>Leads</strong><div style={{ fontSize: '18px', fontWeight: 900, color: '#D97706' }}>{exLeads.length}</div></div>
+                  <div style={{ background: '#EFF6FF', padding: '10px', borderRadius: '10px', borderTop: '3px solid #2563EB' }}><strong>Deals</strong><div style={{ fontSize: '18px', fontWeight: 900, color: '#2563EB' }}>{exDeals.length}</div></div>
+                  <div style={{ background: '#ECFDF5', padding: '10px', borderRadius: '10px', borderTop: '3px solid #059669' }}><strong>Revenue</strong><div style={{ fontSize: '18px', fontWeight: 900, color: '#059669' }}>₹{exRev.toLocaleString('en-IN')}</div></div>
+                  <div style={{ background: '#F5F3FF', padding: '10px', borderRadius: '10px', borderTop: '3px solid #7C3AED' }}><strong>Quotes</strong><div style={{ fontSize: '18px', fontWeight: 900, color: '#7C3AED' }}>{exQuotes.length}</div></div>
+                </div>
+                <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 800, fontSize: '12.5px', marginBottom: '6px' }}>Performance Area Graph ({infoPeriod})</div>
+                  <svg width="100%" height="110" viewBox="0 0 300 90" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="execAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0D9488" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <path d={`M0 80 L60 ${72 - Math.min(20, exLeads.length * 4)} L120 ${65 - Math.min(25, exDeals.length * 4)} L180 ${55 - Math.min(25, exDeals.length * 5)} L240 ${40 - Math.min(20, exQuotes.length * 4)} L300 ${exLeads.length + exDeals.length > 0 ? 15 : 75} L300 90 L0 90 Z`} fill="url(#execAreaGrad)" />
+                    <path d={`M0 80 L60 ${72 - Math.min(20, exLeads.length * 4)} L120 ${65 - Math.min(25, exDeals.length * 4)} L180 ${55 - Math.min(25, exDeals.length * 5)} L240 ${40 - Math.min(20, exQuotes.length * 4)} L300 ${exLeads.length + exDeals.length > 0 ? 15 : 75}`} fill="none" stroke="#0F766E" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div style={{ fontSize: '12.5px' }}>
+                  <strong>Handled Leads ({exLeads.length}):</strong>{' '}
+                  {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'No leads assigned yet.'}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Manager Team Analysis & Leaderboard Graph Modal */}
       {analysisManager && (() => {
