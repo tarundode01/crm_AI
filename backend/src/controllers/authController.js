@@ -2,21 +2,25 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Tenant = require('../models/Tenant');
 
-const signToken = (id) => {
+const signToken = (userOrId) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  return jwt.sign({
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    tenantId: user.tenantId,
-    customerId: user.customerId,
-    employeeId: user.employeeId
+  const payload =
+    userOrId && typeof userOrId === 'object'
+      ? {
+          id: userOrId._id || userOrId.id,
+          name: userOrId.name,
+          email: userOrId.email,
+          role: userOrId.role,
+          tenantId: userOrId.tenantId,
+          customerId: userOrId.customerId,
+          employeeId: userOrId.employeeId,
+        }
+      : { id: userOrId };
 
-  }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE || '5m'
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRE || '5m',
   });
 };
 
@@ -62,7 +66,7 @@ exports.registerTenant = async (req, res) => {
       permissions: ['view', 'create', 'edit', 'delete', 'export', 'import', 'assign', 'transfer', 'approve', 'verify', 'archive', 'restore']
     });
 
-    const token = signToken(user._id);
+    const token = signToken(user);
 
     res.status(201).json({
       success: true,
@@ -112,7 +116,7 @@ exports.login = async (req, res) => {
     // ab ye logi ke bad ik ik chij 
     User.updateOne({ _id: user._id }, { $set: { lastLogin: new Date() } }).exec();
 
-    const token = signToken(user._id);
+    const token = signToken(user);
 
     res.status(200).json({
       success: true,
@@ -205,7 +209,7 @@ exports.registerCustomer = async (req, res) => {
       permissions: ['view', 'create', 'export']
     });
 
-    const token = signToken(user._id);
+    const token = signToken(user);
 
     res.status(201).json({
       success: true,
@@ -289,7 +293,7 @@ exports.registerSalesEmployee = async (req, res) => {
       });
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user);
 
     res.status(201).json({
       success: true,
