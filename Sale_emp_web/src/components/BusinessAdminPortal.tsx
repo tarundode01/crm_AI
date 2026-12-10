@@ -427,7 +427,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const activeItemObj = activeGroupObj?.items.find((i) => i.id === activeItem);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F0FDFA 100%)', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ height: '100vh', overflow: 'hidden', display: 'flex', background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #F0FDFA 100%)', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
       <style>{`
         @keyframes adminShimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
         @keyframes adminFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -570,7 +570,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
       </aside>
 
       {/* Main Content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflowY: 'auto' }}>
         {/* Top Bar */}
         <header
           style={{
