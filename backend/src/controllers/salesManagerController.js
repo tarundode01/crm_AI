@@ -22,8 +22,25 @@ exports.getManagerDashboard = async (req, res) => {
     const tenantId = req.tenantId;
     const now = new Date();
 
+    const teamUsers = await User.find({
+      tenantId,
+      $or: [
+        { _id: req.user._id },
+        {
+          role: { $in: ['Sales Executive', 'Sales Employee'] },
+          $or: [{ reportingManagerId: req.user._id }, { reportingManagerName: req.user.name }],
+        },
+      ],
+      accountStatus: { $nin: ['Pending', 'Rejected'] },
+      isActive: { $ne: false },
+    })
+      .select('-password -__v')
+      .sort({ name: 1 })
+      .lean();
+
+    const teamIds = teamUsers.map((u) => u._id);
+
     const [
-      teamUsers,
       leads,
       deals,
       customers,
@@ -33,40 +50,25 @@ exports.getManagerDashboard = async (req, res) => {
       meetings,
       calls,
     ] = await Promise.all([
-      User.find({
-        tenantId,
-        $or: [
-          { _id: req.user._id },
-          {
-            role: { $in: ['Sales Executive', 'Sales Employee'] },
-            $or: [{ reportingManagerId: req.user._id }, { reportingManagerName: req.user.name }],
-          },
-        ],
-        accountStatus: { $nin: ['Pending', 'Rejected'] },
-        isActive: { $ne: false },
-      })
-        .select('-password -__v')
-        .sort({ name: 1 })
-        .lean(),
       SalesLead.find({
         tenantId,
-        $or: [{ assignedManagerId: req.user._id }, { assignedManagerName: req.user.name }],
+        $or: [{ assignedManagerId: req.user._id }, { assignedManagerName: req.user.name }, { assignedTo: { $in: teamIds } }],
       })
         .populate('assignedTo', 'name employeeId email availabilityStatus')
         .sort({ updatedAt: -1 })
         .limit(400)
         .lean(),
-      SalesDeal.find({ tenantId })
+      SalesDeal.find({ tenantId, owner: { $in: teamIds } })
         .populate('owner', 'name employeeId')
         .sort({ updatedAt: -1 })
         .limit(300)
         .lean(),
-      Customer.find({ tenantId })
+      Customer.find({ tenantId, assignedEmployee: { $in: teamIds } })
         .populate('assignedEmployee', 'name employeeId')
         .sort({ updatedAt: -1 })
         .limit(300)
         .lean(),
-      Quotation.find({ tenantId })
+      Quotation.find({ tenantId, createdBy: { $in: teamIds } })
         .populate('createdBy', 'name employeeId')
         .sort({ createdAt: -1 })
         .limit(200)
