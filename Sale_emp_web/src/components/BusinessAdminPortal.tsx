@@ -811,15 +811,25 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               {/* 4-Card Sparkline KPI Row */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
                 {[
-                  { label: 'COMPANY PIPELINE', value: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${leads.length} Leads • ${deals.length} Deals`, accent: '#2563EB', bg: '#EFF6FF' },
-                  { label: 'TOTAL WON REVENUE', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `${kpis.wonDeals ?? 0} Won Deals`, accent: '#059669', bg: '#ECFDF5' },
-                  { label: 'QUOTATION PORTFOLIO', value: `${quotations.length} Quotes`, sub: `${kpis.pendingQuotations ?? 0} Pending Approval`, accent: '#D97706', bg: '#FFFBEB' },
-                  { label: 'WORKFORCE & CUSTOMERS', value: `${users.length} / ${customers.length}`, sub: `${users.filter((u: any) => u.role === 'Sales Manager').length} Mgrs • ${users.filter((u: any) => u.role === 'Sales Executive').length} Execs`, accent: '#7C3AED', bg: '#F5F3FF' },
+                  { label: 'COMPANY PIPELINE', value: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${leads.length} Leads • ${deals.length} Deals`, pill: 'Live Pipeline', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 18 L18 14 L34 15 L50 8 L66 10 L82 3' },
+                  { label: 'TOTAL WON REVENUE', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `${kpis.wonDeals ?? 0} Won Deals`, pill: 'Verified', accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L38 12 L56 7 L82 2' },
+                  { label: 'QUOTATION PORTFOLIO', value: `${quotations.length} Quotes`, sub: `${kpis.pendingQuotations ?? 0} Pending Approval`, pill: `${quotations.length} Quotes`, accent: '#D97706', bg: '#FFFBEB', path: 'M2 16 L22 15 L42 12 L62 6 L82 2' },
+                  { label: 'WORKFORCE & CUSTOMERS', value: `${users.length} / ${customers.length}`, sub: `${users.filter((u: any) => u.role === 'Sales Manager').length} Mgrs • ${users.filter((u: any) => u.role === 'Sales Executive').length} Execs`, pill: 'Active Org', accent: '#E11D48', bg: '#FFF1F2', path: 'M2 10 L20 13 L38 11 L56 15 L70 10 L82 6' },
                 ].map((c) => (
-                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}` }}>
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px' }}>
                     <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
-                    <div style={{ fontSize: '24px', fontWeight: 900, color: c.accent, margin: '6px 0 4px' }}>{c.value}</div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>{c.sub}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.value}</div>
+                      <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                      <span style={{ padding: '2px 9px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '11px', fontWeight: 800 }}>
+                        {c.pill}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
