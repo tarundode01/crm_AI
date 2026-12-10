@@ -574,8 +574,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
         {/* Top Bar */}
         <header
           style={{
-            background: '#FFFFFF',
-            borderBottom: '1px solid #E2E8F0',
+            background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 55%, #0D9488 100%)',
+            borderBottom: '2px solid #D4AF37',
             padding: '14px 24px',
             display: 'flex',
             alignItems: 'center',
@@ -583,21 +583,22 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             position: 'sticky',
             top: 0,
             zIndex: 20,
+            boxShadow: '0 4px 20px rgba(4, 47, 46, 0.18)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              style={{ display: 'none', background: '#F1F5F9', border: 'none', padding: '8px', borderRadius: '8px', cursor: 'pointer' }}
+              style={{ display: 'none', background: 'rgba(255,255,255,0.14)', color: '#FFF', border: 'none', padding: '8px', borderRadius: '8px', cursor: 'pointer' }}
             >
               <Menu size={18} />
             </button>
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F766E', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#99F6E4', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 {activeGroupObj?.label}
               </div>
-              <h1 style={{ margin: 0, fontSize: '19px', fontWeight: 900, color: '#0F172A' }}>
+              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#FFFFFF' }}>
                 {activeItemObj?.label || 'Business Admin Overview'}
               </h1>
             </div>
@@ -608,18 +609,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               type="button"
               onClick={fetchDashboard}
               disabled={loading}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#F1F5F9', border: '1px solid #CBD5E1', padding: '8px 12px', borderRadius: '9px', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.28)', padding: '8px 12px', borderRadius: '9px', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}
             >
               <RefreshCw size={14} /> Sync
             </button>
             <button
               type="button"
               onClick={() => setShowCreateUser(true)}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)', color: '#FFF', border: 'none', padding: '8px 14px', borderRadius: '9px', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)', color: '#FFFFFF', border: 'none', padding: '8px 14px', borderRadius: '9px', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer', boxShadow: '0 4px 12px rgba(217, 119, 6, 0.35)' }}
             >
               <UserPlus size={14} /> Add User
             </button>
-            <div style={{ padding: '6px 12px', borderRadius: '10px', background: '#F0FDFA', border: '1px solid #99F6E4', fontSize: '12px', fontWeight: 800, color: '#0F766E' }}>
+            <div style={{ padding: '6px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(253, 230, 138, 0.45)', fontSize: '12px', fontWeight: 800, color: '#FDE68A' }}>
               {admin.name || 'Business Admin'}
             </div>
           </div>
