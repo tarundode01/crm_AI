@@ -132,6 +132,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [editingUser, setEditingUser] = useState<any>(null);
   const [viewingUser, setViewingUser] = useState<any>(null);
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState<any>(null);
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -172,6 +173,12 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  useEffect(() => {
+    if (!banner) return;
+    const t = window.setTimeout(() => setBanner(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [banner]);
 
   const toggleGroup = (groupId: string) => {
     setExpandedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
@@ -1389,7 +1396,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                         <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
-                        <button type="button" disabled={saving} onClick={() => handleDeleteUser(u._id)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
+                        <button type="button" disabled={saving} onClick={() => setConfirmDeleteUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
                       </div>
                     </div>
                   ))}
@@ -1425,7 +1432,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                             <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                             <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
-                            <button type="button" disabled={saving} onClick={() => handleDeleteUser(u._id)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
+                            <button type="button" disabled={saving} onClick={() => setConfirmDeleteUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
                           </td>
                         </tr>
                       ))}
@@ -1776,6 +1783,33 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               {saving ? 'Saving...' : 'Save Monthly Target'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {confirmDeleteUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '16px' }}>
+          <div className="admin-fade-in" style={{ background: '#FFF', borderRadius: '16px', padding: '22px', width: '100%', maxWidth: '400px', boxShadow: '0 20px 40px rgba(15,23,42,0.28)' }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 900, color: '#BE123C' }}>Confirm Permanent Delete</h3>
+            <p style={{ margin: '0 0 18px', fontSize: '13px', color: '#475569' }}>
+              Are you sure you want to permanently delete <strong>{confirmDeleteUser.name}</strong> ({confirmDeleteUser.email}) from the database?
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setConfirmDeleteUser(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, cursor: 'pointer' }}>Cancel</button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={async () => {
+                  const id = confirmDeleteUser._id;
+                  setConfirmDeleteUser(null);
+                  await handleDeleteUser(id);
+                }}
+                style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', background: '#E11D48', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}
+              >
+                {saving ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
