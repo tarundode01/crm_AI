@@ -2624,8 +2624,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
       {/* Manager Team Analysis & Leaderboard Graph Modal */}
       {analysisManager && (() => {
+        const seenNames = new Set<string>();
         const teamExecs = users
           .filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === analysisManager.name || e.department === analysisManager.department))
+          .filter((e: any) => {
+            const key = String(e.name || e.email || '').trim().toLowerCase();
+            if (seenNames.has(key)) return false;
+            seenNames.add(key);
+            return true;
+          })
           .map((ex: any) => {
             const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name).length;
             const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
