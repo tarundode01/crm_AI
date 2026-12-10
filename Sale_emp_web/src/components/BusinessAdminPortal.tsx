@@ -1271,6 +1271,37 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   </div>
                 </div>
               </div>
+
+              {/* Separate Platform-Wise Lead Graphs */}
+              <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                  Separate Platform Lead Graphs ({reportPeriod})
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                  {[
+                    { name: 'Instagram', match: (s: string) => s.includes('instagram'), accent: '#E11D48', bg: '#FFF1F2' },
+                    { name: 'Facebook', match: (s: string) => s.includes('facebook'), accent: '#2563EB', bg: '#EFF6FF' },
+                    { name: 'WhatsApp', match: (s: string) => s.includes('whatsapp'), accent: '#059669', bg: '#ECFDF5' },
+                    { name: 'Website', match: (s: string) => s.includes('website') || s.includes('web'), accent: '#0D9488', bg: '#F0FDFA' },
+                    { name: 'Other Platforms', match: (s: string) => !['instagram', 'facebook', 'whatsapp', 'website', 'web'].some((k) => s.includes(k)), accent: '#7C3AED', bg: '#F5F3FF' },
+                  ].map((plat) => {
+                    const count = leads.filter((l: any) => plat.match(String(l.source || 'website').toLowerCase())).length;
+                    const pct = leads.length ? Math.round((count / leads.length) * 100) : 0;
+                    return (
+                      <div key={plat.name} className="admin-card-hover" style={{ background: plat.bg, padding: '14px', borderRadius: '12px', border: `1px solid ${plat.accent}33`, borderTop: `4px solid ${plat.accent}` }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span style={{ fontWeight: 800, fontSize: '13px', color: '#0F172A' }}>{plat.name}</span>
+                          <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFF', color: plat.accent, fontSize: '11px', fontWeight: 800 }}>{pct}%</span>
+                        </div>
+                        <div style={{ fontSize: '24px', fontWeight: 900, color: plat.accent, marginBottom: '8px' }}>{count} Leads</div>
+                        <svg width="100%" height="36" viewBox="0 0 120 36" preserveAspectRatio="none">
+                          <path d={`M0 32 L25 ${30 - Math.min(20, count * 4)} L55 ${26 - Math.min(18, count * 5)} L85 ${22 - Math.min(16, count * 5)} L120 ${count > 0 ? 6 : 30}`} fill="none" stroke={plat.accent} strokeWidth="2.5" strokeLinecap="round" />
+                        </svg>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
