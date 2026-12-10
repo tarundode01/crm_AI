@@ -1079,7 +1079,19 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
                     Pending Account Approvals ({users.filter((u: any) => u.accountStatus === 'Pending').length})
                   </h2>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <input
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search applicant..."
+                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '12px', minWidth: '180px' }}
+                    />
+                    <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '12px' }}>
+                      <option value="all">All Roles</option>
+                      <option value="Sales Executive">Sales Executive</option>
+                      <option value="Sales Manager">Sales Manager</option>
+                      <option value="Admin">Business Admin</option>
+                    </select>
                     <button type="button" onClick={() => setViewMode('table')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'table' ? '#0F766E' : '#F8FAFC', color: viewMode === 'table' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Table</button>
                     <button type="button" onClick={() => setViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'cards' ? '#0F766E' : '#F8FAFC', color: viewMode === 'cards' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cards</button>
                   </div>
@@ -1087,7 +1099,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
                 {viewMode === 'cards' ? (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
-                    {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
+                    {filteredUsers.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
                       <div key={u._id} className="admin-card-hover" style={{ background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', borderTop: '3px solid #D97706', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <div style={{ fontWeight: 800, fontSize: '14px' }}>{u.name}</div>
                         <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
@@ -1111,7 +1123,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                         </tr>
                       </thead>
                       <tbody>
-                        {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
+                        {filteredUsers.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
                           <tr key={u._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                             <td style={{ padding: '10px' }}>
                               <div style={{ fontWeight: 800 }}>{u.name}</div>
