@@ -6,6 +6,7 @@ const {
   createUserByAdmin,
   updateUserStatusByAdmin,
   deleteUserByAdmin,
+  assignLeadToManager,
   addOrgUnit,
   updateAdminConfig,
 } = require('../controllers/businessAdminController');
@@ -16,6 +17,7 @@ router.get('/dashboard', getAdminDashboard);
 router.post('/users', createUserByAdmin);
 router.patch('/users/:userId', updateUserStatusByAdmin);
 router.delete('/users/:userId', deleteUserByAdmin);
+router.patch('/leads/:leadId/assign-manager', assignLeadToManager);
 router.post('/org-structure', addOrgUnit);
 router.put('/config', updateAdminConfig);
 

@@ -239,3 +239,23 @@ exports.deleteUserByAdmin = async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 };
+
+exports.assignLeadToManager = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { leadId } = req.params;
+    const { managerId } = req.body;
+    const manager = await User.findOne({ _id: managerId, tenantId, role: 'Sales Manager' }).select('name email').lean();
+    if (!manager) return res.status(404).json({ success: false, message: 'Sales Manager not found.' });
+
+    const updated = await SalesLead.findOneAndUpdate(
+      { _id: leadId, tenantId },
+      { $set: { assignedManagerId: manager._id, assignedManagerName: manager.name, status: 'Assigned to Manager' } },
+      { new: true }
+    );
+    if (!updated) return res.status(404).json({ success: false, message: 'Lead not found.' });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};

@@ -338,6 +338,29 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
     }
   };
 
+  const handleAssignLeadToManager = async (leadId: string, managerId: string) => {
+    if (!managerId) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-admin/leads/${leadId}/assign-manager`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ managerId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Failed to assign lead to manager.' });
+        return;
+      }
+      setBanner({ type: 'success', text: `Lead assigned to ${json.data?.assignedManagerName || 'Sales Manager'}.` });
+      fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Error assigning lead.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleAddOrgUnit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newOrgUnit.name.trim()) return;
@@ -2304,8 +2327,78 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             );
           })()}
 
+          {/* 5. LEADS & MANAGER ASSIGNMENT */}
+          {activeGroup === 'sales-admin' && activeItem === 'lead-management' && (() => {
+            const mgrs = users.filter((u: any) => u.role === 'Sales Manager');
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                  {[
+                    { label: 'TOTAL LEADS', val: leads.length, sub: 'All Sources', pill: 'Incoming', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'UNASSIGNED LEADS', val: leads.filter((l: any) => !l.assignedManagerId && !l.assignedTo).length, sub: 'Needs Manager', pill: 'Pending', accent: '#D97706', bg: '#FFFBEB', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                    { label: 'ASSIGNED TO MANAGERS', val: leads.filter((l: any) => l.assignedManagerId).length, sub: `${mgrs.length} Managers`, pill: 'Distributed', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'ASSIGNED TO EXECS', val: leads.filter((l: any) => l.assignedTo).length, sub: 'Active Sales', pill: 'In Progress', accent: '#059669', bg: '#ECFDF5', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                  ].map((c) => (
+                    <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                        <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                          <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                        <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+                  <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 900 }}>Distribute Leads to Sales Managers ({leads.length})</h3>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                        <th style={{ padding: '10px' }}>Lead / Customer</th>
+                        <th style={{ padding: '10px' }}>Source</th>
+                        <th style={{ padding: '10px' }}>Assigned Manager</th>
+                        <th style={{ padding: '10px' }}>Distribute to Manager</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {leads.map((l: any) => (
+                        <tr key={l._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '10px' }}><strong>{l.name || l.company || 'Lead'}</strong><div style={{ fontSize: '11.5px', color: '#64748B' }}>{l.email || l.mobile || ''}</div></td>
+                          <td style={{ padding: '10px', fontWeight: 700 }}>{l.source || 'Website'}</td>
+                          <td style={{ padding: '10px' }}>{l.assignedManagerName || 'Unassigned'}</td>
+                          <td style={{ padding: '10px' }}>
+                            <select
+                              disabled={saving}
+                              value={l.assignedManagerId || ''}
+                              onChange={(e) => handleAssignLeadToManager(l._id, e.target.value)}
+                              style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '12px', fontWeight: 700 }}
+                            >
+                              <option value="">Select Sales Manager...</option>
+                              {mgrs.map((m: any) => (
+                                <option key={m._id} value={m._id}>{m.name} ({m.department || 'Sales'})</option>
+                              ))}
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                      {leads.length === 0 && (
+                        <tr><td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: '#64748B' }}>No leads found.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 4-15. CENTRAL ADMIN MODULES (Live Config + Live Data Tables) */}
-          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk', 'sales-manager-desk', 'pending-approvals'].includes(activeItem)) && (
+          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk', 'sales-manager-desk', 'pending-approvals'].includes(activeItem)) && !(activeGroup === 'sales-admin' && activeItem === 'lead-management') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
