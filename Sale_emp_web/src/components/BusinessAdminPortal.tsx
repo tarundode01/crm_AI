@@ -714,6 +714,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
                               const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
                               const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const exRevenue = exDeals.filter((d: any) => d.stage === 'Won').reduce((sum: number, d: any) => sum + (Number(d.value) || 0), 0);
+                              const exCalls = (data.callLogs || []).filter((c: any) => String(c.employeeId) === String(ex._id) || c.employeeName === ex.name).length;
                               const isExOpen = expandedExecId === ex._id;
                               return (
                                 <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -726,17 +728,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
                                       <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800, flexWrap: 'wrap' }}>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
                                     </div>
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1098,6 +1101,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
                               const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
                               const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const exRevenue = exDeals.filter((d: any) => d.stage === 'Won').reduce((sum: number, d: any) => sum + (Number(d.value) || 0), 0);
+                              const exCalls = (data.callLogs || []).filter((c: any) => String(c.employeeId) === String(ex._id) || c.employeeName === ex.name).length;
                               const isExOpen = expandedExecId === ex._id;
                               return (
                                 <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -1110,17 +1115,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
                                       <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800, flexWrap: 'wrap' }}>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
                                     </div>
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1614,6 +1620,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
                               const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
                               const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const exRevenue = exDeals.filter((d: any) => d.stage === 'Won').reduce((sum: number, d: any) => sum + (Number(d.value) || 0), 0);
+                              const exCalls = (data.callLogs || []).filter((c: any) => String(c.employeeId) === String(ex._id) || c.employeeName === ex.name).length;
                               const isExOpen = expandedExecId === ex._id;
                               return (
                                 <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -1626,17 +1634,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
                                       <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800, flexWrap: 'wrap' }}>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
                                     </div>
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1815,6 +1824,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
                               const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
                               const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const exRevenue = exDeals.filter((d: any) => d.stage === 'Won').reduce((sum: number, d: any) => sum + (Number(d.value) || 0), 0);
+                              const exCalls = (data.callLogs || []).filter((c: any) => String(c.employeeId) === String(ex._id) || c.employeeName === ex.name).length;
                               const isExOpen = expandedExecId === ex._id;
                               return (
                                 <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -1827,17 +1838,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
                                       <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800, flexWrap: 'wrap' }}>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
                                     </div>
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -2019,6 +2031,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name);
                               const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
                               const exQuotes = quotations.filter((q: any) => String(q.createdBy) === String(ex._id) || q.salesExecutiveName === ex.name);
+                              const exRevenue = exDeals.filter((d: any) => d.stage === 'Won').reduce((sum: number, d: any) => sum + (Number(d.value) || 0), 0);
+                              const exCalls = (data.callLogs || []).filter((c: any) => String(c.employeeId) === String(ex._id) || c.employeeName === ex.name).length;
                               const isExOpen = expandedExecId === ex._id;
                               return (
                                 <div key={ex._id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -2031,17 +2045,18 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                       <strong style={{ fontSize: '13px', color: '#0F172A' }}>{ex.name}</strong>
                                       <span style={{ fontSize: '11.5px', color: '#64748B', marginLeft: '8px' }}>{ex.email}</span>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800 }}>
+                                    <div style={{ display: 'flex', gap: '6px', fontSize: '11px', fontWeight: 800, flexWrap: 'wrap' }}>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309' }}>{exLeads.length} Leads</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#ECFDF5', color: '#047857' }}>{exDeals.length} Deals</span>
                                       <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8' }}>{exQuotes.length} Quotes</span>
+                                      <span style={{ padding: '2px 8px', borderRadius: '99px', background: '#F5F3FF', color: '#6D28D9' }}>₹{exRevenue.toLocaleString('en-IN')} Rev</span>
                                     </div>
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads:</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Deals:</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Quotations Sent:</strong> {exQuotes.length}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
