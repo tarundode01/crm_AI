@@ -436,47 +436,48 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
         .admin-card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .admin-card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08) !important; }
       `}</style>
-      {/* Sticky Enterprise Sidebar */}
+      {/* Clean Light Enterprise Sidebar */}
       <aside
         style={{
-          width: '280px',
+          width: '272px',
           flexShrink: 0,
-          background: 'linear-gradient(180deg, #042F2E 0%, #0F172A 100%)',
-          color: '#E2E8F0',
+          background: 'linear-gradient(180deg, #FFFFFF 0%, #F0FDFA 100%)',
+          color: '#0F172A',
           display: mobileMenuOpen ? 'flex' : 'flex',
           flexDirection: 'column',
           position: 'sticky',
           top: 0,
           height: '100vh',
-          borderRight: '1px solid rgba(255,255,255,0.08)',
+          borderRight: '1px solid #CCFBF1',
+          boxShadow: '4px 0 20px rgba(15, 118, 110, 0.05)',
           zIndex: 40,
         }}
       >
-        <div style={{ padding: '18px 16px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ padding: '18px 16px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#0D9488', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '38px', height: '38px', borderRadius: '11px', background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(13, 148, 136, 0.28)' }}>
               <ShieldCheck size={20} color="#FFF" />
             </div>
             <div>
-              <div style={{ fontWeight: 900, fontSize: '14px', color: '#FFF' }}>Business Admin</div>
-              <div style={{ fontSize: '11px', color: '#99F6E4' }}>Enterprise Control</div>
+              <div style={{ fontWeight: 900, fontSize: '14.5px', color: '#0F172A' }}>Business Admin</div>
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#0F766E' }}>Enterprise Control</div>
             </div>
           </div>
           {mobileMenuOpen && (
-            <button type="button" onClick={() => setMobileMenuOpen(false)} style={{ background: 'transparent', border: 'none', color: '#FFF', cursor: 'pointer' }}>
+            <button type="button" onClick={() => setMobileMenuOpen(false)} style={{ background: '#F1F5F9', border: 'none', color: '#0F172A', borderRadius: '8px', padding: '4px', cursor: 'pointer' }}>
               <X size={18} />
             </button>
           )}
         </div>
 
         <div style={{ padding: '10px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.08)', borderRadius: '9px', padding: '7px 10px' }}>
-            <Search size={14} color="#94A3B8" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: '10px', padding: '7px 10px' }}>
+            <Search size={14} color="#64748B" />
             <input
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
               placeholder="Search admin modules..."
-              style={{ background: 'transparent', border: 'none', outline: 'none', color: '#FFF', fontSize: '12px', width: '100%' }}
+              style={{ background: 'transparent', border: 'none', outline: 'none', color: '#0F172A', fontSize: '12px', width: '100%', fontWeight: 600 }}
             />
           </div>
         </div>
@@ -498,9 +499,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                     padding: '8px 10px',
                     borderRadius: '9px',
                     border: 'none',
-                    background: isGroupActive ? 'rgba(13, 148, 136, 0.22)' : 'transparent',
-                    color: isGroupActive ? '#5EEAD4' : '#CBD5E1',
-                    fontWeight: 700,
+                    background: isGroupActive ? '#CCFBF1' : 'transparent',
+                    color: isGroupActive ? '#0F766E' : '#334155',
+                    fontWeight: 800,
                     fontSize: '12.5px',
                     cursor: 'pointer',
                     textAlign: 'left',
@@ -513,7 +514,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </button>
                 {isExpanded && (
-                  <div style={{ paddingLeft: '24px', marginTop: '2px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <div style={{ paddingLeft: '22px', marginTop: '3px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                     {group.items.map((item) => {
                       const isActive = activeItem === item.id;
                       return (
@@ -524,13 +525,14 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                           style={{
                             textAlign: 'left',
                             padding: '6px 10px',
-                            borderRadius: '7px',
+                            borderRadius: '8px',
                             border: 'none',
-                            background: isActive ? '#0D9488' : 'transparent',
-                            color: isActive ? '#FFFFFF' : '#94A3B8',
-                            fontWeight: isActive ? 700 : 500,
+                            background: isActive ? 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' : 'transparent',
+                            color: isActive ? '#FFFFFF' : '#475569',
+                            fontWeight: isActive ? 700 : 600,
                             fontSize: '12px',
                             cursor: 'pointer',
+                            boxShadow: isActive ? '0 3px 8px rgba(13, 148, 136, 0.25)' : 'none',
                           }}
                         >
                           {item.label}
@@ -544,7 +546,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           })}
         </nav>
 
-        <div style={{ padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ padding: '12px', borderTop: '1px solid #E2E8F0' }}>
           <button
             type="button"
             onClick={onLogout}
@@ -556,10 +558,10 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               gap: '8px',
               padding: '9px',
               borderRadius: '9px',
-              border: '1px solid rgba(248,113,113,0.4)',
-              background: 'rgba(239,68,68,0.12)',
-              color: '#FCA5A5',
-              fontWeight: 700,
+              border: '1px solid #FECDD3',
+              background: '#FFF1F2',
+              color: '#BE123C',
+              fontWeight: 800,
               fontSize: '12.5px',
               cursor: 'pointer',
             }}
@@ -705,8 +707,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             </div>
           )}
 
-          {/* 1. DASHBOARD OVERVIEW */}
-          {(activeGroup === 'dashboard') && (
+          {/* 1A. DASHBOARD OVERVIEW */}
+          {activeGroup === 'dashboard' && activeItem === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {/* Filters + Quick Actions */}
               <div style={{ background: '#FFF', padding: '14px 18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -919,6 +921,45 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* 1B. ACTION CENTER */}
+          {activeGroup === 'dashboard' && activeItem === 'action-center' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                <h2 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                  Pending Account Approvals ({users.filter((u: any) => u.accountStatus === 'Pending').length})
+                </h2>
+                {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
+                  <div key={u._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid #F1F5F9' }}>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '13.5px' }}>{u.name} ({u.role})</div>
+                      <div style={{ fontSize: '12px', color: '#64748B' }}>{u.email}</div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
+                      <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
+                    </div>
+                  </div>
+                ))}
+                {users.filter((u: any) => u.accountStatus === 'Pending').length === 0 && (
+                  <div style={{ color: '#64748B', fontSize: '13px' }}>No pending account requests.</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 1C. REPORTS & ANALYTICS */}
+          {activeGroup === 'dashboard' && activeItem === 'reports-analytics' && (
+            <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Organization Reports & CSV Exports</h2>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => exportCsv(users, 'users-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #0D9488', background: '#F0FDFA', color: '#0F766E', fontWeight: 700, cursor: 'pointer' }}>Export Users ({users.length})</button>
+                <button type="button" onClick={() => exportCsv(customers, 'customers-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #2563EB', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, cursor: 'pointer' }}>Export Customers ({customers.length})</button>
+                <button type="button" onClick={() => exportCsv(leads, 'leads-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, cursor: 'pointer' }}>Export Leads ({leads.length})</button>
+                <button type="button" onClick={() => exportCsv(deals, 'deals-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, cursor: 'pointer' }}>Export Deals ({deals.length})</button>
               </div>
             </div>
           )}
