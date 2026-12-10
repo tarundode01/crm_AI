@@ -2644,7 +2644,35 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                 </div>
                 <button type="button" onClick={() => setAnalysisManager(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
               </div>
-              <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {teamExecs.length > 0 && (
+                  <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontWeight: 800, fontSize: '12.5px', color: '#0F172A', marginBottom: '6px' }}>Team Performance Area Graph (Top → Rank #{teamExecs.length})</div>
+                    <svg width="100%" height="95" viewBox="0 0 300 80" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="mgrAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#0D9488" stopOpacity="0.4" />
+                          <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      {(() => {
+                        const pts = teamExecs.map((x: any, i: number) => {
+                          const px = teamExecs.length === 1 ? 150 : Math.round((i / (teamExecs.length - 1)) * 300);
+                          const py = 72 - Math.round(((x.exDealsCount + x.exLeads) / maxScore) * 58);
+                          return `${px} ${py}`;
+                        });
+                        const lineD = `M${pts.join(' L')}`;
+                        const areaD = `${lineD} L300 80 L0 80 Z`;
+                        return (
+                          <>
+                            <path d={areaD} fill="url(#mgrAreaGrad)" />
+                            <path d={lineD} fill="none" stroke="#0F766E" strokeWidth="3" strokeLinecap="round" />
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+                )}
                 {teamExecs.map((ex: any, idx: number) => {
                   const pct = Math.round(((ex.exDealsCount + ex.exLeads) / maxScore) * 100);
                   return (
