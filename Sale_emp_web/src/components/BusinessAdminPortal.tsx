@@ -146,6 +146,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   });
 
   const [newOrgUnit, setNewOrgUnit] = useState({ type: 'department', name: '', code: '', headName: '' });
+  const [targetModal, setTargetModal] = useState<{ managerId: string; managerName: string; target: number } | null>(null);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
@@ -290,6 +291,31 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
       fetchDashboard();
     } catch (err: any) {
       setBanner({ type: 'error', text: err.message || 'Error updating user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveManagerTarget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetModal?.managerId) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-admin/users/${targetModal.managerId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ monthlySalesTarget: Number(targetModal.target) || 500000 }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Failed to update manager target.' });
+        return;
+      }
+      setBanner({ type: 'success', text: `Monthly target updated for ${targetModal.managerName} (₹${Number(targetModal.target).toLocaleString('en-IN')}).` });
+      setTargetModal(null);
+      fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Error updating manager target.' });
     } finally {
       setSaving(false);
     }
@@ -709,7 +735,94 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
           {/* 1A. DASHBOARD OVERVIEW */}
           {activeGroup === 'dashboard' && activeItem === 'overview' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Executive Hero Banner */}
+              <div
+                className="admin-card-hover"
+                style={{
+                  background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 55%, #0D9488 100%)',
+                  borderRadius: '16px',
+                  padding: '22px 24px',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '16px',
+                  boxShadow: '0 10px 26px rgba(4, 47, 46, 0.22)',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 900 }}>Welcome back, {admin.name || 'Business Admin'}</h2>
+                    <span style={{ padding: '3px 10px', borderRadius: '99px', background: 'rgba(253, 230, 138, 0.2)', border: '1px solid rgba(253, 230, 138, 0.5)', color: '#FDE68A', fontSize: '11px', fontWeight: 800 }}>
+                      ● Business Admin • Live
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#CCFBF1', marginTop: '4px' }}>
+                    Organization Command Center • {users.length} Users • {customers.length} Customers • {leads.length} Leads
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstMgr = users.find((u: any) => u.role === 'Sales Manager');
+                        setTargetModal({
+                          managerId: firstMgr?._id || '',
+                          managerName: firstMgr?.name || 'Sales Manager',
+                          target: firstMgr?.monthlySalesTarget || 2500000,
+                        });
+                      }}
+                      style={{ padding: '8px 14px', borderRadius: '9px', border: 'none', background: 'linear-gradient(135deg, #F59E0B, #D97706)', color: '#FFF', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}
+                    >
+                      Set Manager Target
+                    </button>
+                    <button type="button" onClick={() => selectNav('dashboard', 'action-center')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.14)', color: '#FFF', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
+                      Pending Approvals ({users.filter((u: any) => u.accountStatus === 'Pending').length})
+                    </button>
+                    <button type="button" onClick={() => selectNav('users', 'all-users')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.08)', color: '#FFF', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>
+                      Manage Users ({users.length})
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '14px', padding: '14px 18px', minWidth: '210px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#99F6E4', textTransform: 'uppercase' }}>Company Won Revenue</div>
+                  <div style={{ fontSize: '22px', fontWeight: 900, color: '#FFFFFF', marginTop: '4px' }}>
+                    ₹{Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#FDE68A', fontWeight: 700, marginTop: '2px' }}>
+                    Pipeline: ₹{Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Organization Pulse */}
+              <div style={{ background: '#FFF', padding: '10px 16px', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 900, color: '#0F766E' }}>⚡ LIVE ORGANIZATION PULSE</span>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#FFFBEB', color: '#B45309', fontSize: '11.5px', fontWeight: 800 }}>{users.filter((u: any) => u.accountStatus === 'Pending').length} Pending Approvals</span>
+                  <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#FFF1F2', color: '#BE123C', fontSize: '11.5px', fontWeight: 800 }}>{tickets.length} Open Tickets</span>
+                  <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EFF6FF', color: '#1D4ED8', fontSize: '11.5px', fontWeight: 800 }}>{leads.filter((l: any) => !l.assignedTo).length} Unassigned Leads</span>
+                  <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#ECFDF5', color: '#047857', fontSize: '11.5px', fontWeight: 800 }}>{deals.length} Active Deals</span>
+                </div>
+              </div>
+
+              {/* 4-Card Sparkline KPI Row */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+                {[
+                  { label: 'COMPANY PIPELINE', value: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${leads.length} Leads • ${deals.length} Deals`, accent: '#2563EB', bg: '#EFF6FF' },
+                  { label: 'TOTAL WON REVENUE', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `${kpis.wonDeals ?? 0} Won Deals`, accent: '#059669', bg: '#ECFDF5' },
+                  { label: 'QUOTATION PORTFOLIO', value: `${quotations.length} Quotes`, sub: `${kpis.pendingQuotations ?? 0} Pending Approval`, accent: '#D97706', bg: '#FFFBEB' },
+                  { label: 'WORKFORCE & CUSTOMERS', value: `${users.length} / ${customers.length}`, sub: `${users.filter((u: any) => u.role === 'Sales Manager').length} Mgrs • ${users.filter((u: any) => u.role === 'Sales Executive').length} Execs`, accent: '#7C3AED', bg: '#F5F3FF' },
+                ].map((c) => (
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}` }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: c.accent, margin: '6px 0 4px' }}>{c.value}</div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>{c.sub}</div>
+                  </div>
+                ))}
+              </div>
               {/* Filters + Quick Actions */}
               <div style={{ background: '#FFF', padding: '14px 18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -1419,6 +1532,44 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           )}
         </main>
       </div>
+
+      {/* Set Manager Monthly Target Modal */}
+      {targetModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
+          <form onSubmit={handleSaveManagerTarget} style={{ background: '#FFF', borderRadius: '16px', padding: '22px', width: '100%', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 900 }}>Set Manager Monthly Target</h3>
+              <button type="button" onClick={() => setTargetModal(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+            </div>
+            <select
+              required
+              value={targetModal.managerId}
+              onChange={(e) => {
+                const mgr = users.find((u: any) => u._id === e.target.value);
+                setTargetModal({ managerId: e.target.value, managerName: mgr?.name || 'Manager', target: mgr?.monthlySalesTarget || 2500000 });
+              }}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+            >
+              <option value="">Select Sales Manager</option>
+              {users.filter((u: any) => u.role === 'Sales Manager').map((m: any) => (
+                <option key={m._id} value={m._id}>{m.name} ({m.department || 'Sales'})</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              required
+              min={10000}
+              value={targetModal.target}
+              onChange={(e) => setTargetModal({ ...targetModal, target: Number(e.target.value) })}
+              placeholder="Monthly Sales Target (₹)"
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+            />
+            <button type="submit" disabled={saving || !targetModal.managerId} style={{ padding: '11px', borderRadius: '10px', border: 'none', background: '#0F766E', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
+              {saving ? 'Saving...' : 'Save Monthly Target'}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Edit User Modal */}
       {editingUser && (
