@@ -137,6 +137,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [analysisManager, setAnalysisManager] = useState<any>(null);
   const [infoExec, setInfoExec] = useState<any>(null);
   const [infoPeriod, setInfoPeriod] = useState<'Weekly' | 'Monthly' | 'Yearly' | 'Overall'>('Monthly');
+  const [approveModalUser, setApproveModalUser] = useState<any>(null);
+  const [approveManagerName, setApproveManagerName] = useState('');
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -234,13 +236,15 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
     }
   };
 
-  const handleUserStatus = async (userId: string, accountStatus: string) => {
+  const handleUserStatus = async (userId: string, accountStatus: string, reportingManagerName?: string) => {
     setSaving(true);
     try {
+      const body: Record<string, any> = { accountStatus };
+      if (reportingManagerName) body.reportingManagerName = reportingManagerName;
       const res = await fetch(`${apiBaseUrl}/business-admin/users/${userId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ accountStatus }),
+        body: JSON.stringify(body),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
@@ -1330,7 +1334,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                         <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
                         <span style={{ alignSelf: 'flex-start', padding: '2px 8px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontSize: '11px', fontWeight: 800 }}>{u.role}</span>
                         <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                          <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ flex: 1, padding: '6px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
+                          <button type="button" disabled={saving} onClick={() => { if (u.role === 'Sales Executive') { setApproveManagerName(u.reportingManagerName || users.find((m: any) => m.role === 'Sales Manager')?.name || ''); setApproveModalUser(u); } else { handleUserStatus(u._id, 'Approved'); } }} style={{ flex: 1, padding: '6px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
                           <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ flex: 1, padding: '6px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
                         </div>
                       </div>
@@ -1359,7 +1363,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                               <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: '#FEF3C7', color: '#92400E' }}>Pending</span>
                             </td>
                             <td style={{ padding: '10px', display: 'flex', gap: '8px' }}>
-                              <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
+                              <button type="button" disabled={saving} onClick={() => { if (u.role === 'Sales Executive') { setApproveManagerName(u.reportingManagerName || users.find((m: any) => m.role === 'Sales Manager')?.name || ''); setApproveModalUser(u); } else { handleUserStatus(u._id, 'Approved'); } }} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
                               <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
                             </td>
                           </tr>
@@ -1609,7 +1613,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                       <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E' }}>{u.role} • {u.department || 'General'}</div>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                         <button type="button" onClick={() => setViewingUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
-                        <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                        <button type="button" disabled={saving} onClick={() => { if (u.role === 'Sales Executive') { setApproveManagerName(u.reportingManagerName || users.find((m: any) => m.role === 'Sales Manager')?.name || ''); setApproveModalUser(u); } else { handleUserStatus(u._id, 'Approved'); } }} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                         <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                         <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
                         <button type="button" disabled={saving} onClick={() => setConfirmDeleteUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
@@ -1645,7 +1649,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                           </td>
                           <td style={{ padding: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             <button type="button" onClick={() => setViewingUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
-                        <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                        <button type="button" disabled={saving} onClick={() => { if (u.role === 'Sales Executive') { setApproveManagerName(u.reportingManagerName || users.find((m: any) => m.role === 'Sales Manager')?.name || ''); setApproveModalUser(u); } else { handleUserStatus(u._id, 'Approved'); } }} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                             <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
                             <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
                             <button type="button" disabled={saving} onClick={() => setConfirmDeleteUser(u)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
@@ -2311,7 +2315,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                           <td style={{ padding: '10px' }}><strong>{u.name}</strong><div style={{ fontSize: '11.5px', color: '#64748B' }}>{u.email}</div></td>
                           <td style={{ padding: '10px', fontWeight: 700 }}>{u.role}</td>
                           <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
-                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#059669', color: '#FFF', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                            <button type="button" disabled={saving} onClick={() => { if (u.role === 'Sales Executive') { setApproveManagerName(u.reportingManagerName || users.find((m: any) => m.role === 'Sales Manager')?.name || ''); setApproveModalUser(u); } else { handleUserStatus(u._id, 'Approved'); } }} style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#059669', color: '#FFF', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
                             <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Reject</button>
                           </td>
                         </tr>
@@ -2798,6 +2802,45 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           </div>
         );
       })()}
+
+      {/* Approve & Assign Sales Manager Modal */}
+      {approveModalUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '16px' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const uid = approveModalUser._id;
+              const mgr = approveManagerName;
+              setApproveModalUser(null);
+              await handleUserStatus(uid, 'Approved', mgr);
+            }}
+            className="admin-fade-in"
+            style={{ background: '#FFF', borderRadius: '16px', padding: '22px', width: '100%', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 20px 40px rgba(15,23,42,0.28)' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F766E' }}>Approve & Assign to Sales Manager</h3>
+              <button type="button" onClick={() => setApproveModalUser(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+            </div>
+            <div style={{ fontSize: '12.5px', color: '#475569' }}>
+              Assign <strong>{approveModalUser.name}</strong> ({approveModalUser.email}) to a Sales Manager:
+            </div>
+            <select
+              required
+              value={approveManagerName}
+              onChange={(e) => setApproveManagerName(e.target.value)}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '13px' }}
+            >
+              <option value="">Select Sales Manager...</option>
+              {users.filter((m: any) => m.role === 'Sales Manager').map((m: any) => (
+                <option key={m._id} value={m.name}>{m.name} ({m.department || 'Sales'})</option>
+              ))}
+            </select>
+            <button type="submit" disabled={saving || !approveManagerName} style={{ padding: '10px', borderRadius: '10px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
+              {saving ? 'Approving...' : 'Approve & Assign Manager'}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {confirmDeleteUser && (

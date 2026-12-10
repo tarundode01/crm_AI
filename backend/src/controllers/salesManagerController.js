@@ -35,14 +35,23 @@ exports.getManagerDashboard = async (req, res) => {
     ] = await Promise.all([
       User.find({
         tenantId,
-        role: { $in: ['Sales Executive', 'Sales Employee', 'Sales Manager'] },
+        $or: [
+          { _id: req.user._id },
+          {
+            role: { $in: ['Sales Executive', 'Sales Employee'] },
+            $or: [{ reportingManagerId: req.user._id }, { reportingManagerName: req.user.name }],
+          },
+        ],
         accountStatus: { $nin: ['Pending', 'Rejected'] },
         isActive: { $ne: false },
       })
         .select('-password -__v')
         .sort({ name: 1 })
         .lean(),
-      SalesLead.find({ tenantId })
+      SalesLead.find({
+        tenantId,
+        $or: [{ assignedManagerId: req.user._id }, { assignedManagerName: req.user.name }],
+      })
         .populate('assignedTo', 'name employeeId email availabilityStatus')
         .sort({ updatedAt: -1 })
         .limit(400)
@@ -410,12 +419,8 @@ exports.sendAnnouncement = async (req, res) => {
 // GET /api/v1/sales-manager/account-requests
 exports.getAccountRequests = async (req, res) => {
   try {
-    const tenantId = req.user.tenantId;
-    const requests = await User.find({ tenantId, role: 'Sales Executive' })
-      .select('name email mobile employeeId designation department accountStatus createdAt')
-      .sort({ createdAt: -1 })
-      .lean();
-    return res.status(200).json({ success: true, data: requests });
+    // Sales Executive account requests are handled exclusively by Business Admin
+    return res.status(200).json({ success: true, data: [] });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
