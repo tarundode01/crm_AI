@@ -135,6 +135,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [confirmDeleteUser, setConfirmDeleteUser] = useState<any>(null);
   const [expandedMgrId, setExpandedMgrId] = useState<string | null>(null);
   const [expandedExecId, setExpandedExecId] = useState<string | null>(null);
+  const [analysisManager, setAnalysisManager] = useState<any>(null);
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -704,9 +705,20 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
                             <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
                           </div>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
-                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
-                          </span>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAnalysisManager(mgr);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: '99px', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                            >
+                              Analysis & Graph
+                            </span>
+                            <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                              {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                            </span>
+                          </div>
                         </button>
                         {isMgrOpen && (
                           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
@@ -1091,9 +1103,20 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
                             <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
                           </div>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
-                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
-                          </span>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAnalysisManager(mgr);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: '99px', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                            >
+                              Analysis & Graph
+                            </span>
+                            <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                              {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                            </span>
+                          </div>
                         </button>
                         {isMgrOpen && (
                           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
@@ -1610,9 +1633,20 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
                             <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
                           </div>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
-                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
-                          </span>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAnalysisManager(mgr);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: '99px', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                            >
+                              Analysis & Graph
+                            </span>
+                            <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                              {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                            </span>
+                          </div>
                         </button>
                         {isMgrOpen && (
                           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
@@ -1814,9 +1848,20 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
                             <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
                           </div>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
-                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
-                          </span>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAnalysisManager(mgr);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: '99px', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                            >
+                              Analysis & Graph
+                            </span>
+                            <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                              {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                            </span>
+                          </div>
                         </button>
                         {isMgrOpen && (
                           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
@@ -2021,9 +2066,20 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                             <strong style={{ fontSize: '14px', color: '#1E3A8A' }}>{mgr.name}</strong>
                             <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>{mgr.department || 'Sales'}</span>
                           </div>
-                          <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
-                            {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
-                          </span>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <span
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAnalysisManager(mgr);
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: '99px', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                            >
+                              Analysis & Graph
+                            </span>
+                            <span style={{ padding: '3px 10px', borderRadius: '99px', background: '#4F46E5', color: '#FFF', fontSize: '11.5px', fontWeight: 800 }}>
+                              {mgrExecs.length} Executives {isMgrOpen ? '▲' : '▼'}
+                            </span>
+                          </div>
                         </button>
                         {isMgrOpen && (
                           <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#FFF' }}>
@@ -2172,6 +2228,56 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           </form>
         </div>
       )}
+
+      {/* Manager Team Analysis & Leaderboard Graph Modal */}
+      {analysisManager && (() => {
+        const teamExecs = users
+          .filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === analysisManager.name || e.department === analysisManager.department))
+          .map((ex: any) => {
+            const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name).length;
+            const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name);
+            const exRev = exDeals.filter((d: any) => d.stage === 'Won').reduce((s: number, d: any) => s + (Number(d.value) || 0), 0);
+            return { ...ex, exLeads, exDealsCount: exDeals.length, exRev };
+          })
+          .sort((a: any, b: any) => b.exRev - a.exRev || b.exDealsCount - a.exDealsCount || b.exLeads - a.exLeads);
+        const maxScore = Math.max(1, ...teamExecs.map((x: any) => x.exDealsCount + x.exLeads));
+        return (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '16px' }}>
+            <div className="admin-fade-in" style={{ background: '#FFF', borderRadius: '18px', overflow: 'hidden', width: '100%', maxWidth: '620px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 48px rgba(4,47,46,0.28)' }}>
+              <div style={{ background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)', padding: '16px 20px', borderBottom: '2px solid #D4AF37', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#FFF' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>{analysisManager.name} — Team Performance & Ranking</h3>
+                  <div style={{ fontSize: '11.5px', color: '#99F6E4' }}>{teamExecs.length} Sales Executives • Ranked by Revenue & Deals</div>
+                </div>
+                <button type="button" onClick={() => setAnalysisManager(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+              </div>
+              <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {teamExecs.map((ex: any, idx: number) => {
+                  const pct = Math.round(((ex.exDealsCount + ex.exLeads) / maxScore) * 100);
+                  return (
+                    <div key={ex._id} style={{ padding: '12px', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ padding: '2px 8px', borderRadius: '99px', background: idx === 0 ? '#FEF3C7' : '#E2E8F0', color: idx === 0 ? '#B45309' : '#334155', fontWeight: 900, fontSize: '11px' }}>#{idx + 1}</span>
+                          <strong style={{ fontSize: '13.5px' }}>{ex.name}</strong>
+                          <span style={{ fontSize: '11.5px', color: '#64748B' }}>{ex.email}</span>
+                        </div>
+                        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F766E' }}>
+                          ₹{ex.exRev.toLocaleString('en-IN')} • {ex.exDealsCount} Deals • {ex.exLeads} Leads
+                        </div>
+                      </div>
+                      <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #0F766E, #0D9488)', borderRadius: '99px' }} />
+                      </div>
+                    </div>
+                  );
+                })}
+                {teamExecs.length === 0 && <div style={{ color: '#64748B', fontSize: '13px' }}>No Sales Executives under this manager.</div>}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Delete Confirmation Modal */}
       {confirmDeleteUser && (
