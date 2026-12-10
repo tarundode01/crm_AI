@@ -1051,16 +1051,25 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           {/* 1B. ACTION CENTER */}
           {activeGroup === 'dashboard' && activeItem === 'action-center' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
                 {[
-                  { label: 'Pending Account Approvals', val: users.filter((u: any) => u.accountStatus === 'Pending').length, accent: '#D97706', bg: '#FFFBEB' },
-                  { label: 'Pending Quotations', val: quotations.filter((q: any) => q.status === 'Pending Approval').length, accent: '#7C3AED', bg: '#F5F3FF' },
-                  { label: 'Open Support Tickets', val: tickets.length, accent: '#E11D48', bg: '#FFF1F2' },
-                  { label: 'Unassigned Leads', val: leads.filter((l: any) => !l.assignedTo).length, accent: '#0D9488', bg: '#F0FDFA' },
+                  { label: 'PENDING ACCOUNT APPROVALS', val: users.filter((u: any) => u.accountStatus === 'Pending').length, sub: 'Awaiting Review', pill: 'Action Needed', accent: '#D97706', bg: '#FFFBEB', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'PENDING QUOTATIONS', val: quotations.filter((q: any) => q.status === 'Pending Approval').length, sub: `${quotations.length} Total Quotes`, pill: 'Approvals', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 18 L20 15 L40 13 L60 8 L82 4' },
+                  { label: 'OPEN SUPPORT TICKETS', val: tickets.length, sub: 'Support Queue', pill: 'Live Queue', accent: '#E11D48', bg: '#FFF1F2', path: 'M2 12 L22 14 L42 10 L62 15 L82 7' },
+                  { label: 'UNASSIGNED LEADS', val: leads.filter((l: any) => !l.assignedTo).length, sub: `${leads.length} Total Leads`, pill: 'Lead Routing', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 19 L22 14 L42 15 L62 9 L82 3' },
                 ].map((c) => (
-                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${c.accent}33`, borderLeft: `4px solid ${c.accent}` }}>
-                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>{c.label}</div>
-                    <div style={{ fontSize: '24px', fontWeight: 900, color: c.accent, marginTop: '4px' }}>{c.val}</div>
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                      <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                    </div>
                   </div>
                 ))}
               </div>
