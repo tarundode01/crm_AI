@@ -3,22 +3,15 @@ import {
   Activity,
   BarChart3,
   Bell,
-  Building2,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  CreditCard,
-  Database,
   Download,
   FileText,
   Filter,
-  HelpCircle,
-  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
   Menu,
-  MessageSquare,
   Plus,
   RefreshCw,
   Search,
@@ -26,10 +19,8 @@ import {
   ShieldCheck,
   Sliders,
   TrendingUp,
-  UserCheck,
   UserPlus,
   Users,
-  Workflow,
   X,
 } from 'lucide-react';
 
@@ -54,181 +45,65 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     id: 'dashboard',
-    label: '1. Dashboard',
+    label: 'Overview',
     icon: <LayoutDashboard size={16} />,
     items: [
-      { id: 'overview', label: 'Overview' },
+      { id: 'overview', label: 'Dashboard Overview' },
       { id: 'action-center', label: 'Action Center' },
-      { id: 'recent-activities', label: 'Recent Activities' },
+      { id: 'reports-analytics', label: 'Reports & Analytics' },
     ],
   },
   {
     id: 'users',
-    label: '2. User Management',
+    label: 'People & Org',
     icon: <Users size={16} />,
     items: [
-      { id: 'all-users', label: 'All Users' },
-      { id: 'sales-managers', label: 'Sales Managers' },
-      { id: 'sales-executives', label: 'Sales Executives' },
-      { id: 'customers-dir', label: 'Customers' },
-      { id: 'invitations', label: 'Invitations' },
+      { id: 'all-users', label: 'User Directory' },
       { id: 'account-requests', label: 'Account Requests' },
+      { id: 'departments', label: 'Departments & Teams' },
+      { id: 'role-management', label: 'Roles & Permissions' },
     ],
   },
   {
-    id: 'organization',
-    label: '3. Organization',
-    icon: <Building2 size={16} />,
+    id: 'portals',
+    label: 'Portal Controls',
+    icon: <ShieldCheck size={16} />,
     items: [
-      { id: 'departments', label: 'Departments' },
-      { id: 'teams', label: 'Teams' },
-      { id: 'branches', label: 'Branches' },
-      { id: 'hierarchy', label: 'Reporting Hierarchy' },
-    ],
-  },
-  {
-    id: 'roles',
-    label: '4. Roles & Permissions',
-    icon: <KeyRound size={16} />,
-    items: [
-      { id: 'role-management', label: 'Role Management' },
-      { id: 'module-permissions', label: 'Module Permissions' },
-      { id: 'dashboard-access', label: 'Dashboard Access' },
-      { id: 'data-visibility', label: 'Data Visibility' },
-      { id: 'permission-history', label: 'Permission History' },
-    ],
-  },
-  {
-    id: 'customer-admin',
-    label: '5. Customer Admin',
-    icon: <UserCheck size={16} />,
-    items: [
-      { id: 'customer-accounts', label: 'Customer Accounts' },
-      { id: 'customer-portal-settings', label: 'Customer Portal Settings' },
-      { id: 'registration-settings', label: 'Registration Settings' },
-      { id: 'customer-access', label: 'Customer Access Control' },
+      { id: 'customer-portal-settings', label: 'Customer Portal' },
+      { id: 'sales-exec-desk', label: 'Sales Executive Desk' },
+      { id: 'sales-manager-desk', label: 'Sales Manager Desk' },
+      { id: 'pending-approvals', label: 'Approval Center' },
     ],
   },
   {
     id: 'sales-admin',
-    label: '6. Sales Admin',
+    label: 'CRM Operations',
     icon: <TrendingUp size={16} />,
     items: [
-      { id: 'lead-management', label: 'Lead Management' },
-      { id: 'lead-sources', label: 'Lead Sources' },
-      { id: 'assignment-rules', label: 'Assignment Rules' },
-      { id: 'pipeline-config', label: 'Pipeline Configuration' },
-      { id: 'deal-admin', label: 'Deal Administration' },
-      { id: 'products-services', label: 'Products & Services' },
-      { id: 'quotation-settings', label: 'Quotation Settings' },
-    ],
-  },
-  {
-    id: 'activities',
-    label: '7. Activities & Comms',
-    icon: <MessageSquare size={16} />,
-    items: [
-      { id: 'tasks-admin', label: 'Tasks' },
-      { id: 'followups-admin', label: 'Follow-ups' },
-      { id: 'calls-admin', label: 'Calls' },
-      { id: 'meetings-admin', label: 'Meetings' },
-      { id: 'unified-inbox', label: 'Unified Inbox' },
-      { id: 'comms-settings', label: 'Communication Settings' },
-    ],
-  },
-  {
-    id: 'approvals',
-    label: '8. Approval Center',
-    icon: <CheckCircle2 size={16} />,
-    items: [
-      { id: 'pending-approvals', label: 'Pending Approvals' },
-      { id: 'approval-rules', label: 'Approval Rules' },
-      { id: 'approval-history', label: 'Approval History' },
-    ],
-  },
-  {
-    id: 'reports',
-    label: '9. Reports & Analytics',
-    icon: <BarChart3 size={16} />,
-    items: [
-      { id: 'user-reports', label: 'User Reports' },
-      { id: 'customer-reports', label: 'Customer Reports' },
-      { id: 'lead-reports', label: 'Lead Reports' },
-      { id: 'sales-reports', label: 'Sales Reports' },
-      { id: 'activity-reports', label: 'Activity Reports' },
-      { id: 'performance-reports', label: 'Performance Reports' },
-    ],
-  },
-  {
-    id: 'automation',
-    label: '10. Automation & API',
-    icon: <Workflow size={16} />,
-    items: [
-      { id: 'workflow-builder', label: 'Workflow Builder' },
-      { id: 'automation-rules', label: 'Automation Rules' },
-      { id: 'connected-integrations', label: 'Connected Integrations' },
-      { id: 'api-webhooks', label: 'API & Webhooks' },
-      { id: 'integration-logs', label: 'Integration Logs' },
-    ],
-  },
-  {
-    id: 'data',
-    label: '11. Data Management',
-    icon: <Database size={16} />,
-    items: [
-      { id: 'import-data', label: 'Import Data' },
-      { id: 'export-data', label: 'Export Data' },
-      { id: 'data-quality', label: 'Data Quality' },
-      { id: 'duplicate-records', label: 'Duplicate Records' },
-      { id: 'documents-admin', label: 'Documents' },
-      { id: 'data-retention', label: 'Data Retention' },
+      { id: 'lead-management', label: 'Leads & Assignment' },
+      { id: 'pipeline-config', label: 'Pipeline & Deals' },
+      { id: 'products-services', label: 'Products & Quotations' },
+      { id: 'workflow-builder', label: 'Automation & API' },
     ],
   },
   {
     id: 'security',
-    label: '12. Security & Audit',
+    label: 'Security & Data',
     icon: <Shield size={16} />,
     items: [
-      { id: 'security-settings', label: 'Security Settings' },
-      { id: 'login-history', label: 'Login History' },
-      { id: 'active-sessions', label: 'Active Sessions' },
-      { id: 'audit-logs', label: 'Audit Logs' },
-      { id: 'security-incidents', label: 'Security Incidents' },
+      { id: 'audit-logs', label: 'Audit & Security' },
+      { id: 'export-data', label: 'Data Import & Export' },
+      { id: 'sla-escalations', label: 'SLA & Notifications' },
     ],
   },
   {
     id: 'configuration',
-    label: '13. Configuration',
+    label: 'Settings & Plan',
     icon: <Sliders size={16} />,
     items: [
-      { id: 'custom-fields', label: 'Custom Fields' },
-      { id: 'crm-settings', label: 'CRM Settings' },
-      { id: 'notifications-config', label: 'Notifications' },
-      { id: 'sla-escalations', label: 'SLA & Escalations' },
       { id: 'org-settings', label: 'Organization Settings' },
-    ],
-  },
-  {
-    id: 'usage',
-    label: '14. Usage & Plan',
-    icon: <CreditCard size={16} />,
-    items: [
-      { id: 'plan-overview', label: 'Plan Overview' },
-      { id: 'user-limits', label: 'User Limits' },
-      { id: 'storage-usage', label: 'Storage Usage' },
-      { id: 'integration-usage', label: 'Integration Usage' },
-    ],
-  },
-  {
-    id: 'support',
-    label: '15. Support & Account',
-    icon: <HelpCircle size={16} />,
-    items: [
-      { id: 'internal-support', label: 'Internal Support' },
-      { id: 'my-profile', label: 'My Profile' },
-      { id: 'account-security', label: 'Account Security' },
-      { id: 'preferences', label: 'Preferences' },
-      { id: 'help-support', label: 'Help & Support' },
+      { id: 'plan-overview', label: 'Subscription & Usage' },
+      { id: 'my-profile', label: 'Support & My Account' },
     ],
   },
 ];
@@ -720,8 +595,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button type="button" onClick={() => setShowCreateUser(true)} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #0D9488', background: '#F0FDFA', color: '#0F766E', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>+ Add Employee</button>
-                  <button type="button" onClick={() => selectNav('organization', 'departments')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Create Department</button>
-                  <button type="button" onClick={() => selectNav('roles', 'role-management')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Manage Permissions</button>
+                  <button type="button" onClick={() => selectNav('users', 'departments')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Create Department</button>
+                  <button type="button" onClick={() => selectNav('users', 'role-management')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Manage Permissions</button>
                   <button type="button" onClick={() => exportCsv(users, 'crm-users.csv')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export Users</button>
                 </div>
               </div>
@@ -776,7 +651,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           )}
 
           {/* 2. USER MANAGEMENT */}
-          {activeGroup === 'users' && (
+          {activeGroup === 'users' && activeItem !== 'departments' && (
             <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'space-between', marginBottom: '14px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', flex: 1 }}>
@@ -847,7 +722,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           )}
 
           {/* 3. ORGANIZATION MANAGEMENT */}
-          {activeGroup === 'organization' && (
+          {(activeGroup === 'organization' || activeItem === 'departments') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <form onSubmit={handleAddOrgUnit} style={{ background: '#FFF', padding: '16px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end' }}>
                 <div>
