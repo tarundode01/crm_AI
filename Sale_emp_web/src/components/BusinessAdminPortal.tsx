@@ -1307,30 +1307,61 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
           {/* 2. USER MANAGEMENT */}
           {activeGroup === 'users' && activeItem !== 'departments' && (
-            <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'space-between', marginBottom: '14px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', flex: 1 }}>
-                  <input
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Search name, email, mobile, ID..."
-                    style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', minWidth: '240px', fontSize: '13px' }}
-                  />
-                  <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '9px', border: '1px solid #CBD5E1', fontSize: '12.5px' }}>
-                    <option value="all">All Roles</option>
-                    <option value="Admin">Business Admin</option>
-                    <option value="Sales Manager">Sales Manager</option>
-                    <option value="Sales Executive">Sales Executive</option>
-                    <option value="Customer Portal User">Customer</option>
-                  </select>
-                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '9px', border: '1px solid #CBD5E1', fontSize: '12.5px' }}>
-                    <option value="all">All Statuses</option>
-                    <option value="Approved">Active / Approved</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Suspended">Suspended</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* 4 Sparkline KPI Cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                {[
+                  { label: 'TOTAL USERS', val: users.length, sub: `${filteredUsers.length} Shown`, pill: 'Directory', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'ACTIVE / APPROVED', val: users.filter((u: any) => u.accountStatus !== 'Pending' && u.accountStatus !== 'Suspended' && u.accountStatus !== 'Inactive').length, sub: 'Verified Access', pill: 'Active', accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                  { label: 'PENDING APPROVALS', val: users.filter((u: any) => u.accountStatus === 'Pending').length, sub: 'Awaiting Review', pill: 'Pending', accent: '#D97706', bg: '#FFFBEB', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'SUSPENDED / INACTIVE', val: users.filter((u: any) => u.accountStatus === 'Suspended' || u.accountStatus === 'Inactive').length, sub: 'Restricted', pill: 'Blocked', accent: '#E11D48', bg: '#FFF1F2', path: 'M2 12 L22 14 L42 10 L62 15 L82 7' },
+                ].map((c) => (
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                      <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'space-between', marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', flex: 1 }}>
+                    <input
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search name, email, mobile, ID..."
+                      style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', minWidth: '220px', fontSize: '13px' }}
+                    />
+                    <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '9px', border: '1px solid #CBD5E1', fontSize: '12.5px' }}>
+                      <option value="all">All Roles</option>
+                      <option value="Admin">Business Admin</option>
+                      <option value="Sales Manager">Sales Manager</option>
+                      <option value="Sales Executive">Sales Executive</option>
+                      <option value="Customer Portal User">Customer</option>
+                    </select>
+                    <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '9px', border: '1px solid #CBD5E1', fontSize: '12.5px' }}>
+                      <option value="all">All Statuses</option>
+                      <option value="Approved">Active / Approved</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Suspended">Suspended</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
+                    <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: '9px', border: '1px solid #CBD5E1', fontSize: '12.5px' }}>
+                      <option value="all">All Departments</option>
+                      {(config.departments || []).map((d: any) => (
+                        <option key={d.name} value={d.name}>{d.name}</option>
+                      ))}
+                    </select>
+                  </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button type="button" onClick={() => setViewMode('table')} style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: viewMode === 'table' ? '#0F766E' : '#F8FAFC', color: viewMode === 'table' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Table</button>
                   <button type="button" onClick={() => setViewMode('cards')} style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: viewMode === 'cards' ? '#0F766E' : '#F8FAFC', color: viewMode === 'cards' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Cards</button>
@@ -1402,6 +1433,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   </table>
                 </div>
               )}
+            </div>
               {/* Leads by Source & Manager-wise Team Graph */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
                 <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
