@@ -928,24 +928,79 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
           {/* 1B. ACTION CENTER */}
           {activeGroup === 'dashboard' && activeItem === 'action-center' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                <h2 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
-                  Pending Account Approvals ({users.filter((u: any) => u.accountStatus === 'Pending').length})
-                </h2>
-                {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
-                  <div key={u._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid #F1F5F9' }}>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: '13.5px' }}>{u.name} ({u.role})</div>
-                      <div style={{ fontSize: '12px', color: '#64748B' }}>{u.email}</div>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
-                      <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
-                    </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                {[
+                  { label: 'Pending Account Approvals', val: users.filter((u: any) => u.accountStatus === 'Pending').length, accent: '#D97706', bg: '#FFFBEB' },
+                  { label: 'Pending Quotations', val: quotations.filter((q: any) => q.status === 'Pending Approval').length, accent: '#7C3AED', bg: '#F5F3FF' },
+                  { label: 'Open Support Tickets', val: tickets.length, accent: '#E11D48', bg: '#FFF1F2' },
+                  { label: 'Unassigned Leads', val: leads.filter((l: any) => !l.assignedTo).length, accent: '#0D9488', bg: '#F0FDFA' },
+                ].map((c) => (
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '12px', border: `1px solid ${c.accent}33`, borderLeft: `4px solid ${c.accent}` }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>{c.label}</div>
+                    <div style={{ fontSize: '24px', fontWeight: 900, color: c.accent, marginTop: '4px' }}>{c.val}</div>
                   </div>
                 ))}
+              </div>
+
+              <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                  <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                    Pending Account Approvals ({users.filter((u: any) => u.accountStatus === 'Pending').length})
+                  </h2>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button type="button" onClick={() => setViewMode('table')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'table' ? '#0F766E' : '#F8FAFC', color: viewMode === 'table' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Table</button>
+                    <button type="button" onClick={() => setViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'cards' ? '#0F766E' : '#F8FAFC', color: viewMode === 'cards' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cards</button>
+                  </div>
+                </div>
+
+                {viewMode === 'cards' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+                    {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
+                      <div key={u._id} className="admin-card-hover" style={{ background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', borderTop: '3px solid #D97706', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ fontWeight: 800, fontSize: '14px' }}>{u.name}</div>
+                        <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
+                        <span style={{ alignSelf: 'flex-start', padding: '2px 8px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontSize: '11px', fontWeight: 800 }}>{u.role}</span>
+                        <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                          <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ flex: 1, padding: '6px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
+                          <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ flex: 1, padding: '6px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                      <thead>
+                        <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                          <th style={{ padding: '10px' }}>Applicant</th>
+                          <th style={{ padding: '10px' }}>Role</th>
+                          <th style={{ padding: '10px' }}>Status</th>
+                          <th style={{ padding: '10px' }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {users.filter((u: any) => u.accountStatus === 'Pending').map((u: any) => (
+                          <tr key={u._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: '10px' }}>
+                              <div style={{ fontWeight: 800 }}>{u.name}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748B' }}>{u.email}</div>
+                            </td>
+                            <td style={{ padding: '10px', fontWeight: 700 }}>{u.role}</td>
+                            <td style={{ padding: '10px' }}>
+                              <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: '#FEF3C7', color: '#92400E' }}>Pending</span>
+                            </td>
+                            <td style={{ padding: '10px', display: 'flex', gap: '8px' }}>
+                              <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#059669', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Approve</button>
+                              <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Reject</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {users.filter((u: any) => u.accountStatus === 'Pending').length === 0 && (
-                  <div style={{ color: '#64748B', fontSize: '13px' }}>No pending account requests.</div>
+                  <div style={{ color: '#64748B', fontSize: '13px', padding: '12px 0' }}>No pending account requests.</div>
                 )}
               </div>
             </div>
