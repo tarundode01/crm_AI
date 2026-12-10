@@ -471,8 +471,10 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
       <style>{`
         @keyframes adminShimmer { 0% { background-position: -600px 0; } 100% { background-position: 600px 0; } }
         @keyframes adminFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes adminBarGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
         .admin-shimmer { background: linear-gradient(90deg, #E2E8F0 25%, #F8FAFC 50%, #E2E8F0 75%); background-size: 1200px 100%; animation: adminShimmer 1.4s infinite linear; }
         .admin-fade-in { animation: adminFadeIn 0.25s ease-out both; }
+        .admin-bar-grow { transform-origin: left; animation: adminBarGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .admin-card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .admin-card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08) !important; }
       `}</style>
@@ -2587,8 +2589,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                           ₹{ex.exRev.toLocaleString('en-IN')} • {ex.exDealsCount} Deals • {ex.exLeads} Leads
                         </div>
                       </div>
-                      <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #0F766E, #0D9488)', borderRadius: '99px' }} />
+                      <div style={{ height: '10px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
+                        <div className="admin-bar-grow" style={{ width: `${pct}%`, height: '100%', background: idx === 0 ? 'linear-gradient(90deg, #F59E0B, #D97706)' : idx === 1 ? 'linear-gradient(90deg, #2563EB, #60A5FA)' : 'linear-gradient(90deg, #0F766E, #2DD4BF)', borderRadius: '99px' }} />
                       </div>
                     </div>
                   );
