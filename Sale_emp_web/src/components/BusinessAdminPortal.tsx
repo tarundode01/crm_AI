@@ -127,6 +127,8 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [editingUser, setEditingUser] = useState<any>(null);
 
   // Modals / Forms
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -231,6 +233,59 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
         return;
       }
       setBanner({ type: 'success', text: `User status updated to ${accountStatus}.` });
+      fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Error updating user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-admin/users/${userId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Failed to delete user.' });
+        return;
+      }
+      setBanner({ type: 'success', text: 'User deleted permanently.' });
+      fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Error deleting user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEditUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser?._id) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-admin/users/${editingUser._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: editingUser.name,
+          mobile: editingUser.mobile,
+          role: editingUser.role,
+          department: editingUser.department,
+          designation: editingUser.designation,
+          accountStatus: editingUser.accountStatus,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Failed to update user.' });
+        return;
+      }
+      setBanner({ type: 'success', text: `Updated ${editingUser.name} successfully.` });
+      setEditingUser(null);
       fetchDashboard();
     } catch (err: any) {
       setBanner({ type: 'error', text: err.message || 'Error updating user.' });
@@ -588,6 +643,63 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             >
               <span>{banner.text}</span>
               <button type="button" onClick={() => setBanner(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+              {/* Leads by Source & Manager-wise Team Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Source ({leads.length} Total)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {Object.entries(
+                      leads.reduce((acc: Record<string, number>, l: any) => {
+                        const src = l.source || 'Website';
+                        acc[src] = (acc[src] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([src, cnt]: [string, any], i) => {
+                      const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48', '#059669'];
+                      const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                      return (
+                        <div key={src} style={{ fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '4px' }}>
+                            <span>{src}</span>
+                            <span>{cnt} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '7px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length], borderRadius: '99px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {leads.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No leads recorded yet.</div>}
+                  </div>
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Manager-wise Team & Executives
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                      const execCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department)).length;
+                      return (
+                        <div key={mgr._id} style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '13px' }}>{mgr.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{mgr.department || 'Sales'}</div>
+                          </div>
+                          <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontWeight: 800, fontSize: '12px' }}>
+                            {execCount} Executives
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -686,6 +798,63 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   </div>
                 </div>
               </div>
+              {/* Leads by Source & Manager-wise Team Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Source ({leads.length} Total)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {Object.entries(
+                      leads.reduce((acc: Record<string, number>, l: any) => {
+                        const src = l.source || 'Website';
+                        acc[src] = (acc[src] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([src, cnt]: [string, any], i) => {
+                      const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48', '#059669'];
+                      const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                      return (
+                        <div key={src} style={{ fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '4px' }}>
+                            <span>{src}</span>
+                            <span>{cnt} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '7px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length], borderRadius: '99px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {leads.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No leads recorded yet.</div>}
+                  </div>
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Manager-wise Team & Executives
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                      const execCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department)).length;
+                      return (
+                        <div key={mgr._id} style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '13px' }}>{mgr.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{mgr.department || 'Sales'}</div>
+                          </div>
+                          <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontWeight: 800, fontSize: '12px' }}>
+                            {execCount} Executives
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -715,47 +884,133 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                     <option value="Inactive">Inactive</option>
                   </select>
                 </div>
-                <button type="button" onClick={() => exportCsv(filteredUsers, 'users-directory.csv')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>
-                  <Download size={14} /> Export CSV
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="button" onClick={() => setViewMode('table')} style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: viewMode === 'table' ? '#0F766E' : '#F8FAFC', color: viewMode === 'table' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Table</button>
+                  <button type="button" onClick={() => setViewMode('cards')} style={{ padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: viewMode === 'cards' ? '#0F766E' : '#F8FAFC', color: viewMode === 'cards' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>Cards</button>
+                  <button type="button" onClick={() => exportCsv(filteredUsers, 'users-directory.csv')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', borderRadius: '9px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12.5px', cursor: 'pointer' }}>
+                    <Download size={14} /> Export CSV
+                  </button>
+                </div>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
-                      <th style={{ padding: '10px' }}>User</th>
-                      <th style={{ padding: '10px' }}>Role</th>
-                      <th style={{ padding: '10px' }}>Department</th>
-                      <th style={{ padding: '10px' }}>Status</th>
-                      <th style={{ padding: '10px' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredUsers.map((u: any) => (
-                      <tr key={u._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '10px' }}>
-                          <div style={{ fontWeight: 800 }}>{u.name}</div>
-                          <div style={{ fontSize: '11.5px', color: '#64748B' }}>{u.email} {u.employeeId ? `• ${u.employeeId}` : ''}</div>
-                        </td>
-                        <td style={{ padding: '10px', fontWeight: 700 }}>{u.role}</td>
-                        <td style={{ padding: '10px' }}>{u.department || '—'}</td>
-                        <td style={{ padding: '10px' }}>
-                          <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: u.accountStatus === 'Approved' ? '#DCFCE7' : u.accountStatus === 'Pending' ? '#FEF3C7' : '#FEE2E2', color: u.accountStatus === 'Approved' ? '#166534' : u.accountStatus === 'Pending' ? '#92400E' : '#991B1B' }}>
-                            {u.accountStatus || 'Approved'}
-                          </span>
-                        </td>
-                        <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
-                          <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Activate</button>
-                          <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
-                        </td>
+              {viewMode === 'cards' ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px' }}>
+                  {filteredUsers.map((u: any) => (
+                    <div key={u._id} className="admin-card-hover" style={{ background: '#F8FAFC', padding: '14px', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: '14px' }}>{u.name}</strong>
+                        <span style={{ padding: '2px 8px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: u.accountStatus === 'Approved' ? '#DCFCE7' : u.accountStatus === 'Pending' ? '#FEF3C7' : '#FEE2E2', color: u.accountStatus === 'Approved' ? '#166534' : u.accountStatus === 'Pending' ? '#92400E' : '#991B1B' }}>
+                          {u.accountStatus || 'Approved'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#475569' }}>{u.email}</div>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F766E' }}>{u.role} • {u.department || 'General'}</div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                        <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                        <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
+                        <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
+                        <button type="button" disabled={saving} onClick={() => handleDeleteUser(u._id)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                        <th style={{ padding: '10px' }}>User</th>
+                        <th style={{ padding: '10px' }}>Role</th>
+                        <th style={{ padding: '10px' }}>Department</th>
+                        <th style={{ padding: '10px' }}>Status</th>
+                        <th style={{ padding: '10px' }}>Actions</th>
                       </tr>
-                    ))}
-                    {filteredUsers.length === 0 && (
-                      <tr><td colSpan={5} style={{ padding: '20px', textAlign: 'center', color: '#64748B' }}>No matching users found.</td></tr>
+                    </thead>
+                    <tbody>
+                      {filteredUsers.map((u: any) => (
+                        <tr key={u._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '10px' }}>
+                            <div style={{ fontWeight: 800 }}>{u.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{u.email} {u.employeeId ? `• ${u.employeeId}` : ''}</div>
+                          </td>
+                          <td style={{ padding: '10px', fontWeight: 700 }}>{u.role}</td>
+                          <td style={{ padding: '10px' }}>{u.department || '—'}</td>
+                          <td style={{ padding: '10px' }}>
+                            <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: u.accountStatus === 'Approved' ? '#DCFCE7' : u.accountStatus === 'Pending' ? '#FEF3C7' : '#FEE2E2', color: u.accountStatus === 'Approved' ? '#166534' : u.accountStatus === 'Pending' ? '#92400E' : '#991B1B' }}>
+                              {u.accountStatus || 'Approved'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                            <button type="button" disabled={saving} onClick={() => setEditingUser({ ...u })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
+                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#92400E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
+                            <button type="button" disabled={saving} onClick={() => handleDeleteUser(u._id)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredUsers.length === 0 && (
+                        <tr><td colSpan={5} style={{ padding: '20px', textAlign: 'center', color: '#64748B' }}>No matching users found.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {/* Leads by Source & Manager-wise Team Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Source ({leads.length} Total)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {Object.entries(
+                      leads.reduce((acc: Record<string, number>, l: any) => {
+                        const src = l.source || 'Website';
+                        acc[src] = (acc[src] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([src, cnt]: [string, any], i) => {
+                      const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48', '#059669'];
+                      const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                      return (
+                        <div key={src} style={{ fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '4px' }}>
+                            <span>{src}</span>
+                            <span>{cnt} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '7px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length], borderRadius: '99px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {leads.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No leads recorded yet.</div>}
+                  </div>
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Manager-wise Team & Executives
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                      const execCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department)).length;
+                      return (
+                        <div key={mgr._id} style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '13px' }}>{mgr.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{mgr.department || 'Sales'}</div>
+                          </div>
+                          <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontWeight: 800, fontSize: '12px' }}>
+                            {execCount} Executives
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
                     )}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -805,6 +1060,63 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                       <strong>{t.name}</strong> — {t.managerName || 'Manager'} ({t.department || 'Sales'})
                     </div>
                   ))}
+                </div>
+              </div>
+              {/* Leads by Source & Manager-wise Team Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Source ({leads.length} Total)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {Object.entries(
+                      leads.reduce((acc: Record<string, number>, l: any) => {
+                        const src = l.source || 'Website';
+                        acc[src] = (acc[src] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([src, cnt]: [string, any], i) => {
+                      const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48', '#059669'];
+                      const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                      return (
+                        <div key={src} style={{ fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '4px' }}>
+                            <span>{src}</span>
+                            <span>{cnt} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '7px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length], borderRadius: '99px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {leads.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No leads recorded yet.</div>}
+                  </div>
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Manager-wise Team & Executives
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                      const execCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department)).length;
+                      return (
+                        <div key={mgr._id} style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '13px' }}>{mgr.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{mgr.department || 'Sales'}</div>
+                          </div>
+                          <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontWeight: 800, fontSize: '12px' }}>
+                            {execCount} Executives
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -885,10 +1197,98 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                   </div>
                 )}
               </div>
+              {/* Leads by Source & Manager-wise Team Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Source ({leads.length} Total)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {Object.entries(
+                      leads.reduce((acc: Record<string, number>, l: any) => {
+                        const src = l.source || 'Website';
+                        acc[src] = (acc[src] || 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([src, cnt]: [string, any], i) => {
+                      const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48', '#059669'];
+                      const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                      return (
+                        <div key={src} style={{ fontSize: '12.5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '4px' }}>
+                            <span>{src}</span>
+                            <span>{cnt} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '7px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length], borderRadius: '99px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {leads.length === 0 && <div style={{ fontSize: '12.5px', color: '#64748B' }}>No leads recorded yet.</div>}
+                  </div>
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Manager-wise Team & Executives
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {users.filter((u: any) => u.role === 'Sales Manager').map((mgr: any) => {
+                      const execCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === mgr.name || e.department === mgr.department)).length;
+                      return (
+                        <div key={mgr._id} style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: '13px' }}>{mgr.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>{mgr.department || 'Sales'}</div>
+                          </div>
+                          <span style={{ padding: '4px 10px', borderRadius: '99px', background: '#EEF2FF', color: '#4338CA', fontWeight: 800, fontSize: '12px' }}>
+                            {execCount} Executives
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {users.filter((u: any) => u.role === 'Sales Manager').length === 0 && (
+                      <div style={{ fontSize: '12.5px', color: '#64748B' }}>No Sales Managers found.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
+          <form onSubmit={handleSaveEditUser} style={{ background: '#FFF', borderRadius: '16px', padding: '22px', width: '100%', maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 900 }}>Edit User Profile</h3>
+              <button type="button" onClick={() => setEditingUser(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+            </div>
+            <input required placeholder="Full Name" value={editingUser.name || ''} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+            <input placeholder="Mobile" value={editingUser.mobile || ''} onChange={(e) => setEditingUser({ ...editingUser, mobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+            <select value={editingUser.role || 'Sales Executive'} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
+              <option value="Sales Executive">Sales Executive</option>
+              <option value="Sales Manager">Sales Manager</option>
+              <option value="Admin">Business Admin</option>
+              <option value="Customer Portal User">Customer</option>
+            </select>
+            <input placeholder="Department" value={editingUser.department || ''} onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+            <input placeholder="Designation" value={editingUser.designation || ''} onChange={(e) => setEditingUser({ ...editingUser, designation: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+            <select value={editingUser.accountStatus || 'Approved'} onChange={(e) => setEditingUser({ ...editingUser, accountStatus: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
+              <option value="Approved">Approved</option>
+              <option value="Pending">Pending</option>
+              <option value="Suspended">Suspended</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+            <button type="submit" disabled={saving} style={{ marginTop: '6px', padding: '11px', borderRadius: '10px', border: 'none', background: '#0F766E', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Create User Modal */}
       {showCreateUser && (

@@ -151,12 +151,17 @@ exports.updateUserStatusByAdmin = async (req, res) => {
   try {
     const tenantId = req.tenantId;
     const { userId } = req.params;
-    const { isActive, accountStatus } = req.body;
+    const { isActive, accountStatus, name, mobile, role, department, designation } = req.body;
     const update = {};
     if (typeof isActive === 'boolean') update.isActive = isActive;
     if (accountStatus) update.accountStatus = accountStatus;
+    if (name) update.name = name;
+    if (mobile !== undefined) update.mobile = mobile;
+    if (role) update.role = role;
+    if (department !== undefined) update.department = department;
+    if (designation !== undefined) update.designation = designation;
 
-    const updated = await User.findOneAndUpdate({ _id: userId, tenantId }, { $set: update }, { new: true }).select('name email role isActive accountStatus');
+    const updated = await User.findOneAndUpdate({ _id: userId, tenantId }, { $set: update }, { new: true }).select('-password');
     if (!updated) return res.status(404).json({ success: false, message: 'User not found.' });
 
     await BusinessAdminConfig.updateOne(
@@ -204,6 +209,29 @@ exports.updateAdminConfig = async (req, res) => {
     cfg.auditLogs.push({ actorName: req.user.name, action: 'Settings Updated', target: 'Organization Config', details: 'Updated SLA / Access / Profile' });
     await cfg.save();
     return res.status(200).json({ success: true, data: cfg });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteUserByAdmin = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { userId } = req.params;
+    const deleted = await User.findOneAndDelete({ _id: userId, tenantId });
+    if (!deleted) return res.status(404).json({ success: false, message: 'User not found.' });
+    await BusinessAdminConfig.updateOne(
+      { tenantId },
+      {
+        $push: {
+          auditLogs: {
+            $each: [{ actorName: req.user.name, action: 'User Deleted', target: deleted.email, details: `Role: ${deleted.role}` }],
+            $slice: -100,
+          },
+        },
+      }
+    );
+    return res.status(200).json({ success: true, message: 'User deleted.' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

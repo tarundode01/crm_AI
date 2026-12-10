@@ -5,6 +5,7 @@ const {
   getAdminDashboard,
   createUserByAdmin,
   updateUserStatusByAdmin,
+  deleteUserByAdmin,
   addOrgUnit,
   updateAdminConfig,
 } = require('../controllers/businessAdminController');
@@ -14,6 +15,7 @@ router.use(protect, authorize('Admin', 'Business Admin', 'Owner', 'Super Admin')
 router.get('/dashboard', getAdminDashboard);
 router.post('/users', createUserByAdmin);
 router.patch('/users/:userId', updateUserStatusByAdmin);
+router.delete('/users/:userId', deleteUserByAdmin);
 router.post('/org-structure', addOrgUnit);
 router.put('/config', updateAdminConfig);
 
