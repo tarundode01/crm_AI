@@ -737,9 +737,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {Array.from(new Set(exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`))).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls:</strong> {exCalls} • <strong>Follow-ups:</strong> {(data.followUps || []).filter((f: any) => String(f.employeeId) === String(ex._id)).length} • <strong>Quotes:</strong> {exQuotes.length} • <strong>Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1124,9 +1124,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {Array.from(new Set(exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`))).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls:</strong> {exCalls} • <strong>Follow-ups:</strong> {(data.followUps || []).filter((f: any) => String(f.employeeId) === String(ex._id)).length} • <strong>Quotes:</strong> {exQuotes.length} • <strong>Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1643,9 +1643,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {Array.from(new Set(exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`))).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls:</strong> {exCalls} • <strong>Follow-ups:</strong> {(data.followUps || []).filter((f: any) => String(f.employeeId) === String(ex._id)).length} • <strong>Quotes:</strong> {exQuotes.length} • <strong>Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -1847,9 +1847,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {Array.from(new Set(exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`))).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls:</strong> {exCalls} • <strong>Follow-ups:</strong> {(data.followUps || []).filter((f: any) => String(f.employeeId) === String(ex._id)).length} • <strong>Quotes:</strong> {exQuotes.length} • <strong>Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
@@ -2054,9 +2054,9 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                                   </button>
                                   {isExOpen && (
                                     <div style={{ padding: '10px 12px', background: '#FFF', fontSize: '12px', color: '#334155', borderTop: '1px solid #F1F5F9' }}>
-                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {exLeads.map((l: any) => l.name || l.company || l.email).join(', ') || 'None assigned yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`).join(', ') || 'No deals yet'}</div>
-                                      <div style={{ marginTop: '4px' }}><strong>Calls Logged:</strong> {exCalls} • <strong>Quotations Sent:</strong> {exQuotes.length} • <strong>Total Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
+                                      <div><strong>Handled Clients / Leads ({exLeads.length}):</strong> {Array.from(new Set(exLeads.map((l: any) => l.name || l.company || l.email).filter(Boolean))).join(', ') || 'None assigned yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Active / Confirmed Deals ({exDeals.length}):</strong> {Array.from(new Set(exDeals.map((d: any) => `${d.title || d.name} (${d.stage})`))).join(', ') || 'No deals yet'}</div>
+                                      <div style={{ marginTop: '4px' }}><strong>Calls:</strong> {exCalls} • <strong>Follow-ups:</strong> {(data.followUps || []).filter((f: any) => String(f.employeeId) === String(ex._id)).length} • <strong>Quotes:</strong> {exQuotes.length} • <strong>Won Revenue:</strong> ₹{exRevenue.toLocaleString('en-IN')}</div>
                                     </div>
                                   )}
                                 </div>
