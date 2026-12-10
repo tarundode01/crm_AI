@@ -2237,8 +2237,75 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             );
           })()}
 
+          {/* 4D. APPROVAL CENTER */}
+          {activeGroup === 'portals' && activeItem === 'pending-approvals' && (() => {
+            const pendingAccounts = filteredUsers.filter((u: any) => u.accountStatus === 'Pending');
+            const pendingQuotes = quotations.filter((q: any) => q.status === 'Pending Approval' || q.status === 'Pending');
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                  {[
+                    { label: 'PENDING ACCOUNTS', val: pendingAccounts.length, sub: 'User Access', pill: 'Review', accent: '#D97706', bg: '#FFFBEB', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'PENDING QUOTATIONS', val: pendingQuotes.length, sub: `${quotations.length} Total Quotes`, pill: 'Pricing', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                    { label: 'APPROVED USERS', val: users.filter((u: any) => u.accountStatus === 'Approved').length, sub: 'Active Staff', pill: 'Verified', accent: '#059669', bg: '#ECFDF5', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'AUDIT LOGS', val: (config.auditLogs || []).length, sub: 'Governance', pill: 'Tracked', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                  ].map((c) => (
+                    <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                        <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                          <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                        <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Pending Account Approvals ({pendingAccounts.length})</h3>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search applicant..." style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '12px' }} />
+                      <button type="button" onClick={() => setViewMode('table')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'table' ? '#0F766E' : '#F8FAFC', color: viewMode === 'table' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Table</button>
+                      <button type="button" onClick={() => setViewMode('cards')} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: viewMode === 'cards' ? '#0F766E' : '#F8FAFC', color: viewMode === 'cards' ? '#FFF' : '#0F172A', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Cards</button>
+                    </div>
+                  </div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                        <th style={{ padding: '10px' }}>Applicant</th>
+                        <th style={{ padding: '10px' }}>Role</th>
+                        <th style={{ padding: '10px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pendingAccounts.map((u: any) => (
+                        <tr key={u._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '10px' }}><strong>{u.name}</strong><div style={{ fontSize: '11.5px', color: '#64748B' }}>{u.email}</div></td>
+                          <td style={{ padding: '10px', fontWeight: 700 }}>{u.role}</td>
+                          <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
+                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Approved')} style={{ padding: '5px 10px', borderRadius: '6px', border: 'none', background: '#059669', color: '#FFF', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Approve</button>
+                            <button type="button" disabled={saving} onClick={() => handleUserStatus(u._id, 'Suspended')} style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>Reject</button>
+                          </td>
+                        </tr>
+                      ))}
+                      {pendingAccounts.length === 0 && (
+                        <tr><td colSpan={3} style={{ padding: '16px', textAlign: 'center', color: '#64748B' }}>No pending account approvals.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 4-15. CENTRAL ADMIN MODULES (Live Config + Live Data Tables) */}
-          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk', 'sales-manager-desk'].includes(activeItem)) && (
+          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk', 'sales-manager-desk', 'pending-approvals'].includes(activeItem)) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
