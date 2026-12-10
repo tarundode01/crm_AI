@@ -2046,8 +2046,82 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             </div>
           )}
 
+          {/* 4B. SALES EXECUTIVE DESK ADMINISTRATION */}
+          {activeGroup === 'portals' && activeItem === 'sales-exec-desk' && (() => {
+            const execs = users.filter((u: any) => u.role === 'Sales Executive');
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                  {[
+                    { label: 'SALES EXECUTIVES', val: execs.length, sub: `${execs.filter((e: any) => e.accountStatus === 'Approved').length} Active`, pill: 'Workforce', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'ASSIGNED LEADS', val: leads.filter((l: any) => l.assignedTo).length, sub: `${leads.length} Total Leads`, pill: 'Workload', accent: '#D97706', bg: '#FFFBEB', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                    { label: 'ACTIVE DEALS', val: deals.length, sub: `${kpis.wonDeals ?? 0} Won`, pill: 'Pipeline', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'TOTAL QUOTATIONS', val: quotations.length, sub: 'Exec Proposals', pill: 'Quotes', accent: '#059669', bg: '#ECFDF5', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                  ].map((c) => (
+                    <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                        <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                          <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                        <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Sales Executive Workload & Performance ({execs.length})</h3>
+                    <button type="button" onClick={() => exportCsv(execs, 'sales-executives.csv')} style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export CSV</button>
+                  </div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                        <th style={{ padding: '10px' }}>Executive</th>
+                        <th style={{ padding: '10px' }}>Leads / Deals</th>
+                        <th style={{ padding: '10px' }}>Target</th>
+                        <th style={{ padding: '10px' }}>Status</th>
+                        <th style={{ padding: '10px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {execs.map((ex: any) => {
+                        const exLeads = leads.filter((l: any) => String(l.assignedTo) === String(ex._id) || l.assignedToName === ex.name).length;
+                        const exDeals = deals.filter((d: any) => String(d.ownerId) === String(ex._id) || d.ownerName === ex.name).length;
+                        return (
+                          <tr key={ex._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: '10px' }}>
+                              <div style={{ fontWeight: 800 }}>{ex.name}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748B' }}>{ex.email}</div>
+                            </td>
+                            <td style={{ padding: '10px', fontWeight: 700 }}>{exLeads} Leads • {exDeals} Deals</td>
+                            <td style={{ padding: '10px', fontWeight: 700 }}>₹{Number(ex.monthlySalesTarget || 500000).toLocaleString('en-IN')}</td>
+                            <td style={{ padding: '10px' }}>
+                              <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: ex.accountStatus === 'Approved' ? '#DCFCE7' : '#FEF3C7', color: ex.accountStatus === 'Approved' ? '#166534' : '#92400E' }}>
+                                {ex.accountStatus || 'Approved'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
+                              <button type="button" onClick={() => setViewingUser(ex)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
+                              <button type="button" onClick={() => setEditingUser({ ...ex })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 4-15. CENTRAL ADMIN MODULES (Live Config + Live Data Tables) */}
-          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && activeItem === 'customer-portal-settings') && (
+          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk'].includes(activeItem)) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
