@@ -2159,8 +2159,81 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
             );
           })()}
 
+          {/* 4C. SALES MANAGER DESK ADMINISTRATION */}
+          {activeGroup === 'portals' && activeItem === 'sales-manager-desk' && (() => {
+            const mgrs = users.filter((u: any) => u.role === 'Sales Manager');
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                  {[
+                    { label: 'SALES MANAGERS', val: mgrs.length, sub: `${mgrs.filter((m: any) => m.accountStatus === 'Approved').length} Active`, pill: 'Leadership', accent: '#1D4ED8', bg: '#EFF6FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'TEAM EXECUTIVES', val: users.filter((u: any) => u.role === 'Sales Executive').length, sub: 'Managed Staff', pill: 'Teams', accent: '#0D9488', bg: '#F0FDFA', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                    { label: 'TEAM PIPELINE', val: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${deals.length} Deals`, pill: 'Pipeline', accent: '#059669', bg: '#ECFDF5', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                    { label: 'MAX DISCOUNT LIMIT', val: `${config.maxDiscountPercent ?? 15}%`, sub: 'Delegated Authority', pill: 'Policy', accent: '#D97706', bg: '#FFFBEB', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                  ].map((c) => (
+                    <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                        <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                          <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                        <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Sales Managers & Authority ({mgrs.length})</h3>
+                    <button type="button" onClick={() => exportCsv(mgrs, 'sales-managers.csv')} style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export CSV</button>
+                  </div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead>
+                      <tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}>
+                        <th style={{ padding: '10px' }}>Manager</th>
+                        <th style={{ padding: '10px' }}>Team Size</th>
+                        <th style={{ padding: '10px' }}>Monthly Target</th>
+                        <th style={{ padding: '10px' }}>Status</th>
+                        <th style={{ padding: '10px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mgrs.map((m: any) => {
+                        const teamCount = users.filter((e: any) => e.role === 'Sales Executive' && (e.reportingManagerName === m.name || e.department === m.department)).length;
+                        return (
+                          <tr key={m._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                            <td style={{ padding: '10px' }}>
+                              <div style={{ fontWeight: 800 }}>{m.name}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748B' }}>{m.email} • {m.department || 'Sales'}</div>
+                            </td>
+                            <td style={{ padding: '10px', fontWeight: 700 }}>{teamCount} Executives</td>
+                            <td style={{ padding: '10px', fontWeight: 700 }}>₹{Number(m.monthlySalesTarget || 2500000).toLocaleString('en-IN')}</td>
+                            <td style={{ padding: '10px' }}>
+                              <span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: '#DCFCE7', color: '#166534' }}>{m.accountStatus || 'Approved'}</span>
+                            </td>
+                            <td style={{ padding: '10px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                              <button type="button" onClick={() => setAnalysisManager(m)} style={{ padding: '4px 8px', borderRadius: '6px', border: 'none', background: '#0F766E', color: '#FFF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Analysis & Graph</button>
+                              <button type="button" onClick={() => setTargetModal({ managerId: m._id, managerName: m.name, target: m.monthlySalesTarget || 2500000 })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FDE68A', background: '#FFFBEB', color: '#B45309', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Set Target</button>
+                              <button type="button" onClick={() => setViewingUser(m)} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #99F6E4', background: '#F0FDFA', color: '#0F766E', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>View</button>
+                              <button type="button" onClick={() => setEditingUser({ ...m })} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #93C5FD', background: '#EFF6FF', color: '#1E40AF', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Edit</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 4-15. CENTRAL ADMIN MODULES (Live Config + Live Data Tables) */}
-          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk'].includes(activeItem)) && (
+          {!['dashboard', 'users', 'organization'].includes(activeGroup) && !(activeGroup === 'portals' && ['customer-portal-settings', 'sales-exec-desk', 'sales-manager-desk'].includes(activeItem)) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
