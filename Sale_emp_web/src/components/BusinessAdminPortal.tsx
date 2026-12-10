@@ -1778,31 +1778,36 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
       {/* Edit User Modal */}
       {editingUser && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
-          <form onSubmit={handleSaveEditUser} style={{ background: '#FFF', borderRadius: '16px', padding: '22px', width: '100%', maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 900 }}>Edit User Profile</h3>
-              <button type="button" onClick={() => setEditingUser(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
+          <form onSubmit={handleSaveEditUser} className="admin-fade-in" style={{ background: '#FFF', borderRadius: '18px', overflow: 'hidden', width: '100%', maxWidth: '470px', boxShadow: '0 24px 48px rgba(4,47,46,0.28)' }}>
+            <div style={{ background: 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)', padding: '16px 20px', borderBottom: '2px solid #D4AF37', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#FFF' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Edit User Profile</h3>
+                <div style={{ fontSize: '11.5px', color: '#99F6E4' }}>{editingUser.email}</div>
+              </div>
+              <button type="button" onClick={() => setEditingUser(null)} style={{ background: 'rgba(255,255,255,0.16)', color: '#FFF', border: 'none', borderRadius: '8px', width: '28px', height: '28px', cursor: 'pointer', fontWeight: 900 }}>✕</button>
             </div>
-            <input required placeholder="Full Name" value={editingUser.name || ''} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-            <input placeholder="Mobile" value={editingUser.mobile || ''} onChange={(e) => setEditingUser({ ...editingUser, mobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-            <select value={editingUser.role || 'Sales Executive'} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
-              <option value="Sales Executive">Sales Executive</option>
-              <option value="Sales Manager">Sales Manager</option>
-              <option value="Admin">Business Admin</option>
-              <option value="Customer Portal User">Customer</option>
-            </select>
-            <input placeholder="Department" value={editingUser.department || ''} onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-            <input placeholder="Designation" value={editingUser.designation || ''} onChange={(e) => setEditingUser({ ...editingUser, designation: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-            <select value={editingUser.accountStatus || 'Approved'} onChange={(e) => setEditingUser({ ...editingUser, accountStatus: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
-              <option value="Approved">Approved</option>
-              <option value="Pending">Pending</option>
-              <option value="Suspended">Suspended</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-            <button type="submit" disabled={saving} style={{ marginTop: '6px', padding: '11px', borderRadius: '10px', border: 'none', background: '#0F766E', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
+            <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <input required placeholder="Full Name" value={editingUser.name || ''} onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <input placeholder="Mobile" value={editingUser.mobile || ''} onChange={(e) => setEditingUser({ ...editingUser, mobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <select value={editingUser.role || 'Sales Executive'} onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }}>
+                <option value="Sales Executive">Sales Executive</option>
+                <option value="Sales Manager">Sales Manager</option>
+                <option value="Admin">Business Admin</option>
+                <option value="Customer Portal User">Customer</option>
+              </select>
+              <input placeholder="Department" value={editingUser.department || ''} onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <input placeholder="Designation" value={editingUser.designation || ''} onChange={(e) => setEditingUser({ ...editingUser, designation: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }} />
+              <select value={editingUser.accountStatus || 'Approved'} onChange={(e) => setEditingUser({ ...editingUser, accountStatus: e.target.value })} style={{ padding: '9px 12px', borderRadius: '9px', border: '1.5px solid #CBD5E1', background: '#F8FAFC' }}>
+                <option value="Approved">Approved</option>
+                <option value="Pending">Pending</option>
+                <option value="Suspended">Suspended</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+              <button type="submit" disabled={saving} style={{ marginTop: '6px', padding: '11px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)', color: '#FFF', fontWeight: 800, cursor: 'pointer', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.28)' }}>
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
           </form>
         </div>
       )}
