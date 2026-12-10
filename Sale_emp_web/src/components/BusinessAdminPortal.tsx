@@ -125,6 +125,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
   const [dateFilter, setDateFilter] = useState('This Month');
   const [deptFilter, setDeptFilter] = useState('all');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'org' | 'sales' | 'governance'>('all');
+  const [reportPeriod, setReportPeriod] = useState<'Weekly' | 'Monthly' | 'Yearly' | 'Overall'>('Monthly');
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -1152,13 +1153,123 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
 
           {/* 1C. REPORTS & ANALYTICS */}
           {activeGroup === 'dashboard' && activeItem === 'reports-analytics' && (
-            <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Organization Reports & CSV Exports</h2>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="button" onClick={() => exportCsv(users, 'users-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #0D9488', background: '#F0FDFA', color: '#0F766E', fontWeight: 700, cursor: 'pointer' }}>Export Users ({users.length})</button>
-                <button type="button" onClick={() => exportCsv(customers, 'customers-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #2563EB', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, cursor: 'pointer' }}>Export Customers ({customers.length})</button>
-                <button type="button" onClick={() => exportCsv(leads, 'leads-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, cursor: 'pointer' }}>Export Leads ({leads.length})</button>
-                <button type="button" onClick={() => exportCsv(deals, 'deals-report.csv')} style={{ padding: '9px 14px', borderRadius: '9px', border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, cursor: 'pointer' }}>Export Deals ({deals.length})</button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Period Selector + Exports */}
+              <div style={{ background: '#FFF', padding: '14px 18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', gap: '6px', background: '#F1F5F9', padding: '4px', borderRadius: '10px' }}>
+                  {(['Weekly', 'Monthly', 'Yearly', 'Overall'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setReportPeriod(p)}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: reportPeriod === p ? '#0F766E' : 'transparent',
+                        color: reportPeriod === p ? '#FFFFFF' : '#475569',
+                        fontWeight: 800,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => exportCsv(users, 'users-report.csv')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #0D9488', background: '#F0FDFA', color: '#0F766E', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export Users ({users.length})</button>
+                  <button type="button" onClick={() => exportCsv(customers, 'customers-report.csv')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #2563EB', background: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export Customers ({customers.length})</button>
+                  <button type="button" onClick={() => exportCsv(leads, 'leads-report.csv')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export Leads ({leads.length})</button>
+                  <button type="button" onClick={() => exportCsv(deals, 'deals-report.csv')} style={{ padding: '7px 12px', borderRadius: '9px', border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>Export Deals ({deals.length})</button>
+                </div>
+              </div>
+
+              {/* 4 Sparkline KPI Cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+                {[
+                  { label: 'TOTAL LEADS', value: leads.length, sub: `${reportPeriod} Scope`, pill: 'All Platforms', accent: '#D97706', bg: '#FFFBEB', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'TOTAL DEALS', value: deals.length, sub: `${kpis.wonDeals ?? 0} Won Deals`, pill: 'Pipeline', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 17 L22 15 L42 11 L62 7 L82 4' },
+                  { label: 'TOTAL REVENUE', value: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `Pipeline: ₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, pill: 'Revenue', accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                  { label: 'COMPANY POSITION', value: deals.length ? `${Math.round(((kpis.wonDeals ?? 0) / deals.length) * 100)}% Win` : 'Active', sub: `${customers.length} Customers • ${users.length} Staff`, pill: 'Growth', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 15 L22 13 L42 9 L62 8 L82 3' },
+                ].map((c) => (
+                  <div key={c.label} className="admin-card-hover" style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '22px', fontWeight: 900, color: c.accent }}>{c.value}</div>
+                      <svg width="84" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10.5px', fontWeight: 800 }}>{c.pill}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Platform Pie Chart + Revenue Area Graph */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Leads by Platform ({reportPeriod})
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                    <svg width="120" height="120" viewBox="0 0 36 36">
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#E2E8F0" strokeWidth="4" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#0D9488" strokeWidth="4" strokeDasharray="45 55" strokeDashoffset="25" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#2563EB" strokeWidth="4" strokeDasharray="30 70" strokeDashoffset="80" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#D97706" strokeWidth="4" strokeDasharray="25 75" strokeDashoffset="50" />
+                    </svg>
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {Object.entries(
+                        leads.reduce((acc: Record<string, number>, l: any) => {
+                          const src = l.source || 'Website';
+                          acc[src] = (acc[src] || 0) + 1;
+                          return acc;
+                        }, {})
+                      ).map(([src, cnt]: [string, any], i) => {
+                        const colors = ['#0D9488', '#2563EB', '#D97706', '#7C3AED', '#E11D48'];
+                        const pct = leads.length ? Math.round((cnt / leads.length) * 100) : 0;
+                        return (
+                          <div key={src} style={{ fontSize: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                              <span>{src}</span>
+                              <span>{cnt} ({pct}%)</span>
+                            </div>
+                            <div style={{ height: '6px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden', marginTop: '3px' }}>
+                              <div style={{ width: `${pct}%`, height: '100%', background: colors[i % colors.length] }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {leads.length === 0 && <div style={{ fontSize: '12px', color: '#64748B' }}>No leads recorded yet.</div>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Revenue & Deals Area Graph */}
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', color: '#0F172A' }}>
+                    Deals & Revenue Area Trend ({reportPeriod})
+                  </div>
+                  <svg width="100%" height="140" viewBox="0 0 300 100" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="adminAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0D9488" stopOpacity="0.38" />
+                        <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M0 85 L50 70 L100 75 L150 48 L200 55 L250 28 L300 15 L300 100 L0 100 Z" fill="url(#adminAreaGrad)" />
+                    <path d="M0 85 L50 70 L100 75 L150 48 L200 55 L250 28 L300 15" fill="none" stroke="#0F766E" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginTop: '8px' }}>
+                    <span>Active Deals: {deals.length}</span>
+                    <span>Won Deals: {kpis.wonDeals ?? 0}</span>
+                    <span>Total Revenue: ₹{Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
