@@ -3,7 +3,8 @@ const Customer = require('../models/Customer');
 const SalesLead = require('../models/SalesLead');
 const SalesDeal = require('../models/SalesDeal');
 const SupportTicket = require('../models/SupportTicket');
-const { SalesQuotation, SalesFollowUp, SalesTask, SalesCallLog } = require('../models/SalesWorkspaceAssets');
+const SalesQuotation = require('../models/Quotation');
+const { FollowUp: SalesFollowUp, CallLog: SalesCallLog } = require('../models/SalesWorkspaceAssets');
 const BusinessAdminConfig = require('../models/BusinessAdminConfig');
 
 async function getOrCreateConfig(tenantId) {
@@ -36,7 +37,7 @@ exports.getAdminDashboard = async (req, res) => {
       SalesDeal.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SalesQuotation.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SalesFollowUp.find({ tenantId }).lean(),
-      SalesTask.find({ tenantId }).lean(),
+      Promise.resolve([]),
       SalesCallLog.find({ tenantId }).lean(),
       SupportTicket.find({ tenantId }).lean(),
       getOrCreateConfig(tenantId),
