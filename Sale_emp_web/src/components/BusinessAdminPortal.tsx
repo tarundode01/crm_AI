@@ -638,30 +638,52 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
                 ))}
               </div>
 
-              {/* Visual Bar Chart */}
-              <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <BarChart3 size={17} color="#0F766E" /> Organization Activity Breakdown ({dateFilter})
+              {/* Visual Charts Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <BarChart3 size={17} color="#0F766E" /> Organization Activity Breakdown ({dateFilter})
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+                    {[
+                      { name: 'Users', count: users.length, max: Math.max(users.length, 10), grad: 'linear-gradient(90deg, #0D9488, #2DD4BF)' },
+                      { name: 'Customers', count: customers.length, max: Math.max(customers.length, 10), grad: 'linear-gradient(90deg, #2563EB, #60A5FA)' },
+                      { name: 'Leads', count: leads.length, max: Math.max(leads.length, 10), grad: 'linear-gradient(90deg, #D97706, #FBBF24)' },
+                      { name: 'Deals', count: deals.length, max: Math.max(deals.length, 10), grad: 'linear-gradient(90deg, #7C3AED, #A78BFA)' },
+                      { name: 'Quotations', count: quotations.length, max: Math.max(quotations.length, 10), grad: 'linear-gradient(90deg, #059669, #34D399)' },
+                      { name: 'Tickets', count: tickets.length, max: Math.max(tickets.length, 10), grad: 'linear-gradient(90deg, #E11D48, #FB7185)' },
+                    ].map((bar) => (
+                      <div key={bar.name} style={{ background: '#F8FAFC', padding: '10px 12px', borderRadius: '10px', border: '1px solid #F1F5F9' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 800, marginBottom: '6px' }}>
+                          <span>{bar.name}</span>
+                          <span>{bar.count}</span>
+                        </div>
+                        <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
+                          <div style={{ width: `${Math.min(100, (bar.count / bar.max) * 100)}%`, height: '100%', background: bar.grad, borderRadius: '99px', transition: 'width 0.4s ease' }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
-                  {[
-                    { name: 'Users', count: users.length, max: Math.max(users.length, 10), color: '#0D9488' },
-                    { name: 'Customers', count: customers.length, max: Math.max(customers.length, 10), color: '#2563EB' },
-                    { name: 'Leads', count: leads.length, max: Math.max(leads.length, 10), color: '#D97706' },
-                    { name: 'Deals', count: deals.length, max: Math.max(deals.length, 10), color: '#7C3AED' },
-                    { name: 'Quotations', count: quotations.length, max: Math.max(quotations.length, 10), color: '#059669' },
-                    { name: 'Tickets', count: tickets.length, max: Math.max(tickets.length, 10), color: '#E11D48' },
-                  ].map((bar) => (
-                    <div key={bar.name} style={{ background: '#F8FAFC', padding: '12px', borderRadius: '10px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 800, marginBottom: '6px' }}>
-                        <span>{bar.name}</span>
-                        <span>{bar.count}</span>
-                      </div>
-                      <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
-                        <div style={{ width: `${Math.min(100, (bar.count / bar.max) * 100)}%`, height: '100%', background: bar.color, borderRadius: '99px' }} />
-                      </div>
+
+                {/* Role & Pipeline Donut */}
+                <div className="admin-card-hover" style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div style={{ fontWeight: 900, fontSize: '15px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <TrendingUp size={17} color="#7C3AED" /> Workforce & Pipeline Mix
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                    <svg width="120" height="120" viewBox="0 0 36 36">
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#E2E8F0" strokeWidth="3.5" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#0D9488" strokeWidth="3.5" strokeDasharray="40 60" strokeDashoffset="25" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#6366F1" strokeWidth="3.5" strokeDasharray="35 65" strokeDashoffset="85" />
+                      <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F59E0B" strokeWidth="3.5" strokeDasharray="25 75" strokeDashoffset="50" />
+                    </svg>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px', fontWeight: 700 }}>
+                      <div><span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: '#0D9488', marginRight: '8px' }} />Active Users: {users.length}</div>
+                      <div><span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: '#6366F1', marginRight: '8px' }} />Customers: {customers.length}</div>
+                      <div><span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: '#F59E0B', marginRight: '8px' }} />Leads & Deals: {leads.length + deals.length}</div>
                     </div>
-                  ))}
+                  </div>
                 </div>
               </div>
             </div>
