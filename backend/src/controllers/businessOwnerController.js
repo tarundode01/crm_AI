@@ -73,7 +73,8 @@ exports.getOwnerDashboard = async (req, res) => {
 exports.appointBusinessAdmin = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { name, email, password, mobile, department, designation } = req.body;
+    const { name, email, password, mobile, department, designation, role } = req.body;
+    const allowedRole = ['Admin', 'Sales Manager', 'Sales Executive'].includes(role) ? role : 'Admin';
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
     }
@@ -86,10 +87,10 @@ exports.appointBusinessAdmin = async (req, res) => {
       email: String(email).toLowerCase(),
       password,
       mobile,
-      role: 'Admin',
-      employeeId: `ADM-${Date.now().toString().slice(-5)}`,
+      role: allowedRole,
+      employeeId: `${allowedRole === 'Admin' ? 'ADM' : allowedRole === 'Sales Manager' ? 'MGR' : 'EMP'}-${Date.now().toString().slice(-5)}`,
       department: department || 'Administration',
-      designation: designation || 'Business Admin',
+      designation: designation || allowedRole,
       accountStatus: 'Approved',
       permissions: ['view', 'create', 'edit', 'export', 'approve', 'assign'],
     });

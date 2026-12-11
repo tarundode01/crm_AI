@@ -97,7 +97,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   const [dateFilter, setDateFilter] = useState('This Month');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'company' | 'sales' | 'finance'>('all');
   const [showAddAdmin, setShowAddAdmin] = useState(false);
-  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration' });
+  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
   const [companyForm, setCompanyForm] = useState({ name: '', gstin: '', industry: '', address: '', officialEmail: '', officialMobile: '', website: '' });
 
   const fetchDashboard = useCallback(async () => {
@@ -165,7 +165,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       }
       setBanner({ type: 'success', text: `Business Admin ${newAdmin.name} appointed.` });
       setShowAddAdmin(false);
-      setNewAdmin({ name: '', email: '', password: '', mobile: '', department: 'Administration' });
+      setNewAdmin({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
       fetchDashboard();
     } catch (err: any) {
       setBanner({ type: 'error', text: err.message || 'Error appointing admin.' });
@@ -515,6 +515,11 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
             <input required type="email" placeholder="Work Email *" value={newAdmin.email} onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
             <input required type="password" placeholder="Password *" value={newAdmin.password} onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
             <input placeholder="Mobile" value={newAdmin.mobile} onChange={(e) => setNewAdmin({ ...newAdmin, mobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+            <select value={newAdmin.role} onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
+              <option value="Admin">Business Admin</option>
+              <option value="Sales Manager">Sales Manager</option>
+              <option value="Sales Executive">Sales Executive</option>
+            </select>
             <button type="submit" disabled={saving} style={{ padding: '10px', borderRadius: '9px', border: 'none', background: '#4338CA', color: '#FFF', fontWeight: 800, cursor: 'pointer' }}>{saving ? 'Appointing...' : 'Appoint Admin'}</button>
           </form>
         </div>
