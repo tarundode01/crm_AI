@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Briefcase,
@@ -45,6 +45,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
   token,
   onLogout,
 }) => {
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
   const [tab, setTab] = useState<ManagerTab>('overview');
   const [data, setData] = useState<any>(null);
   const [accountRequests, setAccountRequests] = useState<any[]>([]);
@@ -108,6 +110,10 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
+        if (res.status === 401) {
+          onLogoutRef.current();
+          throw new Error('Your session expired. Please log in again.');
+        }
         throw new Error(json.message || 'Manager API request failed');
       }
       return json;
