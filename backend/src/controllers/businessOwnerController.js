@@ -14,7 +14,7 @@ exports.getOwnerDashboard = async (req, res) => {
     const tenantId = req.tenantId;
     const [tenant, users, customers, leads, deals, quotations, invoices, payments, tickets, config] = await Promise.all([
       Tenant.findById(tenantId).lean(),
-      User.find({ tenantId }).select('-password').sort({ createdAt: -1 }).lean(),
+      User.find({ tenantId }).select('-password -activeSessions').sort({ createdAt: -1 }).lean(),
       Customer.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SalesLead.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SalesDeal.find({ tenantId }).sort({ createdAt: -1 }).lean(),
@@ -26,8 +26,8 @@ exports.getOwnerDashboard = async (req, res) => {
     ]);
 
     const wonDeals = deals.filter((d) => d.stage === 'Won');
-    const wonRevenue = wonDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
-    const pipelineValue = deals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+    const wonRevenue = wonDeals.reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
+    const pipelineValue = deals.reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
     const invoicedAmount = invoices.reduce((s, i) => s + (Number(i.totalAmount || i.amount) || 0), 0);
     const collectedAmount = payments.filter((p) => p.status === 'Verified' || p.status === 'Completed').reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
@@ -44,7 +44,7 @@ exports.getOwnerDashboard = async (req, res) => {
           totalExecutives: users.filter((u) => u.role === 'Sales Executive').length,
           totalCustomers: customers.length,
           totalLeads: leads.length,
-          unassignedLeads: leads.filter((l) => !l.assignedTo && !l.assignedManagerId).length,
+          unassignedLeads: leads.filter((l) => !l.assignedTo).length,
           totalDeals: deals.length,
           wonDeals: wonDeals.length,
           wonRevenue,

@@ -96,6 +96,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   const [data, setData] = useState<any>(null);
   const [dateFilter, setDateFilter] = useState('This Month');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'company' | 'sales' | 'finance'>('all');
+  const [recordSearch, setRecordSearch] = useState('');
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [masterKey, setMasterKey] = useState('');
   const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
@@ -283,8 +284,80 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     );
   }
 
-  const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], invoices = [], payments = [], tickets = [], config = {} } = data;
+  const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], quotations = [], invoices = [], payments = [], tickets = [], config = {} } = data;
   const admins = users.filter((u: any) => u.role === 'Admin' || u.role === 'Business Admin');
+  const staff = users.filter((u: any) => u.role !== 'Customer Portal User');
+  const pendingStaff = staff.filter((u: any) => u.accountStatus === 'Pending');
+  const pendingQuotes = quotations.filter((q: any) => ['Pending Approval', 'Pending'].includes(q.status));
+  const periodStart = (() => {
+    const d = new Date();
+    if (dateFilter === 'Today') d.setHours(0, 0, 0, 0);
+    else if (dateFilter === 'Last 7 Days') d.setDate(d.getDate() - 7);
+    else if (dateFilter === 'Last 30 Days') d.setDate(d.getDate() - 30);
+    else if (dateFilter === 'This Month') d.setDate(1);
+    else if (dateFilter === 'This Quarter') d.setMonth(Math.floor(d.getMonth() / 3) * 3, 1);
+    else if (dateFilter === 'This Year') d.setMonth(0, 1);
+    else return new Date(0);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+  const inSelectedPeriod = (value: any) => {
+    const date = value ? new Date(value) : null;
+    return !!date && !Number.isNaN(date.getTime()) && date >= periodStart;
+  };
+  const periodDeals = deals.filter((d: any) => inSelectedPeriod(d.createdAt));
+  const periodLeads = leads.filter((l: any) => inSelectedPeriod(l.createdAt));
+  const periodInvoices = invoices.filter((i: any) => inSelectedPeriod(i.invoiceDate || i.createdAt));
+  const periodPayments = payments.filter((p: any) => inSelectedPeriod(p.paymentDate || p.createdAt));
+  const periodWonDeals = deals.filter((d: any) => d.stage === 'Won' && inSelectedPeriod(d.wonAt || d.updatedAt || d.createdAt));
+  const periodWonRevenue = periodWonDeals.reduce((sum: number, d: any) => sum + (Number(d.dealValue ?? d.value) || 0), 0);
+  const periodPipeline = periodDeals.reduce((sum: number, d: any) => sum + (Number(d.dealValue ?? d.value) || 0), 0);
+  const periodCollected = periodPayments.filter((p: any) => ['Verified', 'Completed', 'Paid'].includes(p.status)).reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
+  const periodInvoiced = periodInvoices.reduce((sum: number, i: any) => sum + (Number(i.totalAmount || i.amount) || 0), 0);
+  const ownerViews: Record<string, { title: string; rows: any[] }> = {
+    'business-alerts': { title: 'Business Alerts', rows: [
+      ...pendingStaff.map((u: any) => ({ Type: 'Staff access request', Item: u.name, Detail: `${u.role} · ${u.email}`, Status: u.accountStatus, Date: u.createdAt })),
+      ...tickets.filter((t: any) => ['Critical', 'High'].includes(t.priority) && !['Resolved', 'Closed'].includes(t.status)).map((t: any) => ({ Type: `${t.priority} support ticket`, Item: t.title, Detail: t.ticketId, Status: t.status, Date: t.createdAt })),
+      ...invoices.filter((i: any) => i.status === 'Overdue').map((i: any) => ({ Type: 'Overdue invoice', Item: i.invoiceNumber, Detail: `₹${Number(i.balanceDue || 0).toLocaleString('en-IN')} due`, Status: i.status, Date: i.dueDate })),
+    ] },
+    'roles-authority': { title: 'Roles & Authority', rows: staff.map((u: any) => ({ Name: u.name, 'Employee ID': u.employeeId || '—', Role: u.role, Department: u.department || '—', Permissions: (u.permissions || []).join(', ') || 'Role defaults', Status: u.accountStatus || 'Approved' })) },
+    'branches-depts': { title: 'Branches, Departments & Teams', rows: [
+      ...(config.branches || []).map((b: any) => ({ Type: 'Branch', Name: b.name, City: b.city || '—', Manager: b.managerName || 'Unassigned', Status: b.status || 'Active' })),
+      ...(config.departments || []).map((d: any) => ({ Type: 'Department', Name: d.name, Code: d.code || '—', Head: d.headName || 'Unassigned', Status: d.status || 'Active' })),
+      ...(config.teams || []).map((t: any) => ({ Type: 'Team', Name: t.name, Department: t.department || '—', Manager: t.managerName || 'Unassigned', Capacity: t.capacity ?? '—', Status: t.status || 'Active' })),
+      ...(!(config.departments || []).length ? [...new Set(staff.map((u: any) => u.department).filter(Boolean))].map((name: any) => ({ Type: 'Department', Name: name, Staff: staff.filter((u: any) => u.department === name).length, Source: 'Assigned staff records' })) : []),
+    ] },
+    'employee-oversight': { title: 'Employee Oversight', rows: staff.map((u: any) => ({ Name: u.name, 'Employee ID': u.employeeId || '—', Email: u.email, Role: u.role, Department: u.department || '—', Designation: u.designation || '—', Status: u.accountStatus || 'Approved', 'Joined On': u.createdAt })) },
+    'sales-overview': { title: 'Sales & Pipeline', rows: [
+      ...leads.map((l: any) => ({ Type: 'Lead', Name: l.customerName || l.companyName || 'Lead', Stage: l.lifecycleStage || '—', Value: l.estimatedBudget || 0, Owner: l.assignedToName || 'Unassigned', Date: l.createdAt })),
+      ...deals.map((d: any) => ({ Type: 'Deal', Name: d.dealName || d.customerName || 'Deal', Stage: d.stage || '—', Value: d.dealValue || 0, Owner: d.ownerName || '—', Date: d.createdAt })),
+    ] },
+    'customer-overview': { title: 'Customers', rows: customers.map((c: any) => ({ Name: c.name || c.companyName || '—', Email: c.email || '—', Phone: c.mobile || c.phone || '—', Status: c.status || c.accountStatus || 'Active', Industry: c.industry || '—', 'Created On': c.createdAt })) },
+    'support-reputation': { title: 'Support & Customer Feedback', rows: tickets.map((t: any) => ({ Ticket: t.ticketId, Subject: t.title, Category: t.category, Priority: t.priority, Status: t.status, Rating: t.customerRating || '—', 'Created On': t.createdAt })) },
+    'financial-overview': { title: 'Invoices & Payments', rows: [
+      ...invoices.map((i: any) => ({ Type: 'Invoice', Reference: i.invoiceNumber, Amount: i.totalAmount, Balance: i.balanceDue, Status: i.status, Date: i.invoiceDate })),
+      ...payments.map((p: any) => ({ Type: 'Payment', Reference: p.receiptNumber, Amount: p.amount, Balance: '—', Status: p.status, Date: p.paymentDate })),
+    ] },
+    'targets-okrs': { title: 'Team Targets & Performance', rows: staff.map((u: any) => ({ Name: u.name, Role: u.role, Department: u.department || '—', Target: u.monthlyTarget ?? u.target ?? 'Not set', Status: u.accountStatus || 'Approved' })) },
+    'approval-center': { title: 'Pending Reviews', rows: [
+      ...pendingQuotes.map((q: any) => ({ Type: 'Quotation', Reference: q.quotationNumber, Title: q.title || '—', Amount: q.totalAmount, Status: q.status, Date: q.createdAt })),
+      ...pendingStaff.map((u: any) => ({ Type: 'Staff account', Reference: u.employeeId || '—', Title: u.name, Amount: '—', Status: u.accountStatus, Date: u.createdAt })),
+    ] },
+    'subscription-billing': { title: 'Subscription & Company Plan', rows: [{ Company: tenant.name, 'Company ID': tenant.slug || tenant._id, Plan: tenant.plan || '—', Status: tenant.status || tenant.accountStatus || 'Active', 'Created On': tenant.createdAt, 'Official Email': tenant.officialEmail || '—' }] },
+    'security-audit': { title: 'Company Security & Audit Activity', rows: [
+      ...(config.auditLogs || []).map((a: any) => ({ Actor: a.actorName || '—', Action: a.action || '—', Target: a.target || '—', Details: a.details || '—', Date: a.createdAt })),
+      ...staff.map((u: any) => ({ Actor: u.name, Action: 'Company account', Target: u.role, Details: u.email, Date: u.createdAt })),
+    ] },
+    'ai-insights': { title: 'Business Insights', rows: [
+      { Insight: 'Sales pipeline', Finding: `${deals.length} deals worth ₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, 'Suggested action': deals.length ? 'Review deal stages and follow-up dates' : 'Add and assign leads to start building the pipeline' },
+      { Insight: 'Team access', Finding: `${pendingStaff.length} pending staff account(s)`, 'Suggested action': pendingStaff.length ? 'Review pending access requests' : 'Staff access is up to date' },
+      { Insight: 'Customer support', Finding: `${kpis.openTickets || 0} open ticket(s)`, 'Suggested action': kpis.openTickets ? 'Review open tickets and high-priority cases' : 'No open support backlog' },
+      { Insight: 'Collections', Finding: `₹${Number(kpis.collectedAmount || 0).toLocaleString('en-IN')} collected of ₹${Number(kpis.invoicedAmount || 0).toLocaleString('en-IN')} invoiced`, 'Suggested action': 'Review outstanding invoice balances' },
+    ] },
+    'owner-settings': { title: 'Owner Profile & Settings', rows: [{ Owner: owner.name, Email: owner.email, Company: tenant.name, 'Company ID': tenant.slug || tenant._id, Role: owner.role || 'Business Owner' }] },
+  };
+  const currentOwnerView = ownerViews[activeItem];
+  const visibleOwnerRows = (currentOwnerView?.rows || []).filter((row: any) => !recordSearch || Object.values(row).some((value: any) => String(value ?? '').toLowerCase().includes(recordSearch.toLowerCase())));
   const activeGroupObj = OWNER_NAV.find((g) => g.id === activeGroup);
   const activeItemObj = activeGroupObj?.items.find((i) => i.id === activeItem);
 
@@ -379,7 +452,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
               <div style={{ background: 'linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%)', borderRadius: '16px', padding: '22px 24px', color: '#FFF', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
                 <div>
                   <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 900 }}>Welcome, {owner.name || 'Business Owner'}</h2>
-                  <div style={{ fontSize: '12.5px', color: '#C7D2FE', marginTop: '4px' }}>{tenant.name || 'Your Isolated Company'} • GSTIN: {tenant.gstin || 'Configured'} • {users.length} Staff</div>
+                  <div style={{ fontSize: '12.5px', color: '#C7D2FE', marginTop: '4px' }}>{tenant.name || 'Your Isolated Company'} • Company ID: {tenant.slug || String(tenant._id || '').slice(-8)} • GSTIN: {tenant.gstin || 'Not configured'} • {staff.length} Staff</div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <select value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', fontWeight: 700, fontSize: '12px' }}>
@@ -393,9 +466,9 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
                 {[
-                  { label: 'TOTAL REVENUE', val: `₹${Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}`, sub: `${kpis.wonDeals ?? 0} Won Deals`, pill: dateFilter, accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
-                  { label: 'PIPELINE VALUE', val: `₹${Number(kpis.pipelineValue || 0).toLocaleString('en-IN')}`, sub: `${kpis.totalDeals ?? 0} Deals`, pill: 'Forecast', accent: '#2563EB', bg: '#EFF6FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
-                  { label: 'COLLECTED PAYMENTS', val: `₹${Number(kpis.collectedAmount || 0).toLocaleString('en-IN')}`, sub: `Invoiced: ₹${Number(kpis.invoicedAmount || 0).toLocaleString('en-IN')}`, pill: 'Finance', accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'WON REVENUE', val: `₹${Number(periodWonRevenue).toLocaleString('en-IN')}`, sub: `${periodWonDeals.length} Won Deals`, pill: dateFilter, accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
+                  { label: 'PIPELINE VALUE', val: `₹${Number(periodPipeline).toLocaleString('en-IN')}`, sub: `${periodDeals.length} Deals`, pill: dateFilter, accent: '#2563EB', bg: '#EFF6FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
+                  { label: 'COLLECTED PAYMENTS', val: `₹${Number(periodCollected).toLocaleString('en-IN')}`, sub: `Invoiced: ₹${Number(periodInvoiced).toLocaleString('en-IN')}`, pill: dateFilter, accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
                   { label: 'COMPANY WORKFORCE', val: kpis.totalEmployees ?? users.length, sub: `${kpis.totalAdmins ?? 0} Admins • ${kpis.totalManagers ?? 0} Mgrs`, pill: 'Isolated Org', accent: '#D97706', bg: '#FFFBEB', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
                 ].map((c) => (
                   <div key={c.label} style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -429,15 +502,18 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                     { cat: 'company', label: 'SALES MANAGERS', val: kpis.totalManagers ?? 0, c: '#2563EB' },
                     { cat: 'company', label: 'SALES EXECUTIVES', val: kpis.totalExecutives ?? 0, c: '#7C3AED' },
                     { cat: 'sales', label: 'TOTAL CUSTOMERS', val: customers.length, c: '#0284C7' },
-                    { cat: 'sales', label: 'TOTAL LEADS', val: leads.length, c: '#D97706' },
+                    { cat: 'sales', label: 'TOTAL LEADS', val: periodLeads.length, c: '#D97706' },
                     { cat: 'sales', label: 'UNASSIGNED LEADS', val: kpis.unassignedLeads ?? 0, c: '#E11D48' },
-                    { cat: 'sales', label: 'TOTAL DEALS', val: deals.length, c: '#2563EB' },
-                    { cat: 'sales', label: 'WON DEALS', val: kpis.wonDeals ?? 0, c: '#059669' },
-                    { cat: 'finance', label: 'INVOICES', val: invoices.length, c: '#4F46E5' },
-                    { cat: 'finance', label: 'PAYMENTS', val: payments.length, c: '#059669' },
+                    { cat: 'sales', label: 'TOTAL DEALS', val: periodDeals.length, c: '#2563EB' },
+                    { cat: 'sales', label: 'WON DEALS', val: periodWonDeals.length, c: '#059669' },
+                    { cat: 'finance', label: 'INVOICES', val: periodInvoices.length, c: '#4F46E5' },
+                    { cat: 'finance', label: 'PAYMENTS', val: periodPayments.length, c: '#059669' },
                     { cat: 'finance', label: 'PENDING QUOTES', val: kpis.pendingQuotations ?? 0, c: '#EA580C' },
                     { cat: 'company', label: 'OPEN TICKETS', val: kpis.openTickets ?? 0, c: '#E11D48' },
                     { cat: 'company', label: 'DEPARTMENTS', val: (config.departments || []).length, c: '#0F766E' },
+                    { cat: 'company', label: 'PENDING STAFF ACCESS', val: pendingStaff.length, c: '#EA580C' },
+                    { cat: 'sales', label: 'OPEN SUPPORT TICKETS', val: kpis.openTickets ?? 0, c: '#E11D48' },
+                    { cat: 'finance', label: 'OUTSTANDING INVOICES', val: invoices.filter((i: any) => Number(i.balanceDue || 0) > 0 && !['Cancelled', 'Credited'].includes(i.status)).length, c: '#B45309' },
                   ].filter((x) => scorecardTab === 'all' || x.cat === scorecardTab).map((x) => (
                     <div key={x.label} style={{ padding: '12px', borderRadius: '10px', background: '#F8FAFC', borderLeft: `4px solid ${x.c}` }}>
                       <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B' }}>{x.label}</div>
@@ -512,21 +588,36 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                 <button type="button" onClick={() => exportCsv(customers, 'company-customers.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #0284C7', background: '#F0F9FF', color: '#0369A1', fontWeight: 700, cursor: 'pointer' }}>Export Customers ({customers.length})</button>
                 <button type="button" onClick={() => exportCsv(leads, 'company-leads.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, cursor: 'pointer' }}>Export Leads ({leads.length})</button>
                 <button type="button" onClick={() => exportCsv(deals, 'company-deals.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #059669', background: '#ECFDF5', color: '#047857', fontWeight: 700, cursor: 'pointer' }}>Export Deals ({deals.length})</button>
+                <button type="button" onClick={() => exportCsv(quotations, 'company-quotations.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, cursor: 'pointer' }}>Export Quotes ({quotations.length})</button>
+                <button type="button" onClick={() => exportCsv(invoices, 'company-invoices.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #4F46E5', background: '#EEF2FF', color: '#4338CA', fontWeight: 700, cursor: 'pointer' }}>Export Invoices ({invoices.length})</button>
+                <button type="button" onClick={() => exportCsv(payments, 'company-payments.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #059669', background: '#ECFDF5', color: '#047857', fontWeight: 700, cursor: 'pointer' }}>Export Payments ({payments.length})</button>
+                <button type="button" onClick={() => exportCsv(tickets, 'company-support-tickets.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #E11D48', background: '#FFF1F2', color: '#BE123C', fontWeight: 700, cursor: 'pointer' }}>Export Tickets ({tickets.length})</button>
               </div>
             </div>
           )}
 
-          {!['company-overview', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && (
-            <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
-              <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: 900 }}>{activeItemObj?.label}</h3>
-              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#64748B' }}>Strictly isolated to <strong>{tenant.name || 'your company'}</strong> ({owner.email}).</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', fontSize: '13px' }}>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Total Staff:</strong> {users.length}</div>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Customers:</strong> {customers.length}</div>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Won Revenue:</strong> ₹{Number(kpis.wonRevenue || 0).toLocaleString('en-IN')}</div>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Open Tickets:</strong> {tickets.length}</div>
+          {!['company-overview', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && currentOwnerView && (
+            <section style={{ background: '#FFF', padding: '20px', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 8px 24px rgba(30,41,59,0.04)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                <div><h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#1E1B4B' }}>{currentOwnerView.title}</h2><p style={{ margin: '5px 0 0', fontSize: '12px', color: '#64748B' }}>{tenant.name || 'Your company'} · {visibleOwnerRows.length} of {currentOwnerView.rows.length} records · live company data</p></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC' }}><Search size={14} color="#64748B" /><input aria-label="Search company records" value={recordSearch} onChange={(e) => setRecordSearch(e.target.value)} placeholder="Search records..." style={{ border: 0, outline: 0, background: 'transparent', fontSize: '12px', width: '170px' }} /></div>
+                  <button type="button" onClick={() => exportCsv(visibleOwnerRows, `${activeItem}-company-data.csv`)} style={{ padding: '8px 11px', borderRadius: '9px', border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}><Download size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Export CSV</button>
+                </div>
               </div>
-            </div>
+              {activeItem === 'branches-depts' && currentOwnerView.rows.length === 0 && <div style={{ padding: '14px', marginBottom: '12px', borderRadius: '10px', background: '#FFFBEB', color: '#92400E', fontSize: '12px' }}>No departments are configured in company settings yet. Department values currently assigned to staff are shown below.</div>}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '9px', marginBottom: '14px' }}>
+                {[
+                  ['Company staff', staff.length, '#4338CA', '#EEF2FF'], ['Customers', customers.length, '#0284C7', '#F0F9FF'], ['Sales leads', leads.length, '#D97706', '#FFFBEB'], ['Deals', deals.length, '#059669', '#ECFDF5'], ['Open tickets', kpis.openTickets || 0, '#E11D48', '#FFF1F2'],
+                ].map(([label, value, color, bg]: any) => <div key={label} style={{ padding: '10px 12px', borderRadius: '10px', background: bg, borderLeft: `3px solid ${color}` }}><div style={{ fontSize: '10px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>{label}</div><div style={{ fontSize: '19px', fontWeight: 900, color, marginTop: '3px' }}>{value}</div></div>)}
+              </div>
+              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '11px' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '620px' }}>
+                <thead><tr style={{ textAlign: 'left', background: '#F1F5F9', color: '#475569' }}>{Object.keys(currentOwnerView.rows[0] || { Info: 'No records' }).map((key) => <th key={key} style={{ padding: '11px 12px', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '.04em' }}>{key}</th>)}</tr></thead>
+                <tbody>{visibleOwnerRows.map((row: any, index: number) => <tr key={`${row._id || row.Reference || row.Ticket || row.Name || index}`} style={{ borderTop: '1px solid #E2E8F0', background: index % 2 ? '#FCFCFF' : '#FFF' }}>{Object.values(row).map((value: any, cell: number) => <td key={cell} style={{ padding: '10px 12px', color: '#334155', maxWidth: '300px', overflowWrap: 'anywhere' }}>{value === null || value === undefined || value === '' ? '—' : typeof value === 'object' ? (value instanceof Date ? value.toLocaleDateString() : JSON.stringify(value)) : String(value)}</td>)}</tr>)}
+                  {visibleOwnerRows.length === 0 && <tr><td colSpan={Object.keys(currentOwnerView.rows[0] || { Info: '' }).length} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>{recordSearch ? 'No records match your search.' : 'No company records available yet.'}</td></tr>}</tbody>
+              </table></div>
+              <div style={{ marginTop: '10px', fontSize: '11px', color: '#64748B' }}>This view contains records belonging to {tenant.name || 'your company'} only. Use Sync to fetch the latest database data.</div>
+            </section>
           )}
         </main>
       </div>
