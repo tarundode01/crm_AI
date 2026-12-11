@@ -38,10 +38,10 @@ const {
 } = require('../controllers/portalController');
 const { protect } = require('../middleware/auth');
 
+router.get('/companies', getTargetCompanies);
 router.use(protect);
 
 // Opportunities
-router.get('/companies', getTargetCompanies);
 router.post('/opportunities', createOpportunity);
 router.put('/opportunities/:id/stage', updateOpportunityStage);
 
