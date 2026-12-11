@@ -73,24 +73,24 @@ exports.getManagerDashboard = async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(200)
         .lean(),
-      Task.find({ tenantId })
+      Task.find({ tenantId, assignedTo: { $in: teamIds } })
         .populate('assignedTo', 'name employeeId')
         .populate('customer', 'name companyName')
         .sort({ dueDate: 1 })
         .limit(250)
         .lean(),
-      FollowUp.find({ tenantId })
+      FollowUp.find({ tenantId, employee: { $in: teamIds } })
         .populate('employee', 'name employeeId')
         .sort({ followUpDate: 1 })
         .limit(250)
         .lean(),
-      Meeting.find({ tenantId })
+      Meeting.find({ tenantId, assignedEmployee: { $in: teamIds } })
         .populate('assignedEmployee', 'name employeeId')
         .populate('customer', 'name companyName')
         .sort({ date: -1 })
         .limit(200)
         .lean(),
-      CallLog.find({ tenantId })
+      CallLog.find({ tenantId, employee: { $in: teamIds } })
         .populate('employee', 'name employeeId')
         .sort({ calledAt: -1 })
         .limit(200)
