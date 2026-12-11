@@ -10,7 +10,7 @@ const userSchema = new mongoose.Schema(
     mobile: { type: String, trim: true },
     role: {
       type: String,
-      enum: ['Admin', 'Sales Manager', 'Sales Executive', 'Support Executive', 'Accounts User', 'Customer Portal User'],
+      enum: ['Owner', 'Business Owner', 'Super Admin', 'Admin', 'Business Admin', 'Sales Manager', 'Sales Executive', 'Support Executive', 'Accounts User', 'Customer Portal User'],
       default: 'Sales Executive'
     },
     // Granular permissions for 23.7
