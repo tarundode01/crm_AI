@@ -97,6 +97,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   const [dateFilter, setDateFilter] = useState('This Month');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'company' | 'sales' | 'finance'>('all');
   const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [masterKey, setMasterKey] = useState('');
   const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
   const [companyForm, setCompanyForm] = useState({ name: '', gstin: '', industry: '', address: '', officialEmail: '', officialMobile: '', website: '' });
 
@@ -113,6 +114,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       }
       setData(json.data);
       if (json.data?.tenant) {
+        setMasterKey(json.data.tenant.masterKey || '');
         setCompanyForm({
           name: json.data.tenant.name || '',
           gstin: json.data.tenant.gstin || '',
@@ -214,6 +216,30 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       fetchDashboard();
     } catch (err: any) {
       setBanner({ type: 'error', text: err.message || 'Error updating company profile.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveMasterKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-owner/company`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ masterKey }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Failed to update Company Master Key.' });
+        return;
+      }
+      setMasterKey(json.data?.masterKey || masterKey.trim());
+      setBanner({ type: 'success', text: 'Company Master Key updated. Staff must use the new key at login.' });
+      fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Error updating Company Master Key.' });
     } finally {
       setSaving(false);
     }
@@ -465,10 +491,11 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
           {activeItem === 'ownership-control' && (
             <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Ownership & Company Master Key</h3>
-              <div style={{ padding: '14px', background: '#EEF2FF', borderRadius: '12px', border: '1px solid #C7D2FE' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#3730A3' }}>COMPANY MASTER KEY (Share with your Admins, Managers & Employees)</div>
-                <div style={{ fontSize: '20px', fontWeight: 900, color: '#1E1B4B', marginTop: '4px' }}>{tenant.masterKey || 'Configured'}</div>
-              </div>
+              <form onSubmit={handleSaveMasterKey} style={{ padding: '14px', background: '#EEF2FF', borderRadius: '12px', border: '1px solid #C7D2FE', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label htmlFor="company-master-key" style={{ fontSize: '11px', fontWeight: 800, color: '#3730A3' }}>COMPANY MASTER KEY (Share with your Admins, Managers & Employees)</label>
+                <input id="company-master-key" type="text" required value={masterKey} onChange={(e) => setMasterKey(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: '9px', border: '1px solid #A5B4FC', background: '#FFF', color: '#1E1B4B', fontSize: '16px', fontWeight: 800 }} />
+                <button type="submit" disabled={saving} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: '8px', border: 'none', background: '#4338CA', color: '#FFF', fontWeight: 800, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving...' : 'Update Company Master Key'}</button>
+              </form>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '13px' }}>
                 <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Primary Owner:</strong> {owner.name} ({owner.email})</div>
                 <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Company:</strong> {tenant.name}</div>

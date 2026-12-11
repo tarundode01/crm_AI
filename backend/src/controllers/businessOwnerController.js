@@ -123,7 +123,7 @@ exports.updateAdminByOwner = async (req, res) => {
 exports.updateCompanyByOwner = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { name, gstin, industry, address, officialEmail, officialMobile, website } = req.body;
+    const { name, gstin, industry, address, officialEmail, officialMobile, website, masterKey } = req.body;
     const update = {};
     if (name) update.name = name;
     if (gstin !== undefined) update.gstin = gstin;
@@ -132,8 +132,20 @@ exports.updateCompanyByOwner = async (req, res) => {
     if (officialEmail !== undefined) update.officialEmail = officialEmail;
     if (officialMobile !== undefined) update.officialMobile = officialMobile;
     if (website !== undefined) update.website = website;
+    if (masterKey !== undefined) {
+      const normalizedMasterKey = String(masterKey).trim();
+      if (!normalizedMasterKey) {
+        return res.status(400).json({ success: false, message: 'Company Master Key cannot be empty.' });
+      }
+      const existingTenant = await Tenant.findOne({ masterKey: normalizedMasterKey, _id: { $ne: tenantId } }).select('_id').lean();
+      if (existingTenant) {
+        return res.status(409).json({ success: false, message: 'This Company Master Key is already in use. Choose another key.' });
+      }
+      update.masterKey = normalizedMasterKey;
+    }
 
     const updated = await Tenant.findByIdAndUpdate(tenantId, { $set: update }, { new: true }).lean();
+    if (!updated) return res.status(404).json({ success: false, message: 'Company not found.' });
     return res.status(200).json({ success: true, data: updated });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

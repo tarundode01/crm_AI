@@ -23,6 +23,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showManagerKey, setShowManagerKey] = useState(false);
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [designation, setDesignation] = useState('Senior Sales Executive');
@@ -30,6 +31,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [role, setRole] = useState<'Sales Executive' | 'Sales Manager' | 'Admin' | 'Owner'>('Sales Executive');
   const [companyName, setCompanyName] = useState('');
   const [companyMasterKey, setCompanyMasterKey] = useState('');
+  const [companies, setCompanies] = useState<Array<{ _id: string; name: string; industry?: string; slug: string }>>([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [companyLoadError, setCompanyLoadError] = useState('');
   const [gstin, setGstin] = useState('');
   const [industry, setIndustry] = useState('');
   const [address, setAddress] = useState('');
@@ -37,6 +42,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingStatus, setPendingStatus] = useState<{ email: string; status: 'Pending' | 'Approved' | 'Rejected'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (mode !== 'login' || loginPortal === 'owner') return;
+    let isCurrent = true;
+    setCompaniesLoading(true);
+    setCompanyLoadError('');
+    fetch(`${apiBaseUrl}/crm/companies`)
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success) throw new Error(json.message || 'Unable to load active companies.');
+        if (isCurrent) {
+          const activeCompanies = Array.isArray(json.data) ? json.data : [];
+          setCompanies(activeCompanies);
+          setSelectedCompanyId((current) => activeCompanies.some((company: any) => company._id === current) ? current : '');
+        }
+      })
+      .catch((err: any) => {
+        if (isCurrent) setCompanyLoadError(err.message || 'Unable to load active companies.');
+      })
+      .finally(() => {
+        if (isCurrent) setCompaniesLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, [apiBaseUrl, loginPortal, mode]);
 
   useEffect(() => {
     if (!pendingStatus || pendingStatus.status !== 'Pending') return;
@@ -75,6 +104,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
     e.preventDefault();
     setError(null);
 
+    if (mode === 'login' && loginPortal !== 'owner' && !selectedCompanyId) {
+      setError('Please select your company before signing in.');
+      return;
+    }
+
     if (mode === 'register' && (role === 'Sales Manager' || role === 'Admin') && managerKey.trim() !== '123456789') {
       setError(`Invalid Security Key. Enter 123456789 to create a ${role === 'Admin' ? 'Business Admin' : 'Sales Manager'} account.`);
       return;
@@ -85,7 +119,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       const endpoint = mode === 'login' ? '/auth/login' : '/auth/register-sales';
       const body =
         mode === 'login'
-          ? { email: email.trim(), password, managerSecretKey: managerKey.trim() }
+          ? {
+              email: email.trim(),
+              password,
+              companyId: loginPortal === 'owner' ? undefined : selectedCompanyId,
+              managerSecretKey: loginPortal === 'owner' ? undefined : managerKey.trim(),
+              companyMasterKey: loginPortal === 'owner' ? undefined : managerKey.trim(),
+            }
           : {
               name: name.trim(),
               email: email.trim(),
@@ -387,6 +427,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {mode === 'login' && loginPortal !== 'owner' && (
+              <div>
+                <label htmlFor="staff-company-select" style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#1E3A8A', marginBottom: '4px' }}>
+                  Select Company *
+                </label>
+                <select
+                  id="staff-company-select"
+                  required
+                  value={selectedCompanyId}
+                  onChange={(e) => setSelectedCompanyId(e.target.value)}
+                  disabled={companiesLoading || companies.length === 0}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid #93C5FD', backgroundColor: '#EFF6FF', fontSize: '13px', fontWeight: 700, color: '#1E3A8A' }}
+                >
+                  <option value="">{companiesLoading ? 'Loading active companies...' : companies.length ? 'Choose your company' : 'No active companies found'}</option>
+                  {companies.map((company) => (
+                    <option key={company._id} value={company._id}>
+                      {company.name}{company.industry ? ` — ${company.industry}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {companyLoadError && <div style={{ marginTop: '4px', color: '#BE123C', fontSize: '11px', fontWeight: 700 }}>{companyLoadError}</div>}
+              </div>
+            )}
+
             {mode === 'register' && (
               <>
                 <div>
@@ -481,11 +545,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             {mode === 'register' && (
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#3730A3', marginBottom: '4px' }}>
-                  {role === 'Owner' ? 'Set Company Master Key *' : 'Company Master Key (for Multi-Tenant Isolation)'}
+                  {role === 'Owner' ? 'Set Company Master Key *' : 'Company Master Key * (for Multi-Tenant Isolation)'}
                 </label>
                 <input
                   type="text"
-                  required={role === 'Owner'}
+                  required
                   value={companyMasterKey}
                   onChange={(e) => setCompanyMasterKey(e.target.value)}
                   placeholder={role === 'Owner' ? 'Create unique Master Key (e.g. ACME-2026)' : 'Enter your Company Master Key'}
@@ -503,24 +567,33 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               </div>
             )}
 
-            {(isManagerTheme || (mode === 'register' && role === 'Admin')) && (
+            {(mode === 'login' && loginPortal !== 'owner') || (mode === 'register' && (role === 'Sales Manager' || role === 'Admin')) ? (
               <div>
                 <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#1E3A8A', marginBottom: '4px' }}>
-                  {role === 'Admin' && mode === 'register' ? 'Business Admin Security Key *' : 'Manager Security Key *'}
+                  {mode === 'login' ? 'Company Master Key *' : role === 'Admin' ? 'Business Admin Security Key *' : 'Manager Security Key *'}
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', border: '1.5px solid #93C5FD', backgroundColor: '#EFF6FF', borderRadius: '10px', padding: '0 12px' }}>
                   <ShieldCheck size={15} color="#1E3A8A" />
                   <input
-                    type="password"
+                    type={showManagerKey ? 'text' : 'password'}
                     required
                     value={managerKey}
                     onChange={(e) => setManagerKey(e.target.value)}
-                    placeholder={role === 'Admin' && mode === 'register' ? 'Enter Security Key (123456789)' : 'Enter Manager Security Key'}
+                    placeholder={mode === 'login' ? 'Enter your Company Master Key' : role === 'Admin' ? 'Enter Security Key (123456789)' : 'Enter Manager Security Key'}
                     style={{ border: 'none', background: 'transparent', outline: 'none', padding: '10px 0', width: '100%', fontSize: '13px', fontWeight: 700 }}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowManagerKey((prev) => !prev)}
+                    title={showManagerKey ? 'Hide security key' : 'Show security key'}
+                    aria-label={showManagerKey ? 'Hide security key' : 'Show security key'}
+                    style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
+                  >
+                    {showManagerKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
                 </div>
               </div>
-            )}
+            ) : null}
 
             <button
               type="submit"

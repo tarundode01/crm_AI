@@ -1636,7 +1636,7 @@ exports.deleteContract = async (req, res) => {
 exports.getTargetCompanies = async (req, res) => {
   try {
     const Tenant = require('../models/Tenant');
-    const companies = await Tenant.find({ status: 'active' }).select('name industry slug').sort({ name: 1 }).lean();
+    const companies = await Tenant.find({ status: 'active' }).select('_id name industry slug').sort({ name: 1 }).lean();
     return res.status(200).json({ success: true, data: companies });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

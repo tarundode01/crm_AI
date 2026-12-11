@@ -90,13 +90,37 @@ exports.registerTenant = async (req, res) => {
  */
 exports.login = async (req, res) => {
   try {
-    const { email, password, managerSecretKey } = req.body;
+    const { email, password, managerSecretKey, companyId } = req.body;
+    const companyMasterKey = String(req.body.companyMasterKey || managerSecretKey || '').trim();
 
     if (!email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password').populate('customerId');
+    // A company key selects the tenant first. Email is only unique inside a tenant,
+    // so looking it up globally can select another company's account.
+    let tenant = null;
+    if (companyId) {
+      if (!/^[a-f\d]{24}$/i.test(String(companyId))) {
+        return res.status(400).json({ success: false, message: 'Select a valid company.' });
+      }
+      tenant = await Tenant.findOne({ _id: companyId, status: 'active' }).select('_id masterKey').lean();
+      if (!tenant) {
+        return res.status(403).json({ success: false, message: 'Selected company is not active.' });
+      }
+      if (!companyMasterKey || String(tenant.masterKey || '').trim() !== companyMasterKey) {
+        return res.status(403).json({ success: false, message: 'Invalid Company Master / Security Key.' });
+      }
+    } else if (companyMasterKey) {
+      // Keep compatibility with clients that send the company key without a company ID.
+      tenant = await Tenant.findOne({ masterKey: companyMasterKey, status: 'active' }).select('_id masterKey').lean();
+    }
+    if (companyMasterKey && !tenant) {
+      return res.status(403).json({ success: false, message: 'Invalid Company Master / Security Key.' });
+    }
+
+    const userQuery = { email: email.toLowerCase(), ...(tenant ? { tenantId: tenant._id } : {}) };
+    const user = await User.findOne(userQuery).select('+password').populate('customerId');
 
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ success: false, message: 'Invalid email or password credentials' });
@@ -112,12 +136,9 @@ exports.login = async (req, res) => {
       return res.status(403).json({ success: false, accountStatus: 'Rejected', message: 'Your account request was rejected by the Sales Manager.' });
     }
 
-    if (user.role === 'Sales Manager' && managerSecretKey !== undefined) {
-      const tenantDoc = await Tenant.findById(user.tenantId).select('masterKey').lean();
-      const expectedKey = tenantDoc?.masterKey || process.env.MANAGER_SECRET_KEY || '123456789';
-      if (String(managerSecretKey || '').trim() !== expectedKey) {
-        return res.status(403).json({ success: false, message: 'Invalid Company Master / Security Key.' });
-      }
+    const requiresCompanyKey = !['Owner', 'Business Owner', 'Super Admin', 'Customer Portal User'].includes(user.role);
+    if (requiresCompanyKey && !companyMasterKey) {
+      return res.status(403).json({ success: false, message: 'Company Master Key is required for staff login.' });
     }
 
     // High performance background non-blocking lastLogin update
