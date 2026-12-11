@@ -266,7 +266,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       <div
         style={{
           width: '100%',
-          maxWidth: '470px',
+          maxWidth: mode === 'register' ? '560px' : '470px',
           backgroundColor: '#FFFFFF',
           borderRadius: '22px',
           boxShadow: '0 28px 65px rgba(10, 6, 20, 0.45)',
@@ -568,7 +568,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             </button>
           </form>
 
-          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #F1E6ED', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {mode === 'login' && (
+            <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #F1E6ED', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <button
               type="button"
               onClick={handleInstantDemo}
@@ -737,7 +738,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             <div style={{ marginTop: '2px', fontSize: '11px', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
               <ShieldCheck size={13} color="#16A36A" /> Multi-Tenant JWT + Owner-Scoped RBAC Protected
             </div>
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
