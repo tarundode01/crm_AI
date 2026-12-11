@@ -64,6 +64,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const isManagerTheme =
     (mode === 'login' && loginPortal === 'manager') ||
     (mode === 'register' && role === 'Sales Manager');
+  const isOwnerTheme =
+    (mode === 'login' && loginPortal === 'owner') ||
+    (mode === 'register' && role === 'Owner');
   const isAdminTheme =
     (mode === 'login' && loginPortal === 'admin') ||
     (mode === 'register' && role === 'Admin');
@@ -245,7 +248,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
     <div
       style={{
         minHeight: '100vh',
-        background: isAdminTheme
+        background: isOwnerTheme
+          ? 'radial-gradient(circle at 20% 20%, #4338CA 0%, #1E1B4B 55%, #0F0E2E 100%)'
+          : isAdminTheme
           ? 'radial-gradient(circle at 20% 20%, #0F766E 0%, #134E4A 55%, #042F2E 100%)'
           : isManagerTheme
             ? 'radial-gradient(circle at 20% 20%, #1E3A8A 0%, #0F172A 55%, #090D16 100%)'
@@ -270,7 +275,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       >
         <div
           style={{
-            background: isAdminTheme
+            background: isOwnerTheme
+          ? 'radial-gradient(circle at 20% 20%, #4338CA 0%, #1E1B4B 55%, #0F0E2E 100%)'
+          : isAdminTheme
               ? 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)'
               : isManagerTheme
                 ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
@@ -304,7 +311,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: '19px', fontWeight: 900 }}>
-                {isAdminTheme
+                {isOwnerTheme
+                  ? 'Business Owner Suite'
+                  : isAdminTheme
                   ? 'Business Admin Command Center'
                   : isManagerTheme
                     ? 'Sales Manager Command Center'
@@ -521,7 +530,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               disabled={loading}
               style={{
                 marginTop: '4px',
-                background: isAdminTheme
+                background: isOwnerTheme
+          ? 'radial-gradient(circle at 20% 20%, #4338CA 0%, #1E1B4B 55%, #0F0E2E 100%)'
+          : isAdminTheme
                   ? 'linear-gradient(135deg, #042F2E 0%, #0F766E 100%)'
                   : isManagerTheme
                     ? 'linear-gradient(135deg, #0B132B 0%, #1E3A8A 100%)'
