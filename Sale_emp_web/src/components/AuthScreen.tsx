@@ -247,7 +247,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   return (
     <div
       style={{
-        minHeight: '100vh',
+        height: '100vh',
+        overflowY: 'auto',
         background: isOwnerTheme
           ? 'radial-gradient(circle at 20% 20%, #4338CA 0%, #1E1B4B 55%, #0F0E2E 100%)'
           : isAdminTheme
