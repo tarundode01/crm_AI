@@ -694,7 +694,7 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               <UserPlus size={14} /> Add User
             </button>
             <div style={{ padding: '6px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(253, 230, 138, 0.45)', fontSize: '12px', fontWeight: 800, color: '#FDE68A' }}>
-              {admin.name || 'Business Admin'}
+              {admin.name || 'Business Admin'} {data?.tenant?.name ? `• ${data.tenant.name}` : ''}
             </div>
           </div>
         </header>
