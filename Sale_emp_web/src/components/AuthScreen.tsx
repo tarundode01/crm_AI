@@ -257,9 +257,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             ? 'radial-gradient(circle at 20% 20%, #1E3A8A 0%, #0F172A 55%, #090D16 100%)'
             : 'radial-gradient(circle at 20% 20%, #5B194D 0%, #3E103E 52%, #240724 100%)',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'center',
-        padding: '20px',
+        padding: '28px 20px',
         transition: 'background 0.25s ease',
       }}
     >
