@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   createOpportunity,
+  getTargetCompanies,
   updateOpportunityStage,
   createQuotation,
   updateQuotationStatus,
@@ -40,6 +41,7 @@ const { protect } = require('../middleware/auth');
 router.use(protect);
 
 // Opportunities
+router.get('/companies', getTargetCompanies);
 router.post('/opportunities', createOpportunity);
 router.put('/opportunities/:id/stage', updateOpportunityStage);
 

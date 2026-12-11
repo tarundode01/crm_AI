@@ -52,10 +52,11 @@ exports.createOpportunity = async (req, res) => {
     // Customer Portal se aayi enquiry ko SalesLead collection mein save karna
     try {
       const SalesLead = require('../models/SalesLead');
+      const leadTenantId = req.body.targetTenantId || tenantId;
       const cust = targetCustomerId ? await Customer.findById(targetCustomerId).lean() : null;
-      const leadCount = await SalesLead.countDocuments({ tenantId });
+      const leadCount = await SalesLead.countDocuments({ tenantId: leadTenantId });
       await SalesLead.create({
-        tenantId,
+        tenantId: leadTenantId,
         leadId: `LD-${leadCount + 1001}`,
         customerName: cust?.contactName || cust?.name || req.user?.name || 'Customer Enquiry',
         companyName: cust?.companyName || '',
@@ -304,6 +305,7 @@ exports.recordPayment = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+// isme change krna hai and jo reject hoga payment usme pending payment ko reduce nahi krna hai matalb pending amount me se minus nhi krna hai 
 
 exports.verifyPayment = async (req, res) => {
   try {
@@ -315,7 +317,7 @@ exports.verifyPayment = async (req, res) => {
         message: 'Security Restriction: Only Accounts User or Admin can verify payments.'
       });
     }
-
+    // isme ye ho rha hai ki status ko finalStatus se change krne ke baad
     const { status = 'Verified', verificationNotes } = req.body;
     const payment = await Payment.findOneAndUpdate(
       { _id: req.params.id, tenantId },
@@ -1628,5 +1630,15 @@ exports.deleteContract = async (req, res) => {
     res.status(200).json({ success: true, message: 'Contract removed', data: contract });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.getTargetCompanies = async (req, res) => {
+  try {
+    const Tenant = require('../models/Tenant');
+    const companies = await Tenant.find({ status: 'active' }).select('name industry slug').sort({ name: 1 }).lean();
+    return res.status(200).json({ success: true, data: companies });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X, 
   SendHorizontal, 
@@ -24,6 +24,7 @@ export interface EnquiryPayload {
   estimatedBudget: number;
   expectedTimeline: string;
   priorityLevel: string;
+  targetTenantId?: string;
 }
 
 interface ModalsProps {
@@ -62,6 +63,20 @@ export const Modals: React.FC<ModalsProps> = ({
   const [estimatedBudget, setEstimatedBudget] = useState(150000);
   const [expectedTimeline, setExpectedTimeline] = useState('1 to 2 Months');
   const [priorityLevel, setPriorityLevel] = useState('High');
+  const [targetTenantId, setTargetTenantId] = useState('');
+  const [companies, setCompanies] = useState<Array<{ _id: string; name: string; industry?: string }>>([]);
+
+  useEffect(() => {
+    const token = window.localStorage.getItem('crm_customer_token') || '';
+    fetch('https://crm-ai-beige.vercel.app/api/v1/crm/companies', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.success && Array.isArray(j.data)) setCompanies(j.data);
+      })
+      .catch(() => {});
+  }, []);
 
   // CSAT state
   const [feedbackRating, setFeedbackRating] = useState(5);
@@ -85,7 +100,8 @@ export const Modals: React.FC<ModalsProps> = ({
       requirementDescription,
       estimatedBudget: Number(estimatedBudget) || 0,
       expectedTimeline,
-      priorityLevel
+      priorityLevel,
+      targetTenantId: targetTenantId || undefined
     });
 
     setProjectTitle('');
@@ -342,6 +358,26 @@ export const Modals: React.FC<ModalsProps> = ({
                     }}
                   />
                 </div>
+              </div>
+
+              {/* Row 3.5: Target Company */}
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 800, color: '#334155', marginBottom: '5px' }}>
+                  <span>Select Target Company *</span>
+                </label>
+                <select
+                  required
+                  value={targetTenantId}
+                  onChange={(e) => setTargetTenantId(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1.5px solid #C4B5FD', backgroundColor: '#F5F3FF', fontSize: '13px', fontWeight: 700 }}
+                >
+                  <option value="">Choose Company to Send Lead...</option>
+                  {companies.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name}{c.industry ? ` (${c.industry})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Row 4: Project Title */}
