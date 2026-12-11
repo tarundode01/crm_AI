@@ -8,11 +8,12 @@ const Invoice = require('../models/Invoice');
 const Payment = require('../models/Payment');
 const SupportTicket = require('../models/SupportTicket');
 const BusinessAdminConfig = require('../models/BusinessAdminConfig');
+const { Task } = require('../models/CRMOperations');
 
 exports.getOwnerDashboard = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const [tenant, users, customers, leads, deals, quotations, invoices, payments, tickets, config] = await Promise.all([
+    const [tenant, users, customers, leads, deals, quotations, invoices, payments, tickets, config, overdueTasks] = await Promise.all([
       Tenant.findById(tenantId).lean(),
       User.find({ tenantId }).select('-password -activeSessions').sort({ createdAt: -1 }).lean(),
       Customer.find({ tenantId }).sort({ createdAt: -1 }).lean(),
@@ -23,6 +24,11 @@ exports.getOwnerDashboard = async (req, res) => {
       Payment.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SupportTicket.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       BusinessAdminConfig.findOne({ tenantId }).lean(),
+      Task.find({ tenantId, $or: [{ status: 'Overdue' }, { status: { $in: ['Pending', 'In Progress'] }, dueDate: { $lt: new Date() } }] })
+        .select('taskId title taskType priority dueDate status assignedTo customer')
+        .sort({ dueDate: 1 })
+        .limit(200)
+        .lean(),
     ]);
 
     const wonDeals = deals.filter((d) => d.stage === 'Won');
@@ -59,6 +65,7 @@ exports.getOwnerDashboard = async (req, res) => {
           collectedAmount,
           pendingQuotations: quotations.filter((q) => q.status === 'Pending Approval' || q.status === 'Pending').length,
           openTickets: tickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed').length,
+          overdueTasks: overdueTasks.length,
         },
         users,
         customers,
@@ -68,6 +75,7 @@ exports.getOwnerDashboard = async (req, res) => {
         invoices,
         payments,
         tickets,
+        overdueTasks,
         config: config || {},
       },
     });

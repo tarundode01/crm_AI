@@ -1,10 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
+  AlertTriangle,
+  Bell,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock3,
   Crown,
   Download,
+  FileWarning,
   LogOut,
   Plus,
   RefreshCw,
@@ -58,6 +63,7 @@ const OWNER_NAV = [
     icon: <TrendingUp size={16} />,
     items: [
       { id: 'sales-overview', label: 'Sales & Pipeline' },
+      { id: 'sales-followups', label: 'Follow-up & Task Health' },
       { id: 'customer-overview', label: 'Customer Retention' },
       { id: 'support-reputation', label: 'Support & CSAT' },
     ],
@@ -91,12 +97,14 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ overview: true, ownership: true });
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [data, setData] = useState<any>(null);
   const [dateFilter, setDateFilter] = useState('This Month');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'company' | 'sales' | 'finance'>('all');
   const [recordSearch, setRecordSearch] = useState('');
+  const [alertFilter, setAlertFilter] = useState('All alerts');
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [masterKey, setMasterKey] = useState('');
   const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
@@ -114,6 +122,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
         return;
       }
       setData(json.data);
+      setLastSyncedAt(new Date());
       if (json.data?.tenant) {
         setMasterKey(json.data.tenant.masterKey || '');
         setCompanyForm({
@@ -310,7 +319,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     );
   }
 
-  const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], quotations = [], invoices = [], payments = [], tickets = [], config = {} } = data;
+  const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], quotations = [], invoices = [], payments = [], tickets = [], overdueTasks = [], config = {} } = data;
   const admins = users.filter((u: any) => u.role === 'Admin' || u.role === 'Business Admin');
   const staff = users.filter((u: any) => !['Customer Portal User', 'Owner', 'Business Owner', 'Super Admin'].includes(u.role));
   const activeStaff = staff.filter((u: any) => u.accountStatus === 'Approved' && u.isActive !== false);
@@ -425,6 +434,10 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       ...leads.map((l: any) => ({ Type: 'Lead', Name: l.customerName || l.companyName || 'Lead', Stage: l.lifecycleStage || '—', Value: l.estimatedBudget || 0, Owner: l.assignedToName || 'Unassigned', Date: l.createdAt })),
       ...deals.map((d: any) => ({ Type: 'Deal', Name: d.dealName || d.customerName || 'Deal', Stage: d.stage || '—', Value: d.dealValue || 0, Owner: d.ownerName || '—', Date: d.createdAt })),
     ] },
+    'sales-followups': { title: 'Overdue Follow-ups & Team Tasks', rows: [
+      ...leads.filter((l: any) => l.nextFollowUpAt && new Date(l.nextFollowUpAt) < new Date() && !['Won', 'Lost'].includes(l.lifecycleStage)).map((l: any) => ({ Type: 'Lead follow-up', Reference: l.leadId || '—', Item: l.customerName || l.companyName || 'Lead', 'Assigned To': l.assignedToName || 'Unassigned', Priority: l.priority || 'Medium', 'Due Date': l.nextFollowUpAt, Status: l.lifecycleStage || 'Open' })),
+      ...overdueTasks.map((task: any) => ({ Type: task.taskType || 'Team task', Reference: task.taskId || '—', Item: task.title, 'Assigned To': staff.find((user: any) => String(user._id) === String(task.assignedTo))?.name || 'Unassigned', Priority: task.priority || 'Medium', 'Due Date': task.dueDate, Status: task.status })),
+    ] },
     'customer-overview': { title: 'Customers', rows: customers.map((c: any) => ({ Name: c.name || c.companyName || '—', Email: c.email || '—', Phone: c.mobile || c.phone || '—', Status: c.status || c.accountStatus || 'Active', Industry: c.industry || '—', 'Created On': c.createdAt })) },
     'support-reputation': { title: 'Support & Customer Feedback', rows: tickets.map((t: any) => ({ Ticket: t.ticketId, Subject: t.title, Category: t.category, Priority: t.priority, Status: t.status, Rating: t.customerRating || '—', 'Created On': t.createdAt })) },
     'financial-overview': { title: 'Invoices & Payments', rows: [
@@ -451,6 +464,67 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   };
   const currentOwnerView = ownerViews[activeItem];
   const visibleOwnerRows = (currentOwnerView?.rows || []).filter((row: any) => !recordSearch || Object.values(row).some((value: any) => String(value ?? '').toLowerCase().includes(recordSearch.toLowerCase())));
+  const alerts: any[] = [
+    ...pendingStaff.map((user: any) => ({ id: `staff-${user._id}`, category: 'People', severity: 'High', title: 'Staff access needs review', description: `${user.name} · ${user.role} · ${user.email}`, date: user.createdAt, target: 'employee-oversight', action: 'Review staff' })),
+    ...pendingQuotes.map((quote: any) => ({ id: `quote-${quote._id}`, category: 'Finance', severity: 'High', title: 'Quotation awaiting approval', description: `${quote.quotationNumber || quote.title || 'Quotation'} · ₹${Number(quote.totalAmount || 0).toLocaleString('en-IN')}`, date: quote.createdAt, target: 'approval-center', action: 'Review approval' })),
+    ...invoices.filter((invoice: any) => Number(invoice.balanceDue || 0) > 0 && !['Cancelled', 'Credited', 'Paid'].includes(invoice.status) && (invoice.status === 'Overdue' || (invoice.dueDate && new Date(invoice.dueDate) < new Date()))).map((invoice: any) => ({ id: `invoice-${invoice._id}`, category: 'Finance', severity: 'High', title: 'Invoice payment is overdue', description: `${invoice.invoiceNumber} · ₹${Number(invoice.balanceDue || 0).toLocaleString('en-IN')} outstanding`, date: invoice.dueDate, target: 'financial-overview', action: 'View invoice' })),
+    ...leads.filter((lead: any) => !lead.assignedTo && !['Won', 'Lost'].includes(lead.lifecycleStage)).map((lead: any) => ({ id: `lead-unassigned-${lead._id}`, category: 'Sales', severity: lead.priority === 'Urgent' || lead.priority === 'High' ? 'High' : 'Medium', title: 'Lead is not assigned', description: `${lead.customerName || lead.companyName || lead.leadId} · ${lead.priority || 'Normal'} priority`, date: lead.createdAt, target: 'sales-overview', action: 'View sales' })),
+    ...leads.filter((lead: any) => lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date() && !['Won', 'Lost'].includes(lead.lifecycleStage)).map((lead: any) => ({ id: `lead-followup-${lead._id}`, category: 'Sales', severity: 'High', title: 'Lead follow-up is overdue', description: `${lead.customerName || lead.companyName || lead.leadId} · due ${new Date(lead.nextFollowUpAt).toLocaleDateString('en-IN')}`, date: lead.nextFollowUpAt, target: 'sales-followups', action: 'Review follow-up' })),
+    ...overdueTasks.map((task: any) => {
+      const assignedUser = staff.find((user: any) => String(user._id) === String(task.assignedTo));
+      const customer = customers.find((item: any) => String(item._id) === String(task.customer));
+      return { id: `task-${task._id}`, category: 'Sales', severity: ['Urgent', 'High'].includes(task.priority) ? 'High' : 'Medium', title: 'Team task is overdue', description: `${task.title} · ${assignedUser?.name || 'Unassigned'}${customer?.name ? ` · ${customer.name}` : ''}`, date: task.dueDate, target: 'sales-followups', action: 'Review task' };
+    }),
+    ...tickets.filter((ticket: any) => ['Critical', 'High'].includes(ticket.priority) && !['Resolved', 'Closed'].includes(ticket.status)).map((ticket: any) => ({ id: `ticket-${ticket._id}`, category: 'Support', severity: ticket.priority === 'Critical' ? 'Critical' : 'High', title: `${ticket.priority} support ticket is open`, description: `${ticket.ticketId} · ${ticket.title} · ${ticket.status}`, date: ticket.createdAt, target: 'support-reputation', action: 'View ticket' })),
+  ].sort((a, b) => ({ Critical: 0, High: 1, Medium: 2, Low: 3 }[a.severity as 'Critical' | 'High' | 'Medium' | 'Low'] - ({ Critical: 0, High: 1, Medium: 2, Low: 3 }[b.severity as 'Critical' | 'High' | 'Medium' | 'Low'])) || new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime());
+  const filteredAlerts = alerts.filter((alert) => {
+    const categoryMatch = alertFilter === 'All alerts' || (alertFilter === 'Urgent' ? alert.severity === 'Critical' : alert.category === alertFilter);
+    const searchMatch = !recordSearch || `${alert.title} ${alert.description} ${alert.category} ${alert.severity}`.toLowerCase().includes(recordSearch.toLowerCase());
+    return categoryMatch && searchMatch;
+  });
+  const alertCenterView = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <style>{`
+        @keyframes ownerAlertEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .owner-alert-enter { animation: ownerAlertEnter .42s cubic-bezier(.2,.75,.25,1) both; }
+        .owner-alert-enter:nth-of-type(2) { animation-delay: 45ms; }
+        .owner-alert-enter:nth-of-type(3) { animation-delay: 90ms; }
+        .owner-alert-enter:nth-of-type(4) { animation-delay: 135ms; }
+        .owner-alert-enter:nth-of-type(5) { animation-delay: 180ms; }
+        @media (prefers-reduced-motion: reduce) { .owner-alert-enter { animation: none; } }
+      `}</style>
+      <section style={{ padding: '20px 22px', borderRadius: '17px', color: '#FFF', background: 'linear-gradient(120deg, #1E1B4B 0%, #3730A3 58%, #4F46E5 100%)', boxShadow: '0 12px 28px rgba(49,46,129,.16)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}><div style={{ width: '44px', height: '44px', borderRadius: '13px', background: 'rgba(255,255,255,.14)', display: 'grid', placeItems: 'center', color: '#FDE68A' }}><Bell size={22} /></div><div><div style={{ color: '#C7D2FE', fontSize: '10px', fontWeight: 900, letterSpacing: '.12em' }}>COMPANY OPERATIONS</div><h2 style={{ margin: '3px 0 0', fontSize: '20px', fontWeight: 900 }}>Business Alert Center</h2><div style={{ marginTop: '4px', color: '#E0E7FF', fontSize: '11px' }}>{tenant.name || 'Your company'} · alerts from your company data only</div></div></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '9px', flexWrap: 'wrap' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 10px', border: '1px solid rgba(255,255,255,.2)', borderRadius: '99px', background: 'rgba(255,255,255,.1)', fontSize: '10.5px', fontWeight: 800 }}><span style={{ width: '7px', height: '7px', background: '#6EE7B7', borderRadius: '50%' }} />Database synced {lastSyncedAt ? lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'now'}</span><span style={{ padding: '8px 12px', borderRadius: '10px', background: alerts.length ? '#FDE68A' : '#A7F3D0', color: alerts.length ? '#92400E' : '#065F46', fontSize: '12px', fontWeight: 900 }}>{alerts.length ? `${alerts.length} needs attention` : 'All clear'}</span></div>
+      </section>
+
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '11px' }}>
+        {[
+          { label: 'Critical', count: alerts.filter((a) => a.severity === 'Critical').length, color: '#BE123C', bg: '#FFF1F2', icon: <AlertTriangle size={17} /> },
+          { label: 'High priority', count: alerts.filter((a) => a.severity === 'High').length, color: '#C2410C', bg: '#FFF7ED', icon: <FileWarning size={17} /> },
+          { label: 'Sales follow-ups', count: alerts.filter((a) => a.category === 'Sales').length, color: '#1D4ED8', bg: '#EFF6FF', icon: <TrendingUp size={17} /> },
+          { label: 'Finance', count: alerts.filter((a) => a.category === 'Finance').length, color: '#6D28D9', bg: '#F5F3FF', icon: <Download size={17} /> },
+          { label: 'People & support', count: alerts.filter((a) => ['People', 'Support'].includes(a.category)).length, color: '#0F766E', bg: '#F0FDFA', icon: <Users size={17} /> },
+        ].map((item, index) => <article key={item.label} className="owner-alert-enter" style={{ animationDelay: `${index * 45}ms`, padding: '13px 14px', background: item.bg, border: `1px solid ${item.color}22`, borderLeft: `4px solid ${item.color}`, borderRadius: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', boxShadow: '0 5px 15px rgba(15,23,42,.035)' }}><div><div style={{ color: '#64748B', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase' }}>{item.label}</div><div style={{ marginTop: '4px', color: item.color, fontSize: '24px', lineHeight: 1, fontWeight: 900 }}>{item.count}</div></div><div style={{ color: item.color, opacity: .9 }}>{item.icon}</div></article>)}
+      </section>
+
+      <section style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(30,41,59,.045)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '15px', fontWeight: 900 }}>Priority queue <span style={{ color: '#64748B', fontSize: '12px' }}>({filteredAlerts.length})</span></h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Review important company items, sorted by urgency.</p></div><div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}><div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC' }}><Search size={14} color="#64748B" /><input aria-label="Search business alerts" value={recordSearch} onChange={(e) => setRecordSearch(e.target.value)} placeholder="Search alerts..." style={{ width: '150px', border: 0, outline: 0, background: 'transparent', fontSize: '12px' }} /></div><button type="button" onClick={() => exportCsv(filteredAlerts.map(({ id: _id, ...row }) => row), 'company-business-alerts.csv')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 10px', borderRadius: '9px', border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: '11px', cursor: 'pointer' }}><Download size={13} />Export</button></div></div>
+        <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', margin: '14px 0' }}>{['All alerts', 'Urgent', 'Finance', 'Sales', 'People', 'Support'].map((filter) => <button key={filter} type="button" onClick={() => setAlertFilter(filter)} style={{ padding: '6px 10px', borderRadius: '99px', border: `1px solid ${alertFilter === filter ? '#4338CA' : '#E2E8F0'}`, background: alertFilter === filter ? '#4338CA' : '#FFF', color: alertFilter === filter ? '#FFF' : '#475569', fontSize: '10.5px', fontWeight: 800, cursor: 'pointer' }}>{filter}{filter === 'All alerts' ? ` · ${alerts.length}` : ` · ${filter === 'Urgent' ? alerts.filter((a) => a.severity === 'Critical').length : alerts.filter((a) => a.category === filter).length}`}</button>)}</div>
+        {filteredAlerts.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '10px' }}>{filteredAlerts.map((alert, index) => {
+          const tones: Record<string, { color: string; bg: string; border: string }> = { Critical: { color: '#BE123C', bg: '#FFF1F2', border: '#FDA4AF' }, High: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' }, Medium: { color: '#1D4ED8', bg: '#EFF6FF', border: '#93C5FD' }, Low: { color: '#475569', bg: '#F8FAFC', border: '#CBD5E1' } };
+          const tone = tones[alert.severity] || tones.Medium;
+          const targetGroup = OWNER_NAV.find((group) => group.items.some((item) => item.id === alert.target));
+          return <article key={alert.id} className="owner-alert-enter" style={{ animationDelay: `${Math.min(index, 6) * 35}ms`, background: 'linear-gradient(145deg, #FFFFFF 0%, #FBFCFF 100%)', border: `1px solid ${tone.border}`, borderLeft: `4px solid ${tone.color}`, borderRadius: '12px', padding: '13px 14px', boxShadow: '0 5px 15px rgba(15,23,42,.04)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}><span style={{ padding: '4px 8px', borderRadius: '99px', background: tone.bg, color: tone.color, fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase' }}>{alert.severity}</span><span style={{ color: '#64748B', fontSize: '10px', fontWeight: 800 }}>{alert.category}</span></div>
+            <h4 style={{ margin: '10px 0 4px', color: '#1E293B', fontSize: '13px', fontWeight: 900 }}>{alert.title}</h4><p style={{ minHeight: '32px', margin: 0, color: '#64748B', fontSize: '11px', lineHeight: 1.5, overflowWrap: 'anywhere' }}>{alert.description}</p>
+            <div style={{ marginTop: '10px', paddingTop: '9px', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}><span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748B', fontSize: '10px' }}><Clock3 size={12} />{alert.date ? new Date(alert.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Date unavailable'}</span>{targetGroup && <button type="button" onClick={() => { setActiveGroup(targetGroup.id); setActiveItem(alert.target); setRecordSearch(''); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 9px', border: 0, borderRadius: '8px', background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: '10px', cursor: 'pointer' }}>{alert.action}<ChevronRight size={12} /></button>}</div>
+          </article>;
+        })}</div> : <div style={{ marginTop: '8px', padding: '28px 16px', borderRadius: '13px', border: '1px dashed #CBD5E1', background: alerts.length ? '#F8FAFC' : 'linear-gradient(120deg, #F0FDF4, #EFF6FF)', textAlign: 'center' }}><div style={{ width: '46px', height: '46px', margin: '0 auto 10px', display: 'grid', placeItems: 'center', borderRadius: '50%', background: alerts.length ? '#E2E8F0' : '#DCFCE7', color: alerts.length ? '#64748B' : '#059669' }}>{alerts.length ? <Search size={22} /> : <CheckCircle2 size={23} />}</div><h4 style={{ margin: 0, color: '#1E293B', fontSize: '14px', fontWeight: 900 }}>{alerts.length ? 'No matching alerts' : 'Your company is all caught up'}</h4><p style={{ maxWidth: '470px', margin: '6px auto 0', color: '#64748B', fontSize: '11px', lineHeight: 1.6 }}>{alerts.length ? 'Try another category or clear the search to see more.' : 'We checked pending staff access, approvals, unassigned leads, overdue invoices and follow-ups, and urgent support tickets. New items will appear here after Sync.'}</p>{alerts.length > 0 && <button type="button" onClick={() => { setAlertFilter('All alerts'); setRecordSearch(''); }} style={{ marginTop: '12px', padding: '7px 11px', border: '1px solid #C7D2FE', borderRadius: '8px', background: '#FFF', color: '#3730A3', fontWeight: 800, fontSize: '11px', cursor: 'pointer' }}>Clear filters</button>}</div>}
+        <div style={{ marginTop: '11px', color: '#64748B', fontSize: '10px' }}>Alert data is restricted to {tenant.name || 'this company'} and refreshed from the database when you Sync.</div>
+      </section>
+    </div>
+  );
   const activeGroupObj = OWNER_NAV.find((g) => g.id === activeGroup);
   const activeItemObj = activeGroupObj?.items.find((i) => i.id === activeItem);
 
@@ -690,7 +764,9 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
             </div>
           )}
 
-          {!['company-overview', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && currentOwnerView && (
+          {activeItem === 'business-alerts' && alertCenterView}
+
+          {!['company-overview', 'business-alerts', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && currentOwnerView && (
             <section style={{ background: '#FFF', padding: '20px', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 8px 24px rgba(30,41,59,0.04)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
                 <div><h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#1E1B4B' }}>{currentOwnerView.title}</h2><p style={{ margin: '5px 0 0', fontSize: '12px', color: '#64748B' }}>{tenant.name || 'Your company'} · {visibleOwnerRows.length} of {currentOwnerView.rows.length} records · live company data</p></div>
