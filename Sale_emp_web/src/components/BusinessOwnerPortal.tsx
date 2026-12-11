@@ -263,6 +263,32 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     setBanner({ type: 'success', text: `Exported ${rows.length} records to ${filename}.` });
   };
 
+  const exportCompanyData = (dashboardData: any) => {
+    const { masterKey: _masterKey, ...safeTenant } = dashboardData.tenant || {};
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      company: safeTenant,
+      owner: dashboardData.owner,
+      kpis: dashboardData.kpis,
+      staff: dashboardData.users,
+      customers: dashboardData.customers,
+      leads: dashboardData.leads,
+      deals: dashboardData.deals,
+      quotations: dashboardData.quotations,
+      invoices: dashboardData.invoices,
+      payments: dashboardData.payments,
+      supportTickets: dashboardData.tickets,
+      companySettings: dashboardData.config,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${String(safeTenant.slug || 'company').replace(/[^a-z0-9-]/gi, '-')}-backup.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBanner({ type: 'success', text: 'Downloaded current company-scoped dashboard data as JSON.' });
+  };
+
   if (loading && !data) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', background: '#F8FAFC', padding: '24px', gap: '20px' }}>
@@ -286,7 +312,8 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
 
   const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], quotations = [], invoices = [], payments = [], tickets = [], config = {} } = data;
   const admins = users.filter((u: any) => u.role === 'Admin' || u.role === 'Business Admin');
-  const staff = users.filter((u: any) => u.role !== 'Customer Portal User');
+  const staff = users.filter((u: any) => !['Customer Portal User', 'Owner', 'Business Owner', 'Super Admin'].includes(u.role));
+  const activeStaff = staff.filter((u: any) => u.accountStatus === 'Approved' && u.isActive !== false);
   const pendingStaff = staff.filter((u: any) => u.accountStatus === 'Pending');
   const pendingQuotes = quotations.filter((q: any) => ['Pending Approval', 'Pending'].includes(q.status));
   const periodStart = (() => {
@@ -303,17 +330,83 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   })();
   const inSelectedPeriod = (value: any) => {
     const date = value ? new Date(value) : null;
-    return !!date && !Number.isNaN(date.getTime()) && date >= periodStart;
+    const now = new Date();
+    return !!date && !Number.isNaN(date.getTime()) && date >= periodStart && date <= now;
   };
   const periodDeals = deals.filter((d: any) => inSelectedPeriod(d.createdAt));
+  const openDeals = deals.filter((d: any) => !['Won', 'Lost'].includes(d.stage));
   const periodLeads = leads.filter((l: any) => inSelectedPeriod(l.createdAt));
   const periodInvoices = invoices.filter((i: any) => inSelectedPeriod(i.invoiceDate || i.createdAt));
   const periodPayments = payments.filter((p: any) => inSelectedPeriod(p.paymentDate || p.createdAt));
   const periodWonDeals = deals.filter((d: any) => d.stage === 'Won' && inSelectedPeriod(d.wonAt || d.updatedAt || d.createdAt));
   const periodWonRevenue = periodWonDeals.reduce((sum: number, d: any) => sum + (Number(d.dealValue ?? d.value) || 0), 0);
-  const periodPipeline = periodDeals.reduce((sum: number, d: any) => sum + (Number(d.dealValue ?? d.value) || 0), 0);
+  const activePipelineValue = openDeals.reduce((sum: number, d: any) => sum + (Number(d.dealValue ?? d.value) || 0), 0);
   const periodCollected = periodPayments.filter((p: any) => ['Verified', 'Completed', 'Paid'].includes(p.status)).reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0);
   const periodInvoiced = periodInvoices.reduce((sum: number, i: any) => sum + (Number(i.totalAmount || i.amount) || 0), 0);
+  const trendMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - (5 - index));
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const inMonth = (value: any) => {
+      if (!value) return false;
+      const d = new Date(value);
+      return !Number.isNaN(d.getTime()) && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === key;
+    };
+    return {
+      label: date.toLocaleDateString('en-IN', { month: 'short' }),
+      invoiced: invoices.filter((invoice: any) => inMonth(invoice.invoiceDate || invoice.createdAt)).reduce((sum: number, invoice: any) => sum + Number(invoice.totalAmount || invoice.amount || 0), 0),
+      collected: payments.filter((payment: any) => inMonth(payment.paymentDate || payment.createdAt) && ['Verified', 'Completed', 'Paid'].includes(payment.status)).reduce((sum: number, payment: any) => sum + Number(payment.amount || 0), 0),
+    };
+  });
+  const trendMax = Math.max(1, ...trendMonths.flatMap((month) => [month.invoiced, month.collected]));
+  const stageCounts = [...new Set(deals.map((deal: any) => deal.stage || 'Unstaged'))].map((stage: any) => ({ stage, count: deals.filter((deal: any) => (deal.stage || 'Unstaged') === stage).length }));
+  const maxStageCount = Math.max(1, ...stageCounts.map((item) => item.count));
+  const roleCounts = [
+    { role: 'Admins', count: activeStaff.filter((u: any) => ['Admin', 'Business Admin'].includes(u.role)).length, color: '#4F46E5' },
+    { role: 'Managers', count: activeStaff.filter((u: any) => u.role === 'Sales Manager').length, color: '#0D9488' },
+    { role: 'Sales executives', count: activeStaff.filter((u: any) => u.role === 'Sales Executive').length, color: '#7C3AED' },
+    { role: 'Other staff', count: activeStaff.filter((u: any) => !['Admin', 'Business Admin', 'Sales Manager', 'Sales Executive'].includes(u.role)).length, color: '#F59E0B' },
+  ];
+  const roleTotal = roleCounts.reduce((sum, item) => sum + item.count, 0);
+  let roleOffset = 0;
+  const roleGradient = roleTotal ? `conic-gradient(${roleCounts.filter((item) => item.count).map((item) => {
+    const start = roleOffset;
+    roleOffset += item.count / roleTotal * 100;
+    return `${item.color} ${start}% ${roleOffset}%`;
+  }).join(', ')})` : '#E2E8F0';
+  const overviewCharts = (
+    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
+      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #F5F3FF 100%)', border: '1px solid #DDD6FE', borderTop: '4px solid #4F46E5', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(49,46,129,.06)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: '8px' }}><div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '14px', fontWeight: 900 }}>Revenue trend</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Monthly invoiced and collected · last 6 months</p></div><span style={{ borderRadius: '99px', padding: '4px 8px', background: '#EEF2FF', color: '#4338CA', fontSize: '10px', fontWeight: 800 }}>LIVE DATA</span></div>
+        <svg viewBox="0 0 620 220" role="img" aria-label="Six month company revenue trend" style={{ width: '100%', display: 'block', marginTop: '8px' }}>
+          {[30, 75, 120, 165].map((y) => <line key={y} x1="38" y1={y} x2="600" y2={y} stroke="#E2E8F0" strokeDasharray="4 5" />)}
+          {trendMonths.map((month, index) => <text key={`${month.label}-${index}`} x={44 + index * 108} y="204" fill="#64748B" fontSize="11">{month.label}</text>)}
+          {(['invoiced', 'collected'] as const).map((series) => {
+            const points = trendMonths.map((month, index) => `${44 + index * 108},${172 - month[series] / trendMax * 130}`).join(' ');
+            const color = series === 'invoiced' ? '#4F46E5' : '#059669';
+            return <g key={series}><polyline points={points} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />{trendMonths.map((month, index) => <circle key={`${month.label}-${index}`} cx={44 + index * 108} cy={172 - month[series] / trendMax * 130} r="4.5" fill="#FFF" stroke={color} strokeWidth="3"><title>{`${month.label}: ₹${Number(month[series]).toLocaleString('en-IN')}`}</title></circle>)}</g>;
+          })}
+        </svg>
+        <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '10.5px', fontWeight: 800 }}><span style={{ color: '#4F46E5' }}>● Invoiced · ₹{Number(periodInvoiced).toLocaleString('en-IN')} ({dateFilter})</span><span style={{ color: '#059669' }}>● Collected · ₹{Number(periodCollected).toLocaleString('en-IN')} ({dateFilter})</span></div>
+        {!trendMonths.some((month) => month.invoiced > 0 || month.collected > 0) && <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: '#F8FAFC', color: '#64748B', fontSize: '10.5px' }}>No invoice or payment activity recorded in these six months.</div>}
+      </article>
+      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #EFF6FF 100%)', border: '1px solid #BFDBFE', borderTop: '4px solid #2563EB', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(37,99,235,.06)' }}>
+        <h3 style={{ margin: 0, color: '#172554', fontSize: '14px', fontWeight: 900 }}>Deals by stage</h3><p style={{ margin: '4px 0 12px', color: '#64748B', fontSize: '11px' }}>All company deals · {deals.length} records</p>
+        {stageCounts.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px', maxHeight: '205px', overflowY: 'auto' }}>{stageCounts.map((item, index) => {
+          const colors = ['#2563EB', '#7C3AED', '#D97706', '#059669', '#0D9488', '#E11D48', '#4F46E5', '#64748B'];
+          const color = colors[index % colors.length];
+          return <div key={item.stage}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '11px', color: '#334155', fontWeight: 800, marginBottom: '4px' }}><span>{item.stage}</span><span>{item.count}</span></div><div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}><div style={{ width: `${Math.max(4, item.count / maxStageCount * 100)}%`, height: '100%', background: `linear-gradient(90deg, ${color}, ${color}99)`, borderRadius: '99px' }} /></div></div>;
+        })}</div> : <div style={{ minHeight: '140px', display: 'grid', placeItems: 'center', color: '#64748B', fontSize: '12px', textAlign: 'center' }}>No deal records yet. The chart will update when company deals are added.</div>}
+        <div style={{ marginTop: '12px', padding: '10px 12px', borderRadius: '10px', background: '#DBEAFE', color: '#1D4ED8', fontSize: '11px', fontWeight: 800 }}>Current active pipeline · ₹{Number(activePipelineValue).toLocaleString('en-IN')}</div>
+      </article>
+      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #ECFDF5 100%)', border: '1px solid #A7F3D0', borderTop: '4px solid #059669', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(5,150,105,.06)' }}>
+        <h3 style={{ margin: 0, color: '#064E3B', fontSize: '14px', fontWeight: 900 }}>Workforce mix</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Company staff by role · {roleTotal} staff</p>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px' }}><div role="img" aria-label={`${roleTotal} company staff split by role`} style={{ width: '142px', height: '142px', borderRadius: '50%', background: roleGradient, display: 'grid', placeItems: 'center', boxShadow: '0 8px 18px rgba(15,23,42,.12)' }}><div style={{ width: '91px', height: '91px', borderRadius: '50%', background: '#FFF', display: 'grid', placeContent: 'center', textAlign: 'center' }}><strong style={{ color: '#1E1B4B', fontSize: '24px' }}>{roleTotal}</strong><span style={{ fontSize: '9px', color: '#64748B', fontWeight: 900 }}>STAFF</span></div></div></div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>{roleCounts.map((item) => <div key={item.role} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', color: '#334155', fontWeight: 800 }}><span style={{ width: '9px', height: '9px', flexShrink: 0, borderRadius: '50%', background: item.color }} />{item.role}: {item.count}</div>)}</div>
+      </article>
+    </section>
+  );
   const ownerViews: Record<string, { title: string; rows: any[] }> = {
     'business-alerts': { title: 'Business Alerts', rows: [
       ...pendingStaff.map((u: any) => ({ Type: 'Staff access request', Item: u.name, Detail: `${u.role} · ${u.email}`, Status: u.accountStatus, Date: u.createdAt })),
@@ -322,10 +415,10 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     ] },
     'roles-authority': { title: 'Roles & Authority', rows: staff.map((u: any) => ({ Name: u.name, 'Employee ID': u.employeeId || '—', Role: u.role, Department: u.department || '—', Permissions: (u.permissions || []).join(', ') || 'Role defaults', Status: u.accountStatus || 'Approved' })) },
     'branches-depts': { title: 'Branches, Departments & Teams', rows: [
-      ...(config.branches || []).map((b: any) => ({ Type: 'Branch', Name: b.name, City: b.city || '—', Manager: b.managerName || 'Unassigned', Status: b.status || 'Active' })),
-      ...(config.departments || []).map((d: any) => ({ Type: 'Department', Name: d.name, Code: d.code || '—', Head: d.headName || 'Unassigned', Status: d.status || 'Active' })),
-      ...(config.teams || []).map((t: any) => ({ Type: 'Team', Name: t.name, Department: t.department || '—', Manager: t.managerName || 'Unassigned', Capacity: t.capacity ?? '—', Status: t.status || 'Active' })),
-      ...(!(config.departments || []).length ? [...new Set(staff.map((u: any) => u.department).filter(Boolean))].map((name: any) => ({ Type: 'Department', Name: name, Staff: staff.filter((u: any) => u.department === name).length, Source: 'Assigned staff records' })) : []),
+      ...(config.branches || []).map((b: any) => ({ Type: 'Branch', Name: b.name, Detail: b.city || '—', Owner: b.managerName || 'Unassigned', Status: b.status || 'Active' })),
+      ...(config.departments || []).map((d: any) => ({ Type: 'Department', Name: d.name, Detail: `Code: ${d.code || '—'}`, Owner: d.headName || 'Unassigned', Status: d.status || 'Active' })),
+      ...(config.teams || []).map((t: any) => ({ Type: 'Team', Name: t.name, Detail: `${t.department || '—'} · Capacity ${t.capacity ?? '—'}`, Owner: t.managerName || 'Unassigned', Status: t.status || 'Active' })),
+      ...(!(config.departments || []).length ? [...new Set(staff.map((u: any) => u.department).filter(Boolean))].map((name: any) => ({ Type: 'Department', Name: name, Detail: `${staff.filter((u: any) => u.department === name).length} staff member(s)`, Owner: '—', Status: 'Assigned staff data' })) : []),
     ] },
     'employee-oversight': { title: 'Employee Oversight', rows: staff.map((u: any) => ({ Name: u.name, 'Employee ID': u.employeeId || '—', Email: u.email, Role: u.role, Department: u.department || '—', Designation: u.designation || '—', Status: u.accountStatus || 'Approved', 'Joined On': u.createdAt })) },
     'sales-overview': { title: 'Sales & Pipeline', rows: [
@@ -338,7 +431,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       ...invoices.map((i: any) => ({ Type: 'Invoice', Reference: i.invoiceNumber, Amount: i.totalAmount, Balance: i.balanceDue, Status: i.status, Date: i.invoiceDate })),
       ...payments.map((p: any) => ({ Type: 'Payment', Reference: p.receiptNumber, Amount: p.amount, Balance: '—', Status: p.status, Date: p.paymentDate })),
     ] },
-    'targets-okrs': { title: 'Team Targets & Performance', rows: staff.map((u: any) => ({ Name: u.name, Role: u.role, Department: u.department || '—', Target: u.monthlyTarget ?? u.target ?? 'Not set', Status: u.accountStatus || 'Approved' })) },
+    'targets-okrs': { title: 'Team Targets & Performance', rows: staff.map((u: any) => ({ Name: u.name, Role: u.role, Department: u.department || '—', 'Monthly Sales Target': u.monthlySalesTarget ?? 'Not set', Status: u.accountStatus || 'Approved' })) },
     'approval-center': { title: 'Pending Reviews', rows: [
       ...pendingQuotes.map((q: any) => ({ Type: 'Quotation', Reference: q.quotationNumber, Title: q.title || '—', Amount: q.totalAmount, Status: q.status, Date: q.createdAt })),
       ...pendingStaff.map((u: any) => ({ Type: 'Staff account', Reference: u.employeeId || '—', Title: u.name, Amount: '—', Status: u.accountStatus, Date: u.createdAt })),
@@ -458,24 +551,24 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                   <select value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', fontWeight: 700, fontSize: '12px' }}>
                     {['Today', 'Last 7 Days', 'Last 30 Days', 'This Month', 'This Quarter', 'This Year'].map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
-                  <button type="button" onClick={() => exportCsv(users, 'company-users.csv')} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.14)', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
-                    <Download size={13} style={{ verticalAlign: 'middle' }} /> Export Company Data
+                  <button type="button" onClick={() => exportCompanyData(data)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.14)', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+                    <Download size={13} style={{ verticalAlign: 'middle' }} /> Full Company Export
                   </button>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
                 {[
-                  { label: 'WON REVENUE', val: `₹${Number(periodWonRevenue).toLocaleString('en-IN')}`, sub: `${periodWonDeals.length} Won Deals`, pill: dateFilter, accent: '#059669', bg: '#ECFDF5', path: 'M2 19 L20 15 L40 12 L60 7 L82 2' },
-                  { label: 'PIPELINE VALUE', val: `₹${Number(periodPipeline).toLocaleString('en-IN')}`, sub: `${periodDeals.length} Deals`, pill: dateFilter, accent: '#2563EB', bg: '#EFF6FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3' },
-                  { label: 'COLLECTED PAYMENTS', val: `₹${Number(periodCollected).toLocaleString('en-IN')}`, sub: `Invoiced: ₹${Number(periodInvoiced).toLocaleString('en-IN')}`, pill: dateFilter, accent: '#7C3AED', bg: '#F5F3FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3' },
-                  { label: 'COMPANY WORKFORCE', val: kpis.totalEmployees ?? users.length, sub: `${kpis.totalAdmins ?? 0} Admins • ${kpis.totalManagers ?? 0} Mgrs`, pill: 'Isolated Org', accent: '#D97706', bg: '#FFFBEB', path: 'M2 15 L22 13 L42 10 L62 8 L82 4' },
+                  { label: 'WON REVENUE', val: `₹${Number(periodWonRevenue).toLocaleString('en-IN')}`, sub: `${periodWonDeals.length} Won Deals`, pill: dateFilter, accent: '#059669', bg: '#ECFDF5' },
+                  { label: 'ACTIVE PIPELINE', val: `₹${Number(activePipelineValue).toLocaleString('en-IN')}`, sub: `${openDeals.length} Open Deals`, pill: 'Current', accent: '#2563EB', bg: '#EFF6FF' },
+                  { label: 'COLLECTED PAYMENTS', val: `₹${Number(periodCollected).toLocaleString('en-IN')}`, sub: `Invoiced: ₹${Number(periodInvoiced).toLocaleString('en-IN')}`, pill: dateFilter, accent: '#7C3AED', bg: '#F5F3FF' },
+                  { label: 'COMPANY WORKFORCE', val: kpis.totalEmployees ?? staff.length, sub: `${kpis.totalAdmins ?? 0} Admins • ${kpis.totalManagers ?? 0} Mgrs`, pill: 'Company staff', accent: '#D97706', bg: '#FFFBEB' },
                 ].map((c) => (
                   <div key={c.label} style={{ background: c.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${c.accent}33`, borderTop: `4px solid ${c.accent}`, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>{c.label}</div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                       <div style={{ fontSize: '22px', fontWeight: 900, color: c.accent }}>{c.val}</div>
-                      <svg width="80" height="22" viewBox="0 0 84 22" fill="none"><path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" /></svg>
+                      <BarChart3 size={20} color={c.accent} aria-hidden="true" />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155' }}>{c.sub}</span>
@@ -485,9 +578,11 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                 ))}
               </div>
 
+              {overviewCharts}
+
               <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Company 20-Metric Executive Scorecard</h3>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Company Executive Scorecard</h3>
                   <div style={{ display: 'flex', gap: '4px', background: '#F1F5F9', padding: '4px', borderRadius: '10px' }}>
                     {(['all', 'company', 'sales', 'finance'] as const).map((t) => (
                       <button key={t} type="button" onClick={() => setScorecardTab(t)} style={{ padding: '5px 12px', borderRadius: '8px', border: 'none', background: scorecardTab === t ? '#FFF' : 'transparent', color: scorecardTab === t ? '#4338CA' : '#475569', fontWeight: 800, fontSize: '12px', cursor: 'pointer', textTransform: 'capitalize' }}>{t}</button>
@@ -503,7 +598,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                     { cat: 'company', label: 'SALES EXECUTIVES', val: kpis.totalExecutives ?? 0, c: '#7C3AED' },
                     { cat: 'sales', label: 'TOTAL CUSTOMERS', val: customers.length, c: '#0284C7' },
                     { cat: 'sales', label: 'TOTAL LEADS', val: periodLeads.length, c: '#D97706' },
-                    { cat: 'sales', label: 'UNASSIGNED LEADS', val: kpis.unassignedLeads ?? 0, c: '#E11D48' },
+                    { cat: 'sales', label: 'UNASSIGNED LEADS', val: periodLeads.filter((lead: any) => !lead.assignedTo).length, c: '#E11D48' },
                     { cat: 'sales', label: 'TOTAL DEALS', val: periodDeals.length, c: '#2563EB' },
                     { cat: 'sales', label: 'WON DEALS', val: periodWonDeals.length, c: '#059669' },
                     { cat: 'finance', label: 'INVOICES', val: periodInvoices.length, c: '#4F46E5' },
@@ -512,7 +607,6 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
                     { cat: 'company', label: 'OPEN TICKETS', val: kpis.openTickets ?? 0, c: '#E11D48' },
                     { cat: 'company', label: 'DEPARTMENTS', val: (config.departments || []).length, c: '#0F766E' },
                     { cat: 'company', label: 'PENDING STAFF ACCESS', val: pendingStaff.length, c: '#EA580C' },
-                    { cat: 'sales', label: 'OPEN SUPPORT TICKETS', val: kpis.openTickets ?? 0, c: '#E11D48' },
                     { cat: 'finance', label: 'OUTSTANDING INVOICES', val: invoices.filter((i: any) => Number(i.balanceDue || 0) > 0 && !['Cancelled', 'Credited'].includes(i.status)).length, c: '#B45309' },
                   ].filter((x) => scorecardTab === 'all' || x.cat === scorecardTab).map((x) => (
                     <div key={x.label} style={{ padding: '12px', borderRadius: '10px', background: '#F8FAFC', borderLeft: `4px solid ${x.c}` }}>

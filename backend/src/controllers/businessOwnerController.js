@@ -27,18 +27,24 @@ exports.getOwnerDashboard = async (req, res) => {
 
     const wonDeals = deals.filter((d) => d.stage === 'Won');
     const wonRevenue = wonDeals.reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
-    const pipelineValue = deals.reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
+    const pipelineValue = deals.filter((d) => !['Won', 'Lost'].includes(d.stage)).reduce((s, d) => s + (Number(d.dealValue) || 0), 0);
     const invoicedAmount = invoices.reduce((s, i) => s + (Number(i.totalAmount || i.amount) || 0), 0);
-    const collectedAmount = payments.filter((p) => p.status === 'Verified' || p.status === 'Completed').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const collectedAmount = payments.filter((p) => ['Verified', 'Completed', 'Paid'].includes(p.status)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
     return res.status(200).json({
       success: true,
       data: {
-        owner: req.user,
+        owner: {
+          _id: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role,
+          employeeId: req.user.employeeId,
+        },
         tenant: tenant || {},
         kpis: {
-          totalEmployees: users.filter((u) => u.role !== 'Customer Portal User').length,
-          activeEmployees: users.filter((u) => u.role !== 'Customer Portal User' && u.accountStatus === 'Approved').length,
+          totalEmployees: users.filter((u) => !['Customer Portal User', 'Owner', 'Business Owner', 'Super Admin'].includes(u.role)).length,
+          activeEmployees: users.filter((u) => !['Customer Portal User', 'Owner', 'Business Owner', 'Super Admin'].includes(u.role) && u.accountStatus === 'Approved' && u.isActive !== false).length,
           totalAdmins: users.filter((u) => u.role === 'Admin' || u.role === 'Business Admin').length,
           totalManagers: users.filter((u) => u.role === 'Sales Manager').length,
           totalExecutives: users.filter((u) => u.role === 'Sales Executive').length,
