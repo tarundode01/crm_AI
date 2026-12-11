@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { API_BASE_URL } from './config/api';
+import { BusinessOwnerPortal } from './components/BusinessOwnerPortal';
 import type { AvailabilityStatus, SalesDashboardData, SalesNavSection } from './types/sales';
 import { AuthScreen } from './components/AuthScreen';
 import { Sidebar } from './components/Sidebar';
@@ -474,6 +475,10 @@ export function App() {
 
   if (!token) {
     return <AuthScreen apiBaseUrl={API_BASE_URL} onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  if (userRole === 'Owner' || userRole === 'Business Owner') {
+    return <BusinessOwnerPortal apiBaseUrl={API_BASE_URL} token={token} onLogout={handleLogout} />;
   }
 
   if (userRole === 'Admin' || userRole === 'Business Admin') {

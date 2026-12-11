@@ -27,7 +27,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [mobile, setMobile] = useState('');
   const [designation, setDesignation] = useState('Senior Sales Executive');
   const [department, setDepartment] = useState('Enterprise Sales & Revenue');
-  const [role, setRole] = useState<'Sales Executive' | 'Sales Manager' | 'Admin'>('Sales Executive');
+  const [role, setRole] = useState<'Sales Executive' | 'Sales Manager' | 'Admin' | 'Owner'>('Sales Executive');
+  const [companyName, setCompanyName] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [address, setAddress] = useState('');
   const [managerKey, setManagerKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +95,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               department,
               role,
               managerSecretKey: managerKey.trim(),
+              companyName: companyName.trim(),
+              gstin: gstin.trim(),
+              industry: industry.trim(),
+              address: address.trim(),
             };
 
       const res = await fetch(`${apiBaseUrl}${endpoint}`, {
@@ -395,6 +403,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                       <option value="Sales Executive">Sales Executive</option>
                       <option value="Sales Manager">Sales Manager</option>
                   <option value="Admin">Business Admin</option>
+                  <option value="Owner">Business Owner</option>
                     </select>
                   </div>
                   <div>
@@ -455,6 +464,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                 </button>
               </div>
             </div>
+
+            {mode === 'register' && role === 'Owner' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px', background: '#EEF2FF', borderRadius: '10px', border: '1px solid #C7D2FE' }}>
+                <input required placeholder="Company Name *" value={companyName} onChange={(e) => setCompanyName(e.target.value)} style={{ gridColumn: '1 / -1', padding: '8px 10px', borderRadius: '8px', border: '1px solid #C7D2FE', fontSize: '12.5px' }} />
+                <input placeholder="GSTIN" value={gstin} onChange={(e) => setGstin(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #C7D2FE', fontSize: '12.5px' }} />
+                <input placeholder="Industry Type" value={industry} onChange={(e) => setIndustry(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #C7D2FE', fontSize: '12.5px' }} />
+                <input placeholder="Registered Address" value={address} onChange={(e) => setAddress(e.target.value)} style={{ gridColumn: '1 / -1', padding: '8px 10px', borderRadius: '8px', border: '1px solid #C7D2FE', fontSize: '12.5px' }} />
+              </div>
+            )}
 
             {(isManagerTheme || (mode === 'register' && role === 'Admin')) && (
               <div>

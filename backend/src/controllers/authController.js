@@ -158,9 +158,23 @@ exports.registerCustomer = async (req, res) => {
     }
 
     // Default tenant caching / rapid lookup
-    let tenant = await Tenant.findOne().lean();
-    if (!tenant) {
-      tenant = await Tenant.create({ name: 'Balaji Enterprise', slug: 'balaji' });
+    let tenant;
+    if (isOwnerSignup) {
+      const slugBase = String(companyName || name || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24);
+      tenant = await Tenant.create({
+        name: companyName || `${name} Enterprise`,
+        slug: `${slugBase}-${Date.now().toString().slice(-5)}`,
+        gstin: gstin || '',
+        industry: industry || 'Enterprise Services',
+        address: address || '',
+        officialEmail: email.toLowerCase(),
+        officialMobile: mobile || '',
+      });
+    } else {
+      tenant = await Tenant.findOne().lean();
+      if (!tenant) {
+        tenant = await Tenant.create({ name: 'Balaji Enterprise', slug: 'balaji' });
+      }
     }
 
     const existingUser = await User.findOne({ email: email.toLowerCase() }).select('_id').lean();
@@ -234,8 +248,15 @@ exports.registerCustomer = async (req, res) => {
  */
 exports.registerSalesEmployee = async (req, res) => {
   try {
-    const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey } = req.body;
-    const allowedRole = role === 'Sales Manager' ? 'Sales Manager' : role === 'Admin' || role === 'Business Admin' ? 'Admin' : 'Sales Executive';
+    const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey, companyName, gstin, industry, address } = req.body;
+    const isOwnerSignup = role === 'Owner' || role === 'Business Owner';
+    const allowedRole = isOwnerSignup
+      ? 'Owner'
+      : role === 'Sales Manager'
+        ? 'Sales Manager'
+        : role === 'Admin' || role === 'Business Admin'
+          ? 'Admin'
+          : 'Sales Executive';
 
     if (allowedRole === 'Sales Manager' || allowedRole === 'Admin') {
       const expectedKey = process.env.MANAGER_SECRET_KEY || '123456789';
@@ -248,9 +269,23 @@ exports.registerSalesEmployee = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
     }
 
-    let tenant = await Tenant.findOne().lean();
-    if (!tenant) {
-      tenant = await Tenant.create({ name: 'Balaji Enterprise', slug: 'balaji' });
+    let tenant;
+    if (isOwnerSignup) {
+      const slugBase = String(companyName || name || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24);
+      tenant = await Tenant.create({
+        name: companyName || `${name} Enterprise`,
+        slug: `${slugBase}-${Date.now().toString().slice(-5)}`,
+        gstin: gstin || '',
+        industry: industry || 'Enterprise Services',
+        address: address || '',
+        officialEmail: email.toLowerCase(),
+        officialMobile: mobile || '',
+      });
+    } else {
+      tenant = await Tenant.findOne().lean();
+      if (!tenant) {
+        tenant = await Tenant.create({ name: 'Balaji Enterprise', slug: 'balaji' });
+      }
     }
 
     const existingUser = await User.findOne({ tenantId: tenant._id, email: email.toLowerCase() }).select('_id').lean();
@@ -272,11 +307,11 @@ exports.registerSalesEmployee = async (req, res) => {
       reportingManagerName: allowedRole === 'Sales Manager' ? 'Business Admin / VP Sales' : 'Vikram Mehta (VP Sales)',
       availabilityStatus: 'Available',
       monthlySalesTarget: Number(monthlySalesTarget) || (allowedRole === 'Sales Manager' ? 2500000 : 500000),
-      accountStatus: allowedRole === 'Sales Manager' || allowedRole === 'Admin' ? 'Approved' : 'Pending',
-      permissions: allowedRole === 'Sales Manager' || allowedRole === 'Admin' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
+      accountStatus: allowedRole === 'Sales Manager' || allowedRole === 'Admin' || allowedRole === 'Owner' ? 'Approved' : 'Pending',
+      permissions: allowedRole === 'Sales Manager' || allowedRole === 'Admin' || allowedRole === 'Owner' ? ['view', 'create', 'edit', 'export', 'approve', 'assign'] : ['view', 'create', 'edit', 'export']
     });
 
-    if (allowedRole !== 'Sales Manager' && allowedRole !== 'Admin') {
+    if (allowedRole !== 'Sales Manager' && allowedRole !== 'Admin' && allowedRole !== 'Owner') {
       return res.status(201).json({
         success: true,
         pendingApproval: true,

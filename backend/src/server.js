@@ -15,6 +15,7 @@ const crmRoutes = require('./routes/crmRoutes');
 const salesRoutes = require('./routes/salesRoutes');
 const salesManagerRoutes = require('./routes/salesManagerRoutes');
 const businessAdminRoutes = require('./routes/businessAdminRoutes');
+const businessOwnerRoutes = require('./routes/businessOwnerRoutes');
 
 const app = express();
 
@@ -112,6 +113,7 @@ app.use('/api/v1/crm', crmRoutes);
 app.use('/api/v1/sales', salesRoutes);
 app.use('/api/v1/sales-manager', salesManagerRoutes);
 app.use('/api/v1/business-admin', businessAdminRoutes);
+app.use('/api/v1/business-owner', businessOwnerRoutes);
 
 // 404 Handler for unknown routes
 app.use((req, res) => {

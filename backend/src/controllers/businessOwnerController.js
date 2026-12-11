@@ -1,0 +1,140 @@
+const User = require('../models/User');
+const Tenant = require('../models/Tenant');
+const Customer = require('../models/Customer');
+const SalesLead = require('../models/SalesLead');
+const SalesDeal = require('../models/SalesDeal');
+const Quotation = require('../models/Quotation');
+const Invoice = require('../models/Invoice');
+const Payment = require('../models/Payment');
+const SupportTicket = require('../models/SupportTicket');
+const BusinessAdminConfig = require('../models/BusinessAdminConfig');
+
+exports.getOwnerDashboard = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const [tenant, users, customers, leads, deals, quotations, invoices, payments, tickets, config] = await Promise.all([
+      Tenant.findById(tenantId).lean(),
+      User.find({ tenantId }).select('-password').sort({ createdAt: -1 }).lean(),
+      Customer.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      SalesLead.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      SalesDeal.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      Quotation.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      Invoice.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      Payment.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      SupportTicket.find({ tenantId }).sort({ createdAt: -1 }).lean(),
+      BusinessAdminConfig.findOne({ tenantId }).lean(),
+    ]);
+
+    const wonDeals = deals.filter((d) => d.stage === 'Won');
+    const wonRevenue = wonDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+    const pipelineValue = deals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+    const invoicedAmount = invoices.reduce((s, i) => s + (Number(i.totalAmount || i.amount) || 0), 0);
+    const collectedAmount = payments.filter((p) => p.status === 'Verified' || p.status === 'Completed').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        owner: req.user,
+        tenant: tenant || {},
+        kpis: {
+          totalEmployees: users.filter((u) => u.role !== 'Customer Portal User').length,
+          activeEmployees: users.filter((u) => u.role !== 'Customer Portal User' && u.accountStatus === 'Approved').length,
+          totalAdmins: users.filter((u) => u.role === 'Admin' || u.role === 'Business Admin').length,
+          totalManagers: users.filter((u) => u.role === 'Sales Manager').length,
+          totalExecutives: users.filter((u) => u.role === 'Sales Executive').length,
+          totalCustomers: customers.length,
+          totalLeads: leads.length,
+          unassignedLeads: leads.filter((l) => !l.assignedTo && !l.assignedManagerId).length,
+          totalDeals: deals.length,
+          wonDeals: wonDeals.length,
+          wonRevenue,
+          pipelineValue,
+          invoicedAmount,
+          collectedAmount,
+          pendingQuotations: quotations.filter((q) => q.status === 'Pending Approval' || q.status === 'Pending').length,
+          openTickets: tickets.filter((t) => t.status !== 'Resolved' && t.status !== 'Closed').length,
+        },
+        users,
+        customers,
+        leads,
+        deals,
+        quotations,
+        invoices,
+        payments,
+        tickets,
+        config: config || {},
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.appointBusinessAdmin = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { name, email, password, mobile, department, designation } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+    }
+    const exists = await User.findOne({ tenantId, email: String(email).toLowerCase() }).select('_id').lean();
+    if (exists) return res.status(400).json({ success: false, message: 'An account with this email already exists in your company.' });
+
+    const adminUser = await User.create({
+      tenantId,
+      name,
+      email: String(email).toLowerCase(),
+      password,
+      mobile,
+      role: 'Admin',
+      employeeId: `ADM-${Date.now().toString().slice(-5)}`,
+      department: department || 'Administration',
+      designation: designation || 'Business Admin',
+      accountStatus: 'Approved',
+      permissions: ['view', 'create', 'edit', 'export', 'approve', 'assign'],
+    });
+    return res.status(201).json({ success: true, data: { _id: adminUser._id, name: adminUser.name, email: adminUser.email, role: adminUser.role } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.updateAdminByOwner = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { userId } = req.params;
+    const { accountStatus, isActive, permissions, department, designation } = req.body;
+    const update = {};
+    if (accountStatus) update.accountStatus = accountStatus;
+    if (typeof isActive === 'boolean') update.isActive = isActive;
+    if (Array.isArray(permissions)) update.permissions = permissions;
+    if (department !== undefined) update.department = department;
+    if (designation !== undefined) update.designation = designation;
+
+    const updated = await User.findOneAndUpdate({ _id: userId, tenantId }, { $set: update }, { new: true }).select('-password');
+    if (!updated) return res.status(404).json({ success: false, message: 'User not found in your company.' });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.updateCompanyByOwner = async (req, res) => {
+  try {
+    const tenantId = req.tenantId;
+    const { name, gstin, industry, address, officialEmail, officialMobile, website } = req.body;
+    const update = {};
+    if (name) update.name = name;
+    if (gstin !== undefined) update.gstin = gstin;
+    if (industry !== undefined) update.industry = industry;
+    if (address !== undefined) update.address = address;
+    if (officialEmail !== undefined) update.officialEmail = officialEmail;
+    if (officialMobile !== undefined) update.officialMobile = officialMobile;
+    if (website !== undefined) update.website = website;
+
+    const updated = await Tenant.findByIdAndUpdate(tenantId, { $set: update }, { new: true }).lean();
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
