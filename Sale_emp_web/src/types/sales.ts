@@ -32,6 +32,8 @@ export interface SalesEmployeeProfile {
   role: string;
   permissions: string[];
   organizationName: string;
+  organizationId: string;
+  tenantId: string;
 }
 
 export interface SalesDashboardKPIs {

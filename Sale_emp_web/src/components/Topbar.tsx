@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Sparkles } from 'lucide-react';
+import { Building2, Menu, Sparkles } from 'lucide-react';
 import type { AvailabilityStatus, SalesEmployeeProfile, SalesNavSection } from '../types/sales';
 
 interface TopbarProps {
@@ -66,6 +66,15 @@ export const Topbar: React.FC<TopbarProps> = ({
           </div>
           <div className="sales-hide-xs" style={{ fontSize: '11px', color: 'rgba(245, 224, 238, 0.85)' }}>
             {employee.designation} • {employee.department}
+          </div>
+          <div
+            title={`${employee.organizationName} | Company ID: ${employee.organizationId} | ${employee.role}`}
+            style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0, fontSize: '10px', fontWeight: 700, color: '#C4F1E8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
+            <Building2 size={11} style={{ flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{employee.organizationName}</span>
+            <span style={{ flexShrink: 0 }}>| ID {employee.organizationId}</span>
+            <span style={{ flexShrink: 0 }}>| {employee.role}</span>
           </div>
         </div>
       </div>

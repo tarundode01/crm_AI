@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const Tenant = require('../models/Tenant');
 const SalesLead = require('../models/SalesLead');
 const SalesDeal = require('../models/SalesDeal');
 const Customer = require('../models/Customer');
@@ -22,21 +23,24 @@ exports.getManagerDashboard = async (req, res) => {
     const tenantId = req.tenantId;
     const now = new Date();
 
-    const teamUsers = await User.find({
-      tenantId,
-      $or: [
-        { _id: req.user._id },
-        {
-          role: { $in: ['Sales Executive', 'Sales Employee'] },
-          $or: [{ reportingManagerId: req.user._id }, { reportingManagerName: req.user.name }],
-        },
-      ],
-      accountStatus: { $nin: ['Pending', 'Rejected'] },
-      isActive: { $ne: false },
-    })
-      .select('-password -__v')
-      .sort({ name: 1 })
-      .lean();
+    const [tenant, teamUsers] = await Promise.all([
+      Tenant.findById(tenantId).select('name slug').lean(),
+      User.find({
+        tenantId,
+        $or: [
+          { _id: req.user._id },
+          {
+            role: { $in: ['Sales Executive', 'Sales Employee'] },
+            $or: [{ reportingManagerId: req.user._id }, { reportingManagerName: req.user.name }],
+          },
+        ],
+        accountStatus: { $nin: ['Pending', 'Rejected'] },
+        isActive: { $ne: false },
+      })
+        .select('-password -__v')
+        .sort({ name: 1 })
+        .lean(),
+    ]);
 
     const teamIds = teamUsers.map((u) => u._id);
 
@@ -170,6 +174,11 @@ exports.getManagerDashboard = async (req, res) => {
     res.status(200).json({
       success: true,
       data: {
+        tenant: {
+          name: tenant?.name || 'Company',
+          companyId: tenant?.slug || String(tenantId),
+          tenantId: String(tenantId),
+        },
         manager: {
           id: req.user._id,
           name: req.user.name,

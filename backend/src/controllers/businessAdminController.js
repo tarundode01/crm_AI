@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Tenant = require('../models/Tenant');
 const Customer = require('../models/Customer');
 const SalesLead = require('../models/SalesLead');
 const SalesDeal = require('../models/SalesDeal');
@@ -30,7 +31,8 @@ async function getOrCreateConfig(tenantId) {
 exports.getAdminDashboard = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const [users, customers, leads, deals, quotes, followUps, tasks, calls, tickets, config] = await Promise.all([
+    const [tenant, users, customers, leads, deals, quotes, followUps, tasks, calls, tickets, config] = await Promise.all([
+      Tenant.findById(tenantId).select('name slug').lean(),
       User.find({ tenantId }).select('-password').sort({ createdAt: -1 }).lean(),
       Customer.find({ tenantId }).sort({ createdAt: -1 }).lean(),
       SalesLead.find({ tenantId }).sort({ createdAt: -1 }).lean(),
@@ -54,6 +56,11 @@ exports.getAdminDashboard = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
+        tenant: {
+          name: tenant?.name || 'Company',
+          companyId: tenant?.slug || String(tenantId),
+          tenantId: String(tenantId),
+        },
         admin: {
           name: req.user.name,
           email: req.user.email,

@@ -675,7 +675,8 @@ textarea {
 @media (max-width: 640px) {
   .sales-topbar {
     padding: 0 12px;
-    height: 60px;
+    height: auto;
+    min-height: 60px;
   }
   .sales-hide-xs {
     display: none !important;

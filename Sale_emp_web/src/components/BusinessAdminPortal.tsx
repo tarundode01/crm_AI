@@ -674,6 +674,12 @@ export const BusinessAdminPortal: React.FC<BusinessAdminPortalProps> = ({ apiBas
               <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#FFFFFF' }}>
                 {activeItemObj?.label || 'Business Admin Overview'}
               </h1>
+              <div
+                title={`${data?.tenant?.name || 'Company'} | Company ID: ${data?.tenant?.companyId || admin.tenantId || 'N/A'} | ${admin.role || 'Business Admin'}`}
+                style={{ marginTop: '3px', fontSize: '10.5px', fontWeight: 700, color: '#CCFBF1', maxWidth: 'min(60vw, 620px)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+              >
+                {data?.tenant?.name || 'Company'} | Company ID: {data?.tenant?.companyId || admin.tenantId || 'N/A'} | {admin.role || 'Business Admin'}
+              </div>
             </div>
           </div>
 

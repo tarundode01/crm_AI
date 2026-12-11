@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const Tenant = require('../models/Tenant');
 const Customer = require('../models/Customer');
 const SalesLead = require('../models/SalesLead');
 const SalesDeal = require('../models/SalesDeal');
@@ -75,6 +76,7 @@ exports.getSalesDashboard = async (req, res) => {
     const leadCustomerIds = leads.map((l) => l.customer).filter(Boolean);
 
     const [
+      tenant,
       customers,
       deals,
       quotations,
@@ -86,6 +88,7 @@ exports.getSalesDashboard = async (req, res) => {
       notifications,
       products
     ] = await Promise.all([
+      Tenant.findById(tenantId).select('name slug').lean(),
       Customer.find({ tenantId, $or: [{ assignedEmployee: empId }, { createdBy: empId }, { _id: { $in: leadCustomerIds } }] }).sort({ updatedAt: -1 }).limit(200).lean(),
       SalesDeal.find({ tenantId, owner: empId }).sort({ updatedAt: -1 }).limit(200).lean(),
       Quotation.find({ tenantId, createdBy: empId }).sort({ createdAt: -1 }).limit(150).lean(),
@@ -164,7 +167,9 @@ exports.getSalesDashboard = async (req, res) => {
           joiningDate: req.user.joiningDate || req.user.createdAt,
           role: req.user.role,
           permissions: req.user.permissions || ['view', 'create', 'edit', 'export'],
-          organizationName: 'Balaji Enterprise CRM'
+          organizationName: tenant?.name || 'Company',
+          organizationId: tenant?.slug || String(tenantId),
+          tenantId: String(tenantId),
         },
         kpis,
         targetProgress: {

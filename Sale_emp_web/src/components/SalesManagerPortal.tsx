@@ -512,8 +512,8 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
                 <span style={{ fontSize: '10.5px', backgroundColor: 'rgba(253,230,138,0.18)', color: '#FDE68A', padding: '2px 8px', borderRadius: '999px' }}>
                   {manager.role} • {manager.employeeId}
                 </span>
-                <span style={{ backgroundColor: 'rgba(13, 148, 136, 0.28)', color: '#99F6E4', border: '1px solid rgba(153, 246, 228, 0.35)', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
-                  Company: {data?.tenant?.name || manager.companyName || manager.tenantId || 'Enterprise'}
+                <span title={`Company: ${data?.tenant?.name || 'Company'} | Company ID: ${data?.tenant?.companyId || manager.tenantId || 'N/A'}`} style={{ backgroundColor: 'rgba(13, 148, 136, 0.28)', color: '#99F6E4', border: '1px solid rgba(153, 246, 228, 0.35)', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
+                  {data?.tenant?.name || 'Company'} | ID {data?.tenant?.companyId || manager.tenantId || 'N/A'}
                 </span>
               </div>
               <div style={{ fontSize: '11px', opacity: 0.85 }}>{manager.designation} • {manager.department}</div>
