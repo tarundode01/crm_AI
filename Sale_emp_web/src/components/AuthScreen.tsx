@@ -671,6 +671,68 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
             >
               🛡️ Launch Business Admin Command Center (Demo)
             </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setError(null);
+                setLoading(true);
+                try {
+                  const demoEmail = 'business.owner.demo@balajicrm.in';
+                  const demoPass = 'Owner@123';
+                  const loginRes = await fetch(`${apiBaseUrl}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: demoEmail, password: demoPass }),
+                  });
+                  const loginJson = await loginRes.json().catch(() => ({}));
+                  if (loginRes.ok && loginJson.success && (loginJson.user?.role === 'Owner' || loginJson.user?.role === 'Business Owner')) {
+                    onLoginSuccess(loginJson.user, loginJson.token, false);
+                    return;
+                  }
+                  const regRes = await fetch(`${apiBaseUrl}/auth/register-sales`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      name: 'Business Owner',
+                      email: demoEmail,
+                      password: demoPass,
+                      role: 'Owner',
+                      companyName: 'Balaji Enterprise Demo',
+                      companyMasterKey: 'BALAJI-DEMO-2026',
+                    }),
+                  });
+                  const regJson = await regRes.json().catch(() => ({}));
+                  if (!regRes.ok || !regJson.success || !regJson.token) {
+                    setError(regJson.message || 'Unable to launch Business Owner demo.');
+                    return;
+                  }
+                  onLoginSuccess(regJson.user, regJson.token, false);
+                } catch (err: any) {
+                  setError(err.message || 'Unable to launch Business Owner demo.');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+              style={{
+                width: '100%',
+                background: 'linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%)',
+                color: '#FFFFFF',
+                border: 'none',
+                padding: '11px',
+                borderRadius: '11px',
+                fontWeight: 900,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '7px',
+              }}
+            >
+              👑 Launch Business Owner Suite (Demo)
+            </button>
             <div style={{ marginTop: '2px', fontSize: '11px', color: '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
               <ShieldCheck size={13} color="#16A36A" /> Multi-Tenant JWT + Owner-Scoped RBAC Protected
             </div>
