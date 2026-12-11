@@ -699,7 +699,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                       password: demoPass,
                       role: 'Owner',
                       companyName: 'Balaji Enterprise Demo',
-                      companyMasterKey: 'BALAJI-DEMO-2026',
+                      companyMasterKey: `BALAJI-DEMO-${Date.now().toString().slice(-5)}`,
                     }),
                   });
                   const regJson = await regRes.json().catch(() => ({}));
