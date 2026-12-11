@@ -160,16 +160,30 @@ exports.registerCustomer = async (req, res) => {
     // Default tenant caching / rapid lookup
     let tenant;
     if (isOwnerSignup) {
+      const mKey = String(companyMasterKey || '').trim();
+      if (!mKey) {
+        return res.status(400).json({ success: false, message: 'Please set a Company Master Key for your organization.' });
+      }
+      const keyTaken = await Tenant.findOne({ masterKey: mKey }).select('_id').lean();
+      if (keyTaken) {
+        return res.status(400).json({ success: false, message: 'This Company Master Key is already in use. Choose another key.' });
+      }
       const slugBase = String(companyName || name || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24);
       tenant = await Tenant.create({
         name: companyName || `${name} Enterprise`,
         slug: `${slugBase}-${Date.now().toString().slice(-5)}`,
+        masterKey: mKey,
         gstin: gstin || '',
         industry: industry || 'Enterprise Services',
         address: address || '',
         officialEmail: email.toLowerCase(),
         officialMobile: mobile || '',
       });
+    } else if (companyMasterKey && String(companyMasterKey).trim()) {
+      tenant = await Tenant.findOne({ masterKey: String(companyMasterKey).trim() }).lean();
+      if (!tenant) {
+        return res.status(403).json({ success: false, message: 'Invalid Company Master Key. Please check with your Business Owner.' });
+      }
     } else {
       tenant = await Tenant.findOne().lean();
       if (!tenant) {
@@ -248,7 +262,7 @@ exports.registerCustomer = async (req, res) => {
  */
 exports.registerSalesEmployee = async (req, res) => {
   try {
-    const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey, companyName, gstin, industry, address } = req.body;
+    const { name, email, password, mobile, designation, department, monthlySalesTarget, role, managerSecretKey, companyMasterKey, companyName, gstin, industry, address } = req.body;
     const isOwnerSignup = role === 'Owner' || role === 'Business Owner';
     const allowedRole = isOwnerSignup
       ? 'Owner'
@@ -271,16 +285,30 @@ exports.registerSalesEmployee = async (req, res) => {
 
     let tenant;
     if (isOwnerSignup) {
+      const mKey = String(companyMasterKey || '').trim();
+      if (!mKey) {
+        return res.status(400).json({ success: false, message: 'Please set a Company Master Key for your organization.' });
+      }
+      const keyTaken = await Tenant.findOne({ masterKey: mKey }).select('_id').lean();
+      if (keyTaken) {
+        return res.status(400).json({ success: false, message: 'This Company Master Key is already in use. Choose another key.' });
+      }
       const slugBase = String(companyName || name || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24);
       tenant = await Tenant.create({
         name: companyName || `${name} Enterprise`,
         slug: `${slugBase}-${Date.now().toString().slice(-5)}`,
+        masterKey: mKey,
         gstin: gstin || '',
         industry: industry || 'Enterprise Services',
         address: address || '',
         officialEmail: email.toLowerCase(),
         officialMobile: mobile || '',
       });
+    } else if (companyMasterKey && String(companyMasterKey).trim()) {
+      tenant = await Tenant.findOne({ masterKey: String(companyMasterKey).trim() }).lean();
+      if (!tenant) {
+        return res.status(403).json({ success: false, message: 'Invalid Company Master Key. Please check with your Business Owner.' });
+      }
     } else {
       tenant = await Tenant.findOne().lean();
       if (!tenant) {

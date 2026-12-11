@@ -29,6 +29,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
   const [department, setDepartment] = useState('Enterprise Sales & Revenue');
   const [role, setRole] = useState<'Sales Executive' | 'Sales Manager' | 'Admin' | 'Owner'>('Sales Executive');
   const [companyName, setCompanyName] = useState('');
+  const [companyMasterKey, setCompanyMasterKey] = useState('');
   const [gstin, setGstin] = useState('');
   const [industry, setIndustry] = useState('');
   const [address, setAddress] = useState('');
@@ -95,6 +96,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               department,
               role,
               managerSecretKey: managerKey.trim(),
+              companyMasterKey: companyMasterKey.trim(),
               companyName: companyName.trim(),
               gstin: gstin.trim(),
               industry: industry.trim(),
@@ -469,6 +471,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
                 </button>
               </div>
             </div>
+
+            {mode === 'register' && (
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 800, color: '#3730A3', marginBottom: '4px' }}>
+                  {role === 'Owner' ? 'Set Company Master Key *' : 'Company Master Key (for Multi-Tenant Isolation)'}
+                </label>
+                <input
+                  type="text"
+                  required={role === 'Owner'}
+                  value={companyMasterKey}
+                  onChange={(e) => setCompanyMasterKey(e.target.value)}
+                  placeholder={role === 'Owner' ? 'Create unique Master Key (e.g. ACME-2026)' : 'Enter your Company Master Key'}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #C7D2FE', backgroundColor: '#EEF2FF', fontSize: '13px', fontWeight: 700, boxSizing: 'border-box' }}
+                />
+              </div>
+            )}
 
             {mode === 'register' && role === 'Owner' && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px', background: '#EEF2FF', borderRadius: '10px', border: '1px solid #C7D2FE' }}>

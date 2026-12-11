@@ -4,6 +4,13 @@ const tenantSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    masterKey: { type: String, trim: true, index: true },
+    gstin: { type: String, trim: true },
+    industry: { type: String, trim: true },
+    address: { type: String, trim: true },
+    officialEmail: { type: String, trim: true },
+    officialMobile: { type: String, trim: true },
+    website: { type: String, trim: true },
     plan: { type: String, enum: ['starter', 'professional', 'enterprise'], default: 'enterprise' },
     status: { type: String, enum: ['active', 'suspended', 'cancelled'], default: 'active' },
     settings: {
