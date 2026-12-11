@@ -75,10 +75,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
     e.preventDefault();
     setError(null);
 
-    if (mode === 'login' && loginPortal === 'manager' && managerKey.trim() !== '123456789') {
-      setError('Invalid Manager Security Key. Please enter 123456789 to sign in as Sales Manager.');
-      return;
-    }
     if (mode === 'register' && (role === 'Sales Manager' || role === 'Admin') && managerKey.trim() !== '123456789') {
       setError(`Invalid Security Key. Enter 123456789 to create a ${role === 'Admin' ? 'Business Admin' : 'Sales Manager'} account.`);
       return;
@@ -89,7 +85,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       const endpoint = mode === 'login' ? '/auth/login' : '/auth/register-sales';
       const body =
         mode === 'login'
-          ? { email: email.trim(), password }
+          ? { email: email.trim(), password, managerSecretKey: managerKey.trim() }
           : {
               name: name.trim(),
               email: email.trim(),

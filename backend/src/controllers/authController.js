@@ -90,7 +90,7 @@ exports.registerTenant = async (req, res) => {
  */
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, managerSecretKey } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
@@ -110,6 +110,14 @@ exports.login = async (req, res) => {
     }
     if (user.accountStatus === 'Rejected') {
       return res.status(403).json({ success: false, accountStatus: 'Rejected', message: 'Your account request was rejected by the Sales Manager.' });
+    }
+
+    if (user.role === 'Sales Manager' && managerSecretKey !== undefined) {
+      const tenantDoc = await Tenant.findById(user.tenantId).select('masterKey').lean();
+      const expectedKey = tenantDoc?.masterKey || process.env.MANAGER_SECRET_KEY || '123456789';
+      if (String(managerSecretKey || '').trim() !== expectedKey) {
+        return res.status(403).json({ success: false, message: 'Invalid Company Master / Security Key.' });
+      }
     }
 
     // High performance background non-blocking lastLogin update
