@@ -680,46 +680,35 @@ export const SalesManagerPortal: React.FC<SalesManagerPortalProps> = ({
 
               {/* 8 Clickable Executive KPI Cards */}
               <div className="sales-hero-4 sales-stagger">
-                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)', border: '1px solid #CFE2FF', borderLeft: '4px solid #1E3A8A', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#1E3A8A' }}>TEAM PIPELINE VALUE</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{fmtINR(kpis.totalPipelineValue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.totalDeals} total deals • {kpis.wonDeals} won</div>
-                </div>
-                <div onClick={() => setTab('pipeline')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%)', border: '1px solid #BBF7D0', borderLeft: '4px solid #059669', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#047857' }}>MONTHLY REVENUE</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>{fmtINR(kpis.monthlyRevenue)}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.targetAchievementPct}% of {fmtINR(kpis.monthlyTeamTarget)}</div>
-                </div>
-                <div onClick={() => setTab('team')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%)', border: '1px solid #E9D5FF', borderLeft: '4px solid #7C3AED', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#6D28D9' }}>TEAM MEMBERS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalTeamMembers}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.activeEmployees} Available now</div>
-                </div>
-                <div onClick={() => setTab('approvals')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FDF8EE 0%, #FFFFFF 100%)', border: '1px solid #F2DFB6', borderLeft: '4px solid #B58A45', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#9A6715' }}>PENDING APPROVALS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#9A6715', marginTop: '4px' }}>{kpis.pendingApprovals}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.unassignedLeads} unassigned leads</div>
-                </div>
-                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 100%)', border: '1px solid #BAE6FD', borderLeft: '4px solid #0284C7', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0369A1' }}>ASSIGNED LEADS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{kpis.totalAssignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.qualifiedLeads} qualified / negotiation</div>
-                </div>
-                <div onClick={() => setTab('leads')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF1F2 0%, #FFFFFF 100%)', border: '1px solid #FECDD3', borderLeft: '4px solid #E11D48', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#BE123C' }}>UNASSIGNED LEADS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#BE123C', marginTop: '4px' }}>{kpis.unassignedLeads}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.newLeadsToday} new today</div>
-                </div>
-                <div onClick={() => setTab('activities')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #FFF7ED 0%, #FFFFFF 100%)', border: '1px solid #FED7AA', borderLeft: '4px solid #EA580C', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#C2410C' }}>OVERDUE FOLLOW-UPS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#C2410C', marginTop: '4px' }}>{kpis.overdueFollowUps}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>{kpis.followUpsDueToday} due today</div>
-                </div>
-                <div onClick={() => setTab('customers')} className="sales-kpi-card sales-sheen-card" style={{ cursor: 'pointer', background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)', border: '1px solid #99F6E4', borderLeft: '4px solid #0D9488', borderRadius: '16px', padding: '15px 17px' }}>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#0F766E' }}>TEAM CUSTOMERS</div>
-                  <div style={{ fontSize: '23px', fontWeight: 900, color: '#0E1828', marginTop: '4px' }}>{customers.length}</div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>Active & converted accounts</div>
-                </div>
+                {[
+                  { label: 'TEAM PIPELINE VALUE', val: fmtINR(kpis.totalPipelineValue), sub: `${kpis.totalDeals} total deals • ${kpis.wonDeals} won`, pill: 'Live Deals', accent: '#1E3A8A', bg: '#EFF6FF', border: '#CFE2FF', path: 'M2 18 L22 14 L42 12 L62 6 L82 3', to: 'pipeline' as const },
+                  { label: 'MONTHLY REVENUE', val: fmtINR(kpis.monthlyRevenue), sub: `${kpis.targetAchievementPct}% of ${fmtINR(kpis.monthlyTeamTarget)}`, pill: `${kpis.targetAchievementPct}% Target`, accent: '#059669', bg: '#ECFDF5', border: '#BBF7D0', path: 'M2 19 L20 15 L40 12 L60 7 L82 2', to: 'pipeline' as const },
+                  { label: 'TEAM MEMBERS', val: kpis.totalTeamMembers, sub: `${kpis.activeEmployees} Available now`, pill: 'Active Team', accent: '#7C3AED', bg: '#FAF5FF', border: '#E9D5FF', path: 'M2 16 L22 14 L42 12 L62 6 L82 3', to: 'team' as const },
+                  { label: 'PENDING APPROVALS', val: kpis.pendingApprovals, sub: `${kpis.unassignedLeads} unassigned leads`, pill: 'Approvals', accent: '#B58A45', bg: '#FDF8EE', border: '#F2DFB6', path: 'M2 15 L22 13 L42 10 L62 8 L82 4', to: 'approvals' as const },
+                  { label: 'ASSIGNED LEADS', val: kpis.totalAssignedLeads, sub: `${kpis.qualifiedLeads} qualified / negotiation`, pill: 'Live Leads', accent: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', path: 'M2 18 L22 14 L42 12 L62 6 L82 3', to: 'leads' as const },
+                  { label: 'UNASSIGNED LEADS', val: kpis.unassignedLeads, sub: `${kpis.newLeadsToday} new today`, pill: 'Routing', accent: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', path: 'M2 12 L22 14 L42 10 L62 15 L82 7', to: 'leads' as const },
+                  { label: 'OVERDUE FOLLOW-UPS', val: kpis.overdueFollowUps, sub: `${kpis.followUpsDueToday} due today`, pill: 'Follow-ups', accent: '#EA580C', bg: '#FFF7ED', border: '#FED7AA', path: 'M2 14 L22 16 L42 11 L62 13 L82 6', to: 'activities' as const },
+                  { label: 'TEAM CUSTOMERS', val: customers.length, sub: 'Active & converted accounts', pill: 'Accounts', accent: '#0D9488', bg: '#F0FDFA', border: '#99F6E4', path: 'M2 19 L20 15 L40 12 L60 7 L82 2', to: 'customers' as const },
+                ].map((c) => (
+                  <div
+                    key={c.label}
+                    onClick={() => setTab(c.to)}
+                    className="sales-kpi-card sales-sheen-card"
+                    style={{ cursor: 'pointer', background: `linear-gradient(135deg, ${c.bg} 0%, #FFFFFF 100%)`, border: `1px solid ${c.border}`, borderTop: `4px solid ${c.accent}`, borderRadius: '16px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                  >
+                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: c.accent }}>{c.label}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ fontSize: '23px', fontWeight: 900, color: c.accent }}>{c.val}</div>
+                      <svg width="78" height="22" viewBox="0 0 84 22" fill="none">
+                        <path d={c.path} stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>{c.sub}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: '99px', border: `1px solid ${c.accent}55`, background: '#FFFFFF', color: c.accent, fontSize: '10px', fontWeight: 800, whiteSpace: 'nowrap' }}>{c.pill}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* 2-Column Visual Graphs Row */}
