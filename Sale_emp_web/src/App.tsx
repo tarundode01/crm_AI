@@ -478,6 +478,9 @@ export function App() {
   }
 
   if (userRole === 'Owner' || userRole === 'Business Owner') {
+    if (window.location.pathname !== '/businessowner') {
+      window.history.replaceState(null, '', '/businessowner');
+    }
     return <BusinessOwnerPortal apiBaseUrl={API_BASE_URL} token={token} onLogout={handleLogout} />;
   }
 

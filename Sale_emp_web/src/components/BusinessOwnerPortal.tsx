@@ -462,7 +462,34 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
             </form>
           )}
 
-          {!['company-overview', 'admin-directory', 'company-profile'].includes(activeItem) && (
+          {activeItem === 'ownership-control' && (
+            <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Ownership & Company Master Key</h3>
+              <div style={{ padding: '14px', background: '#EEF2FF', borderRadius: '12px', border: '1px solid #C7D2FE' }}>
+                <div style={{ fontSize: '11px', fontWeight: 800, color: '#3730A3' }}>COMPANY MASTER KEY (Share with your Admins, Managers & Employees)</div>
+                <div style={{ fontSize: '20px', fontWeight: 900, color: '#1E1B4B', marginTop: '4px' }}>{tenant.masterKey || 'Configured'}</div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '13px' }}>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Primary Owner:</strong> {owner.name} ({owner.email})</div>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Company:</strong> {tenant.name}</div>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Plan:</strong> {tenant.plan || 'Enterprise'}</div>
+              </div>
+            </div>
+          )}
+
+          {activeItem === 'reports-bi' && (
+            <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Company Reports & CSV Exports</h3>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => exportCsv(users, 'company-staff.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #4338CA', background: '#EEF2FF', color: '#3730A3', fontWeight: 700, cursor: 'pointer' }}>Export Staff ({users.length})</button>
+                <button type="button" onClick={() => exportCsv(customers, 'company-customers.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #0284C7', background: '#F0F9FF', color: '#0369A1', fontWeight: 700, cursor: 'pointer' }}>Export Customers ({customers.length})</button>
+                <button type="button" onClick={() => exportCsv(leads, 'company-leads.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, cursor: 'pointer' }}>Export Leads ({leads.length})</button>
+                <button type="button" onClick={() => exportCsv(deals, 'company-deals.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #059669', background: '#ECFDF5', color: '#047857', fontWeight: 700, cursor: 'pointer' }}>Export Deals ({deals.length})</button>
+              </div>
+            </div>
+          )}
+
+          {!['company-overview', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && (
             <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
               <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: 900 }}>{activeItemObj?.label}</h3>
               <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#64748B' }}>Strictly isolated to <strong>{tenant.name || 'your company'}</strong> ({owner.email}).</p>
