@@ -335,7 +335,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
               <Plus size={14} /> Create Team
             </button>
             <div style={{ padding: '6px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(253, 230, 138, 0.45)', fontSize: '12px', fontWeight: 800, color: '#FDE68A' }}>
-              {owner.name || 'Owner'}
+              {owner.name || 'Owner'}{tenant.name ? ` • ${tenant.name}` : ''}
             </div>
           </div>
         </header>
