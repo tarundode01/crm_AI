@@ -19,7 +19,7 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSuccess }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [loginPortal, setLoginPortal] = useState<'employee' | 'manager' | 'admin'>('employee');
+  const [loginPortal, setLoginPortal] = useState<'employee' | 'manager' | 'admin' | 'owner'>('employee');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -137,6 +137,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
       }
       if (mode === 'login' && loginPortal === 'admin' && json.user?.role !== 'Admin' && json.user?.role !== 'Business Admin') {
         setError('This account is not a Business Admin account.');
+        return;
+      }
+      if (mode === 'login' && loginPortal === 'owner' && json.user?.role !== 'Owner' && json.user?.role !== 'Business Owner') {
+        setError('This account is not a Business Owner account.');
         return;
       }
 
@@ -317,6 +321,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               { id: 'emp_login', label: 'Employee Login', m: 'login' as const, p: 'employee' as const },
               { id: 'mgr_login', label: 'Manager Login', m: 'login' as const, p: 'manager' as const },
               { id: 'admin_login', label: 'Admin Login', m: 'login' as const, p: 'admin' as const },
+              { id: 'owner_login', label: 'Owner Login', m: 'login' as const, p: 'owner' as const },
               { id: 'register', label: 'Create Account', m: 'register' as const, p: 'employee' as const },
             ].map((tab) => {
               const isActive =
@@ -516,16 +521,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ apiBaseUrl, onLoginSucce
               {loading
                 ? 'Authenticating...'
                 : mode === 'login'
-                  ? loginPortal === 'admin'
-                    ? 'Sign In to Business Admin'
-                    : loginPortal === 'manager'
-                      ? 'Sign In to Manager Dashboard'
-                      : 'Sign In to Sales Desk'
-                  : role === 'Sales Manager'
-                    ? 'Create Sales Manager Account'
-                    : role === 'Admin'
-                      ? 'Create Business Admin Account'
-                      : 'Create Sales Employee Account'}
+                  ? loginPortal === 'owner'
+                    ? 'Sign In to Business Owner'
+                    : loginPortal === 'admin'
+                      ? 'Sign In to Business Admin'
+                      : loginPortal === 'manager'
+                        ? 'Sign In to Manager Dashboard'
+                        : 'Sign In to Sales Desk'
+                  : role === 'Owner'
+                    ? 'Create Business Owner Account'
+                    : role === 'Sales Manager'
+                      ? 'Create Sales Manager Account'
+                      : role === 'Admin'
+                        ? 'Create Business Admin Account'
+                        : 'Create Sales Employee Account'}
             </button>
           </form>
 
