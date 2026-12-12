@@ -134,18 +134,47 @@ exports.updateAdminByOwner = async (req, res) => {
   }
 };
 
+exports.resetStaffPasswordByOwner = async (req, res) => {
+  try {
+    const password = String(req.body.password || '');
+    if (password.length < 10 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 10 characters and include uppercase, lowercase, number, and symbol.' });
+    }
+
+    const user = await User.findOne({ _id: req.params.userId, tenantId: req.tenantId }).select('+password');
+    if (!user || ['Owner', 'Business Owner', 'Super Admin', 'Customer Portal User'].includes(user.role)) {
+      return res.status(404).json({ success: false, message: 'Staff account not found in your company.' });
+    }
+
+    user.password = password;
+    await user.save();
+    return res.status(200).json({ success: true, message: 'Staff password reset successfully.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 exports.updateCompanyByOwner = async (req, res) => {
   try {
     const tenantId = req.tenantId;
-    const { name, gstin, industry, address, officialEmail, officialMobile, website, masterKey } = req.body;
+    const { name, gstin, pan, legalStructure, registrationNumber, industry, address, city, state, postalCode, country, officialEmail, officialMobile, website, currency, timezone, masterKey } = req.body;
     const update = {};
     if (name) update.name = name;
     if (gstin !== undefined) update.gstin = gstin;
+    if (pan !== undefined) update.pan = pan;
+    if (legalStructure !== undefined) update.legalStructure = legalStructure;
+    if (registrationNumber !== undefined) update.registrationNumber = registrationNumber;
     if (industry !== undefined) update.industry = industry;
     if (address !== undefined) update.address = address;
+    if (city !== undefined) update.city = city;
+    if (state !== undefined) update.state = state;
+    if (postalCode !== undefined) update.postalCode = postalCode;
+    if (country !== undefined) update.country = country;
     if (officialEmail !== undefined) update.officialEmail = officialEmail;
     if (officialMobile !== undefined) update.officialMobile = officialMobile;
     if (website !== undefined) update.website = website;
+    if (currency !== undefined) update['settings.currency'] = currency;
+    if (timezone !== undefined) update['settings.timezone'] = timezone;
     if (masterKey !== undefined) {
       const normalizedMasterKey = String(masterKey).trim();
       if (!normalizedMasterKey) {

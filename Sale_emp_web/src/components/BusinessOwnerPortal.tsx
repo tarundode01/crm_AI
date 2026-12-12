@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   AlertTriangle,
@@ -9,13 +9,19 @@ import {
   Clock3,
   Crown,
   Download,
+  Eye,
+  EyeOff,
   FileWarning,
+  LayoutGrid,
+  KeyRound,
   LogOut,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
   Shield,
   Sliders,
+  Table2,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -104,11 +110,24 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   const [dateFilter, setDateFilter] = useState('This Month');
   const [scorecardTab, setScorecardTab] = useState<'all' | 'company' | 'sales' | 'finance'>('all');
   const [recordSearch, setRecordSearch] = useState('');
+  const [ownerDataDisplayMode, setOwnerDataDisplayMode] = useState<'table' | 'cards'>('table');
+  const [teamDisplayMode, setTeamDisplayMode] = useState<'table' | 'cards'>('table');
   const [alertFilter, setAlertFilter] = useState('All alerts');
   const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminStatusFilter, setAdminStatusFilter] = useState('All statuses');
+  const [adminRoleFilter, setAdminRoleFilter] = useState('All roles');
+  const [adminPage, setAdminPage] = useState(1);
+  const [editingAdmin, setEditingAdmin] = useState<any>(null);
+  const [adminEditForm, setAdminEditForm] = useState({ department: '', designation: '' });
+  const [resetTarget, setResetTarget] = useState<any>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [confirmResetPassword, setConfirmResetPassword] = useState('');
+  const [showMasterKey, setShowMasterKey] = useState(false);
   const [masterKey, setMasterKey] = useState('');
   const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' });
-  const [companyForm, setCompanyForm] = useState({ name: '', gstin: '', industry: '', address: '', officialEmail: '', officialMobile: '', website: '' });
+  const [companyForm, setCompanyForm] = useState({ name: '', legalStructure: '', industry: '', gstin: '', pan: '', registrationNumber: '', address: '', city: '', state: '', postalCode: '', country: 'India', officialEmail: '', officialMobile: '', website: '', currency: 'INR', timezone: 'Asia/Kolkata' });
+  const ownerMainRef = useRef<HTMLDivElement>(null);
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
@@ -127,12 +146,21 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
         setMasterKey(json.data.tenant.masterKey || '');
         setCompanyForm({
           name: json.data.tenant.name || '',
-          gstin: json.data.tenant.gstin || '',
+          legalStructure: json.data.tenant.legalStructure || '',
           industry: json.data.tenant.industry || '',
+          gstin: json.data.tenant.gstin || '',
+          pan: json.data.tenant.pan || '',
+          registrationNumber: json.data.tenant.registrationNumber || '',
           address: json.data.tenant.address || '',
+          city: json.data.tenant.city || '',
+          state: json.data.tenant.state || '',
+          postalCode: json.data.tenant.postalCode || '',
+          country: json.data.tenant.country || 'India',
           officialEmail: json.data.tenant.officialEmail || '',
           officialMobile: json.data.tenant.officialMobile || '',
           website: json.data.tenant.website || '',
+          currency: json.data.tenant.settings?.currency || 'INR',
+          timezone: json.data.tenant.settings?.timezone || 'Asia/Kolkata',
         });
       }
     } catch (err: any) {
@@ -142,8 +170,28 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     }
   }, [apiBaseUrl, token]);
 
+  const navigateOwner = (group: string, item: string) => {
+    setActiveGroup(group);
+    setActiveItem(item);
+  };
+
   useEffect(() => {
     fetchDashboard();
+  }, [fetchDashboard]);
+
+  useEffect(() => {
+    ownerMainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    setRecordSearch('');
+  }, [activeItem]);
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') void fetchDashboard(); };
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
   }, [fetchDashboard]);
 
   useEffect(() => {
@@ -186,23 +234,113 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     }
   };
 
-  const handleAdminStatus = async (userId: string, accountStatus: string) => {
+  const handleResetStaffPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resetPassword !== confirmResetPassword) {
+      setBanner({ type: 'error', text: 'The passwords do not match.' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-owner/admins/${resetTarget._id}/password`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ password: resetPassword }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Unable to reset this staff password.' });
+        return;
+      }
+      setResetTarget(null);
+      setResetPassword('');
+      setConfirmResetPassword('');
+      setBanner({ type: 'success', text: `Password reset for ${resetTarget.name}. Sign in with the new password and current company key.` });
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Unable to reset this staff password.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAdminActive = async (userId: string, isActive: boolean) => {
     setSaving(true);
     try {
       const res = await fetch(`${apiBaseUrl}/business-owner/admins/${userId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ accountStatus }),
+        body: JSON.stringify({ isActive, ...(isActive ? { accountStatus: 'Approved' } : {}) }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        setBanner({ type: 'error', text: json.message || 'Failed to update admin status.' });
+        setBanner({ type: 'error', text: json.message || 'Unable to change this admin account access.' });
         return;
       }
-      setBanner({ type: 'success', text: `Admin status updated to ${accountStatus}.` });
-      fetchDashboard();
+      setBanner({ type: 'success', text: `Admin access ${isActive ? 'activated' : 'suspended'}.` });
+      await fetchDashboard();
     } catch (err: any) {
-      setBanner({ type: 'error', text: err.message || 'Error updating admin.' });
+      setBanner({ type: 'error', text: err.message || 'Unable to change this admin account access.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveAdminProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingAdmin) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/business-owner/admins/${editingAdmin._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(adminEditForm),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Unable to update admin profile.' });
+        return;
+      }
+      setEditingAdmin(null);
+      setBanner({ type: 'success', text: `Admin profile updated for ${editingAdmin.name}.` });
+      await fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Unable to update admin profile.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOwnerApproval = async (record: any, decision: 'approve' | 'reject') => {
+    setSaving(true);
+    try {
+      let res: Response;
+      if (record.Type === 'Quotation') {
+        const rejectionReason = decision === 'reject' ? window.prompt('Reason for rejecting this quotation:') : undefined;
+        if (decision === 'reject' && !rejectionReason?.trim()) {
+          setBanner({ type: 'error', text: 'Please enter a rejection reason. No changes were saved.' });
+          return;
+        }
+        res = await fetch(`${apiBaseUrl}/crm/quotations/${record._id}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ status: decision === 'approve' ? 'Approved' : 'Rejected', ...(rejectionReason ? { rejectionReason: rejectionReason.trim() } : {}) }),
+        });
+      } else {
+        res = await fetch(`${apiBaseUrl}/business-owner/admins/${record._id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ accountStatus: decision === 'approve' ? 'Approved' : 'Rejected', ...(decision === 'approve' ? { isActive: true } : {}) }),
+        });
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setBanner({ type: 'error', text: json.message || 'Unable to update this approval.' });
+        return;
+      }
+      setBanner({ type: 'success', text: `${record.Type === 'Quotation' ? 'Quotation' : 'Staff account'} ${decision === 'approve' ? 'approved' : 'rejected'}.` });
+      await fetchDashboard();
+    } catch (err: any) {
+      setBanner({ type: 'error', text: err.message || 'Unable to update this approval.' });
     } finally {
       setSaving(false);
     }
@@ -300,11 +438,32 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
 
   if (loading && !data) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', background: '#F8FAFC', padding: '24px', gap: '20px' }}>
-        <div style={{ width: '270px', height: '90vh', background: '#E2E8F0', borderRadius: '16px' }} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ height: '84px', background: '#E2E8F0', borderRadius: '16px' }} />
-          <div style={{ height: '320px', background: '#E2E8F0', borderRadius: '16px' }} />
+      <div aria-busy="true" aria-label="Loading Business Owner dashboard" className="owner-loading-shell">
+        <style>{`
+          @keyframes ownerSkeletonShimmer { 100% { transform: translateX(110%); } }
+          .owner-loading-shell { min-height: 100vh; height: 100vh; overflow: hidden; display: flex; color: #1E1B4B; background: linear-gradient(135deg,#F8FAFC 0%,#EEF2FF 55%,#FDF8EE 100%); font-family: Inter,system-ui,sans-serif; }
+          .owner-loading-sidebar { width: 272px; flex-shrink: 0; display: flex; flex-direction: column; height: 100vh; background: linear-gradient(180deg,#FFF,#EEF2FF); border-right: 1px solid #C7D2FE; }
+          .owner-loading-main { flex: 1; min-width: 0; height: 100vh; overflow-y: auto; }
+          .owner-loading-header { min-height: 60px; position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 24px; background: linear-gradient(135deg,#1E1B4B,#312E81 55%,#4F46E5); border-bottom: 2px solid #D4AF37; }
+          .owner-loading-content { display: grid; gap: 16px; padding: 23px 24px; }
+          .owner-skeleton-block { position: relative; overflow: hidden; background: #E8EAF5; border-radius: 10px; }
+          .owner-skeleton-block::after { content: ''; position: absolute; inset: 0; width: 65%; transform: translateX(-120%); background: linear-gradient(90deg,transparent,rgba(255,255,255,.84),transparent); animation: ownerSkeletonShimmer 1.3s ease-in-out infinite; }
+          .owner-skeleton-card { padding: 18px; border: 1px solid #E5E7F2; border-radius: 17px; background: linear-gradient(145deg,#FFF,#F9FAFF); box-shadow: 0 8px 22px rgba(30,41,59,.04); }
+          @media (max-width:760px) { .owner-loading-shell { flex-direction: column !important; } .owner-loading-sidebar { width: auto !important; height: 190px !important; } .owner-loading-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; } }
+          @media (prefers-reduced-motion: reduce) { .owner-skeleton-block::after { animation-duration: 3s; } }
+        `}</style>
+        <aside className="owner-loading-sidebar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '19px 16px', borderBottom: '1px solid #E8EAF2' }}><div className="owner-skeleton-block" style={{ width: 42, height: 42, borderRadius: 13 }} /><div style={{ flex: 1 }}><div className="owner-skeleton-block" style={{ width: '68%', height: 13, marginBottom: 8 }} /><div className="owner-skeleton-block" style={{ width: '43%', height: 9 }} /></div></div>
+          <div className="owner-skeleton-block" style={{ height: 40, margin: '13px 14px 16px' }} />
+          <div style={{ display: 'grid', gap: 15, padding: '4px 15px' }}>{Array.from({ length: 6 }, (_, i) => <div key={i}><div className="owner-skeleton-block" style={{ width: `${72 + (i % 3) * 7}%`, height: 14, marginBottom: 10 }} />{i < 3 && <div className="owner-skeleton-block" style={{ width: '57%', height: 10, margin: '0 0 8px 21px' }} />}</div>)}</div>
+          <div className="owner-skeleton-block" style={{ height: 40, margin: 'auto 14px 14px' }} />
+        </aside>
+        <div className="owner-loading-main">
+          <header className="owner-loading-header"><div><div className="owner-skeleton-block" style={{ width: 94, height: 9, marginBottom: 9 }} /><div className="owner-skeleton-block" style={{ width: 230, height: 19 }} /></div><div style={{ display: 'flex', gap: 9 }}><div className="owner-skeleton-block" style={{ width: 80, height: 38 }} /><div className="owner-skeleton-block" style={{ width: 130, height: 38 }} /></div></header>
+          <main className="owner-loading-content">
+            <div className="owner-skeleton-card"><div className="owner-skeleton-block" style={{ width: '38%', height: 22, marginBottom: 12 }} /><div className="owner-skeleton-block" style={{ width: '72%', height: 11, marginBottom: 22 }} /><div className="owner-loading-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 12 }}>{Array.from({ length: 4 }, (_, i) => <div className="owner-skeleton-block" key={i} style={{ height: 72 }} />)}</div></div>
+            <div className="owner-loading-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>{Array.from({ length: 6 }, (_, i) => <div className="owner-skeleton-card" key={i}><div className="owner-skeleton-block" style={{ width: '54%', height: 14, marginBottom: 12 }} /><div className="owner-skeleton-block" style={{ width: '76%', height: 9, marginBottom: 22 }} /><div className="owner-skeleton-block" style={{ height: 118, borderRadius: 12 }} /></div>)}</div>
+          </main>
         </div>
       </div>
     );
@@ -321,8 +480,46 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
 
   const { owner = {}, tenant = {}, kpis = {}, users = [], customers = [], leads = [], deals = [], quotations = [], invoices = [], payments = [], tickets = [], overdueTasks = [], config = {} } = data;
   const admins = users.filter((u: any) => u.role === 'Admin' || u.role === 'Business Admin');
+  const adminStatusOf = (user: any) => user.isActive === false ? 'Suspended' : user.accountStatus || 'Approved';
+  const filteredAdmins = admins.filter((user: any) => {
+    const query = adminSearch.trim().toLowerCase();
+    const matchesSearch = !query || `${user.name} ${user.email} ${user.department || ''} ${user.designation || ''}`.toLowerCase().includes(query);
+    return matchesSearch && (adminStatusFilter === 'All statuses' || adminStatusOf(user) === adminStatusFilter) && (adminRoleFilter === 'All roles' || user.role === adminRoleFilter);
+  });
+  const adminPageSize = 6;
+  const adminPageCount = Math.max(1, Math.ceil(filteredAdmins.length / adminPageSize));
+  const visibleAdmins = filteredAdmins.slice((Math.min(adminPage, adminPageCount) - 1) * adminPageSize, Math.min(adminPage, adminPageCount) * adminPageSize);
+  const activeAdminsCount = admins.filter((user: any) => adminStatusOf(user) === 'Approved').length;
+  const suspendedAdminsCount = admins.filter((user: any) => adminStatusOf(user) === 'Suspended').length;
+  const pendingAdminsCount = admins.filter((user: any) => adminStatusOf(user) === 'Pending').length;
+  const rejectedAdminsCount = admins.filter((user: any) => adminStatusOf(user) === 'Rejected').length;
+  const adminStatusBreakdown = [
+    { label: 'Active', value: activeAdminsCount, color: '#059669' },
+    { label: 'Pending', value: pendingAdminsCount, color: '#D97706' },
+    { label: 'Suspended', value: suspendedAdminsCount, color: '#E11D48' },
+    { label: 'Rejected', value: rejectedAdminsCount, color: '#7C3AED' },
+  ];
+  const adminStatusTotal = adminStatusBreakdown.reduce((sum, item) => sum + item.value, 0);
+  let adminStatusOffset = 0;
+  const adminStatusGradient = adminStatusTotal ? `conic-gradient(${adminStatusBreakdown.filter((item) => item.value > 0).map((item) => { const start = adminStatusOffset; adminStatusOffset += item.value / adminStatusTotal * 100; return `${item.color} ${start}% ${adminStatusOffset}%`; }).join(', ')})` : '#E2E8F0';
+  const adminRoleBreakdown = [...new Set(admins.map((user: any) => user.role === 'Admin' ? 'Business Admin' : user.role))].map((role: any) => ({ role, count: admins.filter((user: any) => (user.role === 'Admin' ? 'Business Admin' : user.role) === role).length }));
+  const adminDepartmentBreakdown = [...new Set(admins.map((user: any) => user.department || 'Administration'))].map((department: any) => ({ department, count: admins.filter((user: any) => (user.department || 'Administration') === department).length }));
   const staff = users.filter((u: any) => !['Customer Portal User', 'Owner', 'Business Owner', 'Super Admin'].includes(u.role));
   const activeStaff = staff.filter((u: any) => u.accountStatus === 'Approved' && u.isActive !== false);
+  const salesManagers = staff.filter((user: any) => user.role === 'Sales Manager');
+  const salesExecutives = staff.filter((user: any) => user.role === 'Sales Executive');
+  const normalizedManagerName = (value: any) => String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+  const managerTeams = salesManagers.map((manager: any) => {
+    const managerId = String(manager._id || '');
+    const executives = salesExecutives.filter((executive: any) => {
+      const relationshipId = executive.reportingManagerId || executive.managerId || executive.reportingTo;
+      const relationshipManagerId = relationshipId && typeof relationshipId === 'object' ? relationshipId._id : relationshipId;
+      return (relationshipManagerId && String(relationshipManagerId) === managerId) || normalizedManagerName(executive.reportingManagerName) === normalizedManagerName(manager.name);
+    });
+    return { manager, executives };
+  });
+  const assignedExecutiveIds = new Set(managerTeams.flatMap((team: any) => team.executives.map((executive: any) => String(executive._id))));
+  const unassignedSalesExecutives = salesExecutives.filter((executive: any) => !assignedExecutiveIds.has(String(executive._id)));
   const pendingStaff = staff.filter((u: any) => u.accountStatus === 'Pending');
   const pendingQuotes = quotations.filter((q: any) => ['Pending Approval', 'Pending'].includes(q.status));
   const periodStart = (() => {
@@ -366,11 +563,36 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       label: date.toLocaleDateString('en-IN', { month: 'short' }),
       invoiced: invoices.filter((invoice: any) => inMonth(invoice.invoiceDate || invoice.createdAt)).reduce((sum: number, invoice: any) => sum + Number(invoice.totalAmount || invoice.amount || 0), 0),
       collected: payments.filter((payment: any) => inMonth(payment.paymentDate || payment.createdAt) && ['Verified', 'Completed', 'Paid'].includes(payment.status)).reduce((sum: number, payment: any) => sum + Number(payment.amount || 0), 0),
+      leads: leads.filter((lead: any) => inMonth(lead.createdAt)).length,
+      customers: customers.filter((customer: any) => inMonth(customer.createdAt)).length,
+      deals: deals.filter((deal: any) => inMonth(deal.createdAt)).length,
     };
   });
   const trendMax = Math.max(1, ...trendMonths.flatMap((month) => [month.invoiced, month.collected]));
-  const stageCounts = [...new Set(deals.map((deal: any) => deal.stage || 'Unstaged'))].map((stage: any) => ({ stage, count: deals.filter((deal: any) => (deal.stage || 'Unstaged') === stage).length }));
+  const stageCounts = [...new Set(periodDeals.map((deal: any) => deal.stage || 'Unstaged'))].map((stage: any) => {
+    const stageDeals = periodDeals.filter((deal: any) => (deal.stage || 'Unstaged') === stage);
+    return { stage, count: stageDeals.length, value: stageDeals.reduce((sum: number, deal: any) => sum + (Number(deal.dealValue) || 0), 0) };
+  });
   const maxStageCount = Math.max(1, ...stageCounts.map((item) => item.count));
+  const leadLifecycleCounts = [...new Set(periodLeads.map((lead: any) => lead.lifecycleStage || 'New'))].map((stage: any) => {
+    const stageLeads = periodLeads.filter((lead: any) => (lead.lifecycleStage || 'New') === stage);
+    return { stage, count: stageLeads.length, value: stageLeads.reduce((sum: number, lead: any) => sum + (Number(lead.estimatedBudget) || 0), 0) };
+  });
+  const paymentStatusCounts = [...new Set(periodPayments.map((payment: any) => payment.status || 'Pending'))].map((status: any) => {
+    const statusPayments = periodPayments.filter((payment: any) => (payment.status || 'Pending') === status);
+    return { status, count: statusPayments.length, value: statusPayments.reduce((sum: number, payment: any) => sum + (Number(payment.amount) || 0), 0) };
+  });
+  const invoiceStatusCounts = [...new Set(invoices.map((invoice: any) => invoice.status || 'Issued'))].map((status: any) => {
+    const statusInvoices = invoices.filter((invoice: any) => (invoice.status || 'Issued') === status);
+    return { status, count: statusInvoices.length, total: statusInvoices.reduce((sum: number, invoice: any) => sum + (Number(invoice.totalAmount || invoice.amount) || 0), 0), balance: statusInvoices.reduce((sum: number, invoice: any) => sum + Math.max(0, Number(invoice.balanceDue) || 0), 0) };
+  });
+  const periodTickets = tickets.filter((ticket: any) => inSelectedPeriod(ticket.createdAt));
+  const ticketStatusCounts = [...new Set(periodTickets.map((ticket: any) => ticket.status || 'Open'))].map((status: any) => {
+    const statusTickets = periodTickets.filter((ticket: any) => (ticket.status || 'Open') === status);
+    return { status, count: statusTickets.length, highPriority: statusTickets.filter((ticket: any) => ['Critical', 'High'].includes(ticket.priority)).length };
+  });
+  const leadSources = [...new Set(periodLeads.map((lead: any) => lead.source || 'Other'))].map((source: any) => ({ source, count: periodLeads.filter((lead: any) => (lead.source || 'Other') === source).length }));
+  const growthMax = Math.max(1, ...trendMonths.flatMap((month) => [month.leads, month.customers, month.deals]));
   const roleCounts = [
     { role: 'Admins', count: activeStaff.filter((u: any) => ['Admin', 'Business Admin'].includes(u.role)).length, color: '#4F46E5' },
     { role: 'Managers', count: activeStaff.filter((u: any) => u.role === 'Sales Manager').length, color: '#0D9488' },
@@ -386,9 +608,9 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   }).join(', ')})` : '#E2E8F0';
   const overviewCharts = (
     <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '14px' }}>
-      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #F5F3FF 100%)', border: '1px solid #DDD6FE', borderTop: '4px solid #4F46E5', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(49,46,129,.06)' }}>
+      <article className="owner-chart" style={{ color: '#4F46E5', background: 'linear-gradient(145deg, #FFFFFF 0%, #F5F3FF 100%)', border: '1px solid #DDD6FE', borderTop: '4px solid #4F46E5', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(49,46,129,.06)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: '8px' }}><div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '14px', fontWeight: 900 }}>Revenue trend</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Monthly invoiced and collected · last 6 months</p></div><span style={{ borderRadius: '99px', padding: '4px 8px', background: '#EEF2FF', color: '#4338CA', fontSize: '10px', fontWeight: 800 }}>LIVE DATA</span></div>
-        <svg viewBox="0 0 620 220" role="img" aria-label="Six month company revenue trend" style={{ width: '100%', display: 'block', marginTop: '8px' }}>
+        {trendMonths.some((month) => month.invoiced > 0 || month.collected > 0) ? <svg viewBox="0 0 620 220" role="img" aria-label="Six month company revenue trend" style={{ width: '100%', display: 'block', marginTop: '8px' }}>
           {[30, 75, 120, 165].map((y) => <line key={y} x1="38" y1={y} x2="600" y2={y} stroke="#E2E8F0" strokeDasharray="4 5" />)}
           {trendMonths.map((month, index) => <text key={`${month.label}-${index}`} x={44 + index * 108} y="204" fill="#64748B" fontSize="11">{month.label}</text>)}
           {(['invoiced', 'collected'] as const).map((series) => {
@@ -396,23 +618,24 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
             const color = series === 'invoiced' ? '#4F46E5' : '#059669';
             return <g key={series}><polyline points={points} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />{trendMonths.map((month, index) => <circle key={`${month.label}-${index}`} cx={44 + index * 108} cy={172 - month[series] / trendMax * 130} r="4.5" fill="#FFF" stroke={color} strokeWidth="3"><title>{`${month.label}: ₹${Number(month[series]).toLocaleString('en-IN')}`}</title></circle>)}</g>;
           })}
-        </svg>
+        </svg> : <div className="owner-empty" style={{ minHeight: '180px', marginTop: '10px' }}><div className="owner-empty-icon" style={{ color: '#4F46E5', background: '#EEF2FF' }}><TrendingUp size={20} /></div><strong style={{ color: '#312E81', fontSize: '12px' }}>Revenue trend is ready</strong><span style={{ maxWidth: '280px', marginTop: '4px', color: '#64748B', fontSize: '11px', lineHeight: 1.5 }}>No invoices or payments recorded in the last six months. Add finance activity to populate this chart.</span><button type="button" onClick={() => navigateOwner('finance', 'financial-overview')}>Open invoices & payments <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+        <div aria-label="Monthly revenue chart data" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(95px,1fr))', gap: '6px', margin: '9px 0' }}>{trendMonths.map((month, index) => <div key={`${month.label}-data-${index}`} style={{ padding: '7px 8px', borderRadius: '9px', background: '#FFFFFFB8', border: '1px solid #E9E5FF' }}><div style={{ marginBottom: '5px', color: '#475569', fontSize: '9px', fontWeight: 900 }}>{month.label}</div><div style={{ color: '#4F46E5', fontSize: '9px', fontWeight: 800 }}>Invoiced · ₹{Number(month.invoiced).toLocaleString('en-IN')}</div><div style={{ marginTop: '3px', color: '#059669', fontSize: '9px', fontWeight: 800 }}>Collected · ₹{Number(month.collected).toLocaleString('en-IN')}</div></div>)}</div>
         <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '10.5px', fontWeight: 800 }}><span style={{ color: '#4F46E5' }}>● Invoiced · ₹{Number(periodInvoiced).toLocaleString('en-IN')} ({dateFilter})</span><span style={{ color: '#059669' }}>● Collected · ₹{Number(periodCollected).toLocaleString('en-IN')} ({dateFilter})</span></div>
-        {!trendMonths.some((month) => month.invoiced > 0 || month.collected > 0) && <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: '#F8FAFC', color: '#64748B', fontSize: '10.5px' }}>No invoice or payment activity recorded in these six months.</div>}
       </article>
-      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #EFF6FF 100%)', border: '1px solid #BFDBFE', borderTop: '4px solid #2563EB', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(37,99,235,.06)' }}>
-        <h3 style={{ margin: 0, color: '#172554', fontSize: '14px', fontWeight: 900 }}>Deals by stage</h3><p style={{ margin: '4px 0 12px', color: '#64748B', fontSize: '11px' }}>All company deals · {deals.length} records</p>
+      <article className="owner-chart" style={{ color: '#2563EB', background: 'linear-gradient(145deg, #FFFFFF 0%, #EFF6FF 100%)', border: '1px solid #BFDBFE', borderTop: '4px solid #2563EB', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(37,99,235,.06)' }}>
+        <h3 style={{ margin: 0, color: '#172554', fontSize: '14px', fontWeight: 900 }}>Deals by stage</h3><p style={{ margin: '4px 0 12px', color: '#64748B', fontSize: '11px' }}>{dateFilter} · {periodDeals.length} deals</p>
         {stageCounts.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px', maxHeight: '205px', overflowY: 'auto' }}>{stageCounts.map((item, index) => {
           const colors = ['#2563EB', '#7C3AED', '#D97706', '#059669', '#0D9488', '#E11D48', '#4F46E5', '#64748B'];
           const color = colors[index % colors.length];
-          return <div key={item.stage}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '11px', color: '#334155', fontWeight: 800, marginBottom: '4px' }}><span>{item.stage}</span><span>{item.count}</span></div><div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}><div style={{ width: `${Math.max(4, item.count / maxStageCount * 100)}%`, height: '100%', background: `linear-gradient(90deg, ${color}, ${color}99)`, borderRadius: '99px' }} /></div></div>;
-        })}</div> : <div style={{ minHeight: '140px', display: 'grid', placeItems: 'center', color: '#64748B', fontSize: '12px', textAlign: 'center' }}>No deal records yet. The chart will update when company deals are added.</div>}
+          return <div key={item.stage}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '10.5px', color: '#334155', fontWeight: 800, marginBottom: '4px' }}><span>{item.stage} · {item.count} ({Math.round(item.count / Math.max(1, periodDeals.length) * 100)}%)</span><span style={{ color }}>₹{Number(item.value).toLocaleString('en-IN')}</span></div><div style={{ height: '8px', background: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}><div title={`${item.stage}: ${item.count} deals, ₹${Number(item.value).toLocaleString('en-IN')}`} style={{ width: `${Math.max(4, item.count / maxStageCount * 100)}%`, height: '100%', background: `linear-gradient(90deg, ${color}, ${color}99)`, borderRadius: '99px', transition: 'width .65s ease' }} /></div></div>;
+        })}</div> : <div className="owner-empty" style={{ minHeight: '150px' }}><div className="owner-empty-icon" style={{ color: '#2563EB', background: '#DBEAFE' }}><BarChart3 size={20} /></div><strong style={{ color: '#1E3A8A', fontSize: '12px' }}>Your pipeline starts here</strong><span style={{ maxWidth: '260px', marginTop: '4px', color: '#64748B', fontSize: '11px', lineHeight: 1.5 }}>Deal stage distribution will appear as your team adds opportunities.</span><button type="button" onClick={() => navigateOwner('sales', 'sales-overview')}>View sales & pipeline <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
         <div style={{ marginTop: '12px', padding: '10px 12px', borderRadius: '10px', background: '#DBEAFE', color: '#1D4ED8', fontSize: '11px', fontWeight: 800 }}>Current active pipeline · ₹{Number(activePipelineValue).toLocaleString('en-IN')}</div>
       </article>
-      <article style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #ECFDF5 100%)', border: '1px solid #A7F3D0', borderTop: '4px solid #059669', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(5,150,105,.06)' }}>
+      <article className="owner-chart" style={{ color: '#059669', background: 'linear-gradient(145deg, #FFFFFF 0%, #ECFDF5 100%)', border: '1px solid #A7F3D0', borderTop: '4px solid #059669', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(5,150,105,.06)' }}>
         <h3 style={{ margin: 0, color: '#064E3B', fontSize: '14px', fontWeight: 900 }}>Workforce mix</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Company staff by role · {roleTotal} staff</p>
         <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 8px' }}><div role="img" aria-label={`${roleTotal} company staff split by role`} style={{ width: '142px', height: '142px', borderRadius: '50%', background: roleGradient, display: 'grid', placeItems: 'center', boxShadow: '0 8px 18px rgba(15,23,42,.12)' }}><div style={{ width: '91px', height: '91px', borderRadius: '50%', background: '#FFF', display: 'grid', placeContent: 'center', textAlign: 'center' }}><strong style={{ color: '#1E1B4B', fontSize: '24px' }}>{roleTotal}</strong><span style={{ fontSize: '9px', color: '#64748B', fontWeight: 900 }}>STAFF</span></div></div></div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>{roleCounts.map((item) => <div key={item.role} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', color: '#334155', fontWeight: 800 }}><span style={{ width: '9px', height: '9px', flexShrink: 0, borderRadius: '50%', background: item.color }} />{item.role}: {item.count}</div>)}</div>
+        <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap', marginTop: '12px' }}>{[{ label: 'Active', value: activeStaff.length, bg: '#DCFCE7', color: '#166534' }, { label: 'Pending', value: pendingStaff.length, bg: '#FEF3C7', color: '#92400E' }, { label: 'Inactive', value: staff.filter((user: any) => user.isActive === false || user.accountStatus === 'Rejected').length, bg: '#FFE4E6', color: '#BE123C' }].map((item) => <span key={item.label} style={{ padding: '5px 8px', borderRadius: '99px', background: item.bg, color: item.color, fontSize: '9px', fontWeight: 900 }}>{item.label}: {item.value}</span>)}</div>
       </article>
     </section>
   );
@@ -429,7 +652,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
       ...(config.teams || []).map((t: any) => ({ Type: 'Team', Name: t.name, Detail: `${t.department || '—'} · Capacity ${t.capacity ?? '—'}`, Owner: t.managerName || 'Unassigned', Status: t.status || 'Active' })),
       ...(!(config.departments || []).length ? [...new Set(staff.map((u: any) => u.department).filter(Boolean))].map((name: any) => ({ Type: 'Department', Name: name, Detail: `${staff.filter((u: any) => u.department === name).length} staff member(s)`, Owner: '—', Status: 'Assigned staff data' })) : []),
     ] },
-    'employee-oversight': { title: 'Employee Oversight', rows: staff.map((u: any) => ({ Name: u.name, 'Employee ID': u.employeeId || '—', Email: u.email, Role: u.role, Department: u.department || '—', Designation: u.designation || '—', Status: u.accountStatus || 'Approved', 'Joined On': u.createdAt })) },
+    'employee-oversight': { title: 'Employee Oversight', rows: staff.map((u: any) => ({ _id: u._id, Name: u.name, 'Employee ID': u.employeeId || '—', Email: u.email, Role: u.role, Department: u.department || '—', Designation: u.designation || '—', Status: u.isActive === false ? 'Suspended' : u.accountStatus || 'Approved', 'Joined On': u.createdAt })) },
     'sales-overview': { title: 'Sales & Pipeline', rows: [
       ...leads.map((l: any) => ({ Type: 'Lead', Name: l.customerName || l.companyName || 'Lead', Stage: l.lifecycleStage || '—', Value: l.estimatedBudget || 0, Owner: l.assignedToName || 'Unassigned', Date: l.createdAt })),
       ...deals.map((d: any) => ({ Type: 'Deal', Name: d.dealName || d.customerName || 'Deal', Stage: d.stage || '—', Value: d.dealValue || 0, Owner: d.ownerName || '—', Date: d.createdAt })),
@@ -446,8 +669,8 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     ] },
     'targets-okrs': { title: 'Team Targets & Performance', rows: staff.map((u: any) => ({ Name: u.name, Role: u.role, Department: u.department || '—', 'Monthly Sales Target': u.monthlySalesTarget ?? 'Not set', Status: u.accountStatus || 'Approved' })) },
     'approval-center': { title: 'Pending Reviews', rows: [
-      ...pendingQuotes.map((q: any) => ({ Type: 'Quotation', Reference: q.quotationNumber, Title: q.title || '—', Amount: q.totalAmount, Status: q.status, Date: q.createdAt })),
-      ...pendingStaff.map((u: any) => ({ Type: 'Staff account', Reference: u.employeeId || '—', Title: u.name, Amount: '—', Status: u.accountStatus, Date: u.createdAt })),
+      ...pendingQuotes.map((q: any) => ({ _id: q._id, Type: 'Quotation', Reference: q.quotationNumber, Title: q.title || '—', Amount: q.totalAmount, Status: q.status, Date: q.createdAt })),
+      ...pendingStaff.map((u: any) => ({ _id: u._id, Type: 'Staff account', Reference: u.employeeId || '—', Title: u.name, Amount: '—', Status: u.accountStatus, Date: u.createdAt })),
     ] },
     'subscription-billing': { title: 'Subscription & Company Plan', rows: [{ Company: tenant.name, 'Company ID': tenant.slug || tenant._id, Plan: tenant.plan || '—', Status: tenant.status || tenant.accountStatus || 'Active', 'Created On': tenant.createdAt, 'Official Email': tenant.officialEmail || '—' }] },
     'security-audit': { title: 'Company Security & Audit Activity', rows: [
@@ -463,6 +686,7 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
     'owner-settings': { title: 'Owner Profile & Settings', rows: [{ Owner: owner.name, Email: owner.email, Company: tenant.name, 'Company ID': tenant.slug || tenant._id, Role: owner.role || 'Business Owner' }] },
   };
   const currentOwnerView = ownerViews[activeItem];
+  const ownerColumns = Object.keys(currentOwnerView?.rows[0] || { Info: 'No records' }).filter((key) => key !== '_id');
   const visibleOwnerRows = (currentOwnerView?.rows || []).filter((row: any) => !recordSearch || Object.values(row).some((value: any) => String(value ?? '').toLowerCase().includes(recordSearch.toLowerCase())));
   const alerts: any[] = [
     ...pendingStaff.map((user: any) => ({ id: `staff-${user._id}`, category: 'People', severity: 'High', title: 'Staff access needs review', description: `${user.name} · ${user.role} · ${user.email}`, date: user.createdAt, target: 'employee-oversight', action: 'Review staff' })),
@@ -527,10 +751,101 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
   );
   const activeGroupObj = OWNER_NAV.find((g) => g.id === activeGroup);
   const activeItemObj = activeGroupObj?.items.find((i) => i.id === activeItem);
+  const profileCompletionFields = [companyForm.name, companyForm.legalStructure, companyForm.industry, companyForm.gstin, companyForm.pan, companyForm.registrationNumber, companyForm.officialEmail, companyForm.officialMobile, companyForm.address, companyForm.city, companyForm.state, companyForm.postalCode, companyForm.country, companyForm.website];
+  const profileCompletionCount = profileCompletionFields.filter((value) => String(value || '').trim()).length;
+  const profileCompletion = Math.round(profileCompletionCount / profileCompletionFields.length * 100);
+  const profileDirty = Boolean(tenant._id) && JSON.stringify(companyForm) !== JSON.stringify({ name: tenant.name || '', legalStructure: tenant.legalStructure || '', industry: tenant.industry || '', gstin: tenant.gstin || '', pan: tenant.pan || '', registrationNumber: tenant.registrationNumber || '', address: tenant.address || '', city: tenant.city || '', state: tenant.state || '', postalCode: tenant.postalCode || '', country: tenant.country || 'India', officialEmail: tenant.officialEmail || '', officialMobile: tenant.officialMobile || '', website: tenant.website || '', currency: tenant.settings?.currency || 'INR', timezone: tenant.settings?.timezone || 'Asia/Kolkata' });
+  const updateCompanyField = (field: keyof typeof companyForm, value: string) => setCompanyForm((current) => ({ ...current, [field]: value }));
 
   return (
-    <div style={{ height: '100vh', overflow: 'hidden', display: 'flex', background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #FDF8EE 100%)', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <aside style={{ width: '272px', flexShrink: 0, background: 'linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%)', borderRight: '1px solid #C7D2FE', display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <div className="owner-dashboard" style={{ height: '100vh', overflow: 'hidden', display: 'flex', background: 'linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 50%, #FDF8EE 100%)', color: '#0F172A', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <style>{`
+        @keyframes ownerFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes ownerPulse { 50% { box-shadow: 0 12px 30px rgba(67,56,202,.14); } }
+        @keyframes ownerSpin { to { transform: rotate(360deg); } }
+        @keyframes ownerSyncProgress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+        @keyframes ownerDonutReveal { from { opacity: .3; transform: scale(.8) rotate(-35deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+        .owner-sync-spin { animation: ownerSpin .8s linear infinite; }
+        .owner-refresh-progress { position: relative; height: 3px; overflow: hidden; border-radius: 99px; background: #E0E7FF; }
+        .owner-refresh-progress::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit; background: linear-gradient(90deg,#4F46E5,#06B6D4,#F59E0B); animation: ownerSyncProgress 1.25s ease-in-out infinite; }
+        .owner-dashboard main > * { animation: ownerFadeUp .38s cubic-bezier(.2,.75,.25,1) both; }
+        .owner-dashboard main > *:nth-child(2) { animation-delay: 45ms; }
+        .owner-dashboard main > *:nth-child(3) { animation-delay: 90ms; }
+        .owner-dashboard main > *:nth-child(4) { animation-delay: 135ms; }
+        .owner-main { background: radial-gradient(ellipse at 84% 2%,rgba(224,231,255,.55),transparent 32%), linear-gradient(180deg,#F8FAFF 0%,#F6F7FC 58%,#FCFAF5 100%); }
+        .owner-dashboard main > section, .owner-dashboard main > form { border-radius: 16px !important; box-shadow: 0 8px 24px rgba(30,41,59,.045); }
+        .owner-dashboard input:not([type="checkbox"]), .owner-dashboard select, .owner-dashboard textarea { transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+        .owner-dashboard input:focus, .owner-dashboard select:focus, .owner-dashboard textarea:focus { border-color: #818CF8 !important; box-shadow: 0 0 0 3px rgba(99,102,241,.14); outline: none; }
+        .owner-dashboard tbody tr { transition: background .16s ease, box-shadow .16s ease; }
+        .owner-dashboard tbody tr:hover { background: #F5F7FF !important; box-shadow: inset 3px 0 #6366F1; }
+        .owner-dashboard th { position: sticky; top: 0; z-index: 1; }
+        .owner-dashboard button { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+        .owner-dashboard button:hover:not(:disabled) { filter: brightness(1.035); transform: translateY(-1px); }
+        .owner-dashboard article, .owner-dashboard main section { transition: box-shadow .2s ease, transform .2s ease; }
+        .owner-dashboard .owner-chart { position: relative; overflow: hidden; }
+        .owner-dashboard .owner-chart::after { content: ''; position: absolute; width: 140px; height: 140px; border-radius: 50%; right: -75px; top: -75px; background: currentColor; opacity: .035; pointer-events: none; }
+        .owner-dashboard .owner-chart:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(49,46,129,.11) !important; }
+        .owner-dashboard .owner-report-hero { position: relative; isolation: isolate; overflow: hidden; }
+        .owner-dashboard .owner-report-hero::after { content: ''; position: absolute; z-index: -1; width: 310px; height: 310px; border-radius: 50%; right: 9%; top: -220px; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 0 0 25px rgba(255,255,255,.035), 0 0 0 55px rgba(255,255,255,.025); }
+        .owner-dashboard .owner-empty { min-height: 150px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 1px dashed #CBD5E1; border-radius: 13px; background: linear-gradient(145deg,rgba(255,255,255,.86),rgba(248,250,252,.9)); padding: 16px; box-sizing: border-box; }
+        .owner-dashboard .owner-empty-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; margin-bottom: 9px; box-shadow: 0 5px 14px rgba(49,46,129,.08); }
+        .owner-dashboard .owner-empty button { margin-top: 10px; padding: 7px 11px; border: 1px solid #C7D2FE; border-radius: 8px; color: #3730A3; background: #FFF; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .owner-dashboard .owner-kpi:hover { animation: ownerPulse .8s ease; }
+        .owner-dashboard { font-size: 14px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+        .owner-sidebar nav button { font-size: 13px !important; }
+        .owner-sidebar input { font-size: 13px !important; }
+        .owner-admin-console { font-size: 15px; }
+        .owner-company-profile-layout { display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 18px; align-items: start; }
+        .owner-company-profile-layout > form > section { position: relative; overflow: hidden; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+        .owner-company-profile-layout > form > section:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(30,41,59,.09) !important; }
+        .owner-company-profile-layout > aside > div:not(:first-child):not(:last-child) { transition: transform .18s ease, box-shadow .18s ease; }
+        .owner-company-profile-layout > aside > div:not(:first-child):not(:last-child):hover { transform: translateX(-3px); box-shadow: 0 8px 18px rgba(30,41,59,.08); }
+        .owner-admin-console h2 { font-size: 25px !important; line-height: 1.25; }
+        .owner-admin-console h3 { font-size: 20px !important; line-height: 1.3; }
+        .owner-admin-console p { font-size: 14px !important; line-height: 1.55; }
+        .owner-admin-console th { font-size: 12px !important; }
+        .owner-admin-console tbody td { font-size: 14px !important; line-height: 1.5; }
+        .owner-admin-console tbody td span { font-size: 12px !important; }
+        .owner-admin-console tbody td strong { font-size: 14px !important; }
+        .owner-admin-console button { font-size: 13px !important; }
+        .owner-admin-console input, .owner-admin-console select { font-size: 14px !important; }
+        .owner-admin-console .owner-kpi span { font-size: 12px !important; }
+        .owner-admin-console .owner-kpi div:first-child { font-size: 11px !important; }
+        .owner-admin-console .owner-kpi div:last-child { font-size: 13px !important; }
+        .owner-admin-console .owner-admin-eyebrow { font-size: 11px !important; letter-spacing: .08em !important; }
+        .owner-admin-console .owner-admin-subtitle { font-size: 13px !important; line-height: 1.5; }
+        .owner-admin-donut { animation: ownerDonutReveal .65s cubic-bezier(.2,.75,.25,1) both; }
+        .owner-data-console { font-size: 15px; }
+        .owner-data-console > div[style*="overflow-x: auto"] { border-color: #D5DDF0 !important; border-radius: 13px !important; box-shadow: 0 8px 22px rgba(30,41,59,.055) !important; }
+        .owner-data-console table { font-size: 14px !important; }
+        .owner-data-console th { padding: 14px 15px !important; color: #3730A3 !important; background: linear-gradient(90deg,#EDE9FE,#EFF6FF) !important; font-size: 11px !important; }
+        .owner-data-console tbody td { padding: 14px 15px !important; color: #26324B !important; font-size: 14px !important; line-height: 1.55; }
+        .owner-data-console tbody tr:nth-child(even) { background: #F8FAFF !important; }
+        .owner-record-card { animation: ownerFadeUp .35s ease both; transition: transform .2s ease, box-shadow .2s ease; }
+        .owner-record-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(49,46,129,.12) !important; }
+        @media (max-width: 1100px) { .owner-company-profile-layout { grid-template-columns: minmax(0,1fr); } .owner-company-profile-layout > aside { position: static !important; grid-row: 1; } }
+        @media (prefers-reduced-motion: reduce) { .owner-dashboard *, .owner-dashboard *::before, .owner-dashboard *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+        @media (max-width: 760px) {
+          .owner-dashboard { height: auto !important; min-height: 100vh; overflow: visible !important; flex-direction: column; }
+          .owner-sidebar { position: sticky; top: 0; z-index: 20; width: 100% !important; height: auto !important; max-height: 34vh; border-right: 0 !important; border-bottom: 1px solid #C7D2FE; box-shadow: 0 6px 16px rgba(30,41,59,.08); }
+          .owner-sidebar nav { min-height: 56px; }
+          .owner-main { height: auto !important; min-height: 58vh; overflow: visible !important; }
+          .owner-topbar { padding: 12px 14px !important; gap: 10px; flex-wrap: wrap; }
+          .owner-topbar h1 { font-size: 17px !important; }
+          .owner-content { padding: 14px !important; }
+          .owner-data-console { padding: 15px !important; }
+          .owner-data-console > div:first-child { align-items: stretch !important; }
+          .owner-data-console > div:first-child > div:last-child { width: 100%; }
+          .owner-data-console input[aria-label="Search company records"] { width: 100% !important; min-width: 0; }
+          .owner-record-grid { grid-template-columns: minmax(0,1fr) !important; }
+          .owner-company-profile-layout > form > section { padding: 17px !important; }
+          .owner-dashboard .owner-chart { grid-template-columns: minmax(0,1fr) !important; }
+          .owner-control-grid { grid-template-columns: minmax(0,1fr) !important; }
+          .owner-control-kpis { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+        }
+        @media (max-width: 480px) { .owner-topbar > div:last-child { width: 100%; justify-content: flex-start !important; flex-wrap: wrap; } .owner-topbar > div:last-child > div:last-child { display: none; } .owner-content { padding: 10px !important; } .owner-data-console { padding: 12px !important; border-radius: 13px !important; } .owner-data-console th, .owner-data-console tbody td { padding: 11px 12px !important; } .owner-company-profile-layout > form > section > div:first-child h2 { font-size: 23px !important; } }
+      `}</style>
+      <aside className="owner-sidebar" style={{ width: '272px', flexShrink: 0, background: 'linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%)', borderRight: '1px solid #C7D2FE', display: 'flex', flexDirection: 'column', height: '100vh' }}>
         <div style={{ padding: '18px 16px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{ width: '38px', height: '38px', borderRadius: '11px', background: 'linear-gradient(135deg, #312E81 0%, #4F46E5 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Crown size={20} color="#FDE68A" />
@@ -587,15 +902,15 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
         </div>
       </aside>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflowY: 'auto' }}>
-        <header style={{ background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 55%, #4F46E5 100%)', borderBottom: '2px solid #D4AF37', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 20 }}>
+      <div ref={ownerMainRef} className="owner-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflowY: 'auto' }}>
+        <header className="owner-topbar" style={{ background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 55%, #4F46E5 100%)', borderBottom: '2px solid #D4AF37', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 20 }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 800, color: '#C7D2FE', textTransform: 'uppercase' }}>{activeGroupObj?.label}</div>
             <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#FFFFFF' }}>{activeItemObj?.label || 'Company Overview'}</h1>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button type="button" onClick={fetchDashboard} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.14)', color: '#FFF', border: '1px solid rgba(255,255,255,0.28)', padding: '8px 12px', borderRadius: '9px', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
-              <RefreshCw size={14} /> Sync
+            <button type="button" disabled={loading} onClick={() => void fetchDashboard()} aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.14)', color: '#FFF', border: '1px solid rgba(255,255,255,0.28)', padding: '8px 12px', borderRadius: '9px', fontWeight: 700, fontSize: '12px', cursor: loading ? 'wait' : 'pointer', opacity: loading ? .82 : 1 }}>
+              <RefreshCw className={loading ? 'owner-sync-spin' : undefined} size={14} /> {loading ? 'Syncing…' : 'Sync'}
             </button>
             <button type="button" onClick={() => setShowAddAdmin(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)', color: '#FFF', border: 'none', padding: '8px 14px', borderRadius: '9px', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}>
               <Plus size={14} /> Create Team
@@ -606,7 +921,8 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
           </div>
         </header>
 
-        <main style={{ padding: '22px 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <main className="owner-content" style={{ padding: '22px 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {loading && data && <div className="owner-refresh-progress" role="status" aria-label="Syncing latest company data" />}
           {banner && (
             <div style={{ padding: '12px 16px', borderRadius: '10px', background: banner.type === 'success' ? '#ECFDF5' : '#FFF1F2', border: `1px solid ${banner.type === 'success' ? '#6EE7B7' : '#FECDD3'}`, color: banner.type === 'success' ? '#065F46' : '#BE123C', fontWeight: 700, fontSize: '13px', display: 'flex', justifyContent: 'space-between' }}>
               <span>{banner.text}</span>
@@ -694,103 +1010,338 @@ export const BusinessOwnerPortal: React.FC<BusinessOwnerPortalProps> = ({ apiBas
           )}
 
           {activeItem === 'admin-directory' && (
-            <div style={{ background: '#FFF', padding: '18px', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Business Admins ({admins.length})</h3>
-                <button type="button" onClick={() => setShowAddAdmin(true)} style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', background: '#4338CA', color: '#FFF', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>+ Appoint Admin</button>
+            <div className="owner-admin-console" style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <section className="owner-admin-hero" style={{ padding: '21px 23px', borderRadius: '18px', color: '#FFF', background: 'radial-gradient(circle at 84% 0%,rgba(34,211,238,.35),transparent 25%),linear-gradient(120deg,#1E1B4B 0%,#3730A3 58%,#4F46E5 100%)', boxShadow: '0 15px 32px rgba(49,46,129,.18)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}><div style={{ width: '46px', height: '46px', display: 'grid', placeItems: 'center', borderRadius: '14px', color: '#BAE6FD', background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.2)' }}><Shield size={23} /></div><div><div className="owner-admin-eyebrow" style={{ color: '#C7D2FE', fontSize: '9px', fontWeight: 900, letterSpacing: '.12em' }}>OWNER ACCESS CONTROL</div><h2 style={{ margin: '3px 0', color: '#FFF', fontSize: '20px', fontWeight: 900 }}>Business Admin Directory</h2><div className="owner-admin-subtitle" style={{ color: '#E0E7FF', fontSize: '11px' }}>{tenant.name || 'Your company'} · secure, company-scoped administration</div></div></div>
+                <button type="button" onClick={() => { setNewAdmin({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' }); setShowAddAdmin(true); }} style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 14px', border: '1px solid rgba(255,255,255,.28)', borderRadius: '10px', color: '#1E1B4B', background: 'linear-gradient(135deg,#FDE68A,#F59E0B)', fontSize: '11px', fontWeight: 900, boxShadow: '0 7px 17px rgba(15,23,42,.16)', cursor: 'pointer' }}><Plus size={15} />Appoint business admin</button>
+              </section>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(175px,1fr))', gap: '10px' }}>
+                {[
+                  { label: 'TOTAL ADMINS', value: admins.length, detail: 'In this company', color: '#4F46E5', bg: '#EEF2FF' },
+                  { label: 'ACTIVE', value: activeAdminsCount, detail: 'Approved access', color: '#059669', bg: '#ECFDF5' },
+                  { label: 'PENDING', value: pendingAdminsCount, detail: 'Awaiting decision', color: '#D97706', bg: '#FFFBEB' },
+                  { label: 'SUSPENDED', value: suspendedAdminsCount, detail: 'Access paused', color: '#E11D48', bg: '#FFF1F2' },
+                  { label: 'REJECTED', value: rejectedAdminsCount, detail: 'Access declined', color: '#7C3AED', bg: '#F5F3FF' },
+                ].map((card) => <article className="owner-kpi" key={card.label} style={{ padding: '13px 15px', borderRadius: '13px', border: `1px solid ${card.color}30`, borderTop: `3px solid ${card.color}`, background: `linear-gradient(145deg,#FFF,${card.bg})`, boxShadow: '0 6px 17px rgba(15,23,42,.04)' }}><div style={{ color: '#64748B', fontSize: '9px', fontWeight: 900, letterSpacing: '.05em' }}>{card.label}</div><div style={{ marginTop: '4px', color: card.color, fontSize: '22px', fontWeight: 900 }}>{card.value}</div><div style={{ marginTop: '2px', color: '#64748B', fontSize: '10px' }}>{card.detail}</div></article>)}
               </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                <thead><tr style={{ background: '#F8FAFC', borderBottom: '2px solid #E2E8F0', textAlign: 'left' }}><th style={{ padding: '10px' }}>Admin</th><th style={{ padding: '10px' }}>Department</th><th style={{ padding: '10px' }}>Status</th><th style={{ padding: '10px' }}>Actions</th></tr></thead>
-                <tbody>
-                  {admins.map((a: any) => (
-                    <tr key={a._id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                      <td style={{ padding: '10px' }}><strong>{a.name}</strong><div style={{ fontSize: '11.5px', color: '#64748B' }}>{a.email}</div></td>
-                      <td style={{ padding: '10px' }}>{a.department || 'Administration'}</td>
-                      <td style={{ padding: '10px' }}><span style={{ padding: '3px 9px', borderRadius: '99px', fontSize: '11px', fontWeight: 800, background: a.accountStatus === 'Approved' ? '#DCFCE7' : '#FEE2E2', color: a.accountStatus === 'Approved' ? '#166534' : '#991B1B' }}>{a.accountStatus || 'Approved'}</span></td>
-                      <td style={{ padding: '10px', display: 'flex', gap: '6px' }}>
-                        <button type="button" disabled={saving} onClick={() => handleAdminStatus(a._id, 'Approved')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #86EFAC', background: '#F0FDF4', color: '#166534', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Activate</button>
-                        <button type="button" disabled={saving} onClick={() => handleAdminStatus(a._id, 'Suspended')} style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Suspend</button>
-                      </td>
-                    </tr>
-                  ))}
-                  {admins.length === 0 && <tr><td colSpan={4} style={{ padding: '16px', textAlign: 'center', color: '#64748B' }}>No Business Admins appointed yet.</td></tr>}
-                </tbody>
-              </table>
+
+              <section style={{ padding: '17px', borderRadius: '16px', border: '1px solid #E2E8F0', background: '#FFF', boxShadow: '0 9px 24px rgba(30,41,59,.045)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+                  <div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '15px', fontWeight: 900 }}>Admin accounts <span style={{ color: '#64748B', fontWeight: 700 }}>({filteredAdmins.length})</span></h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '10.5px' }}>Search, review and manage access for this company.</p></div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC' }}><Search size={14} color="#64748B" /><input aria-label="Search admins" value={adminSearch} onChange={(event) => { setAdminSearch(event.target.value); setAdminPage(1); }} placeholder="Search name, email..." style={{ width: '155px', border: 0, outline: 0, background: 'transparent', color: '#1E293B', fontSize: '11px' }} /></div>
+                    <select aria-label="Filter admin status" value={adminStatusFilter} onChange={(event) => { setAdminStatusFilter(event.target.value); setAdminPage(1); }} style={{ padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#FFF', color: '#334155', fontSize: '10.5px', fontWeight: 700 }}>{['All statuses', 'Approved', 'Pending', 'Rejected', 'Suspended'].map((status) => <option key={status}>{status}</option>)}</select>
+                    <select aria-label="Filter admin role" value={adminRoleFilter} onChange={(event) => { setAdminRoleFilter(event.target.value); setAdminPage(1); }} style={{ padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#FFF', color: '#334155', fontSize: '10.5px', fontWeight: 700 }}>{['All roles', 'Admin', 'Business Admin'].map((role) => <option key={role}>{role}</option>)}</select>
+                  </div>
+                </div>
+                <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '12px' }}><table style={{ width: '100%', minWidth: '920px', borderCollapse: 'collapse', fontSize: '11px' }}>
+                  <thead><tr style={{ textAlign: 'left', color: '#475569', background: 'linear-gradient(90deg,#EEF2FF,#F8FAFC)' }}>{['Administrator', 'Role', 'Department', 'Designation', 'Status', 'Last login', 'Actions'].map((label) => <th key={label} style={{ padding: '12px 13px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '.06em' }}>{label}</th>)}</tr></thead>
+                  <tbody>{visibleAdmins.map((admin: any, index: number) => { const status = adminStatusOf(admin); const statusColor = status === 'Approved' ? '#059669' : status === 'Suspended' || status === 'Rejected' ? '#E11D48' : '#D97706'; return <tr key={admin._id} style={{ borderTop: '1px solid #E9EDF5', background: index % 2 ? '#FCFCFF' : '#FFF' }}>
+                    <td style={{ padding: '11px 13px' }}><div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}><div style={{ width: '34px', height: '34px', flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '11px', background: 'linear-gradient(135deg,#E0E7FF,#C7D2FE)', color: '#3730A3', fontSize: '12px', fontWeight: 900 }}>{String(admin.name || 'A').trim().charAt(0).toUpperCase()}</div><div style={{ minWidth: 0 }}><strong style={{ display: 'block', color: '#1E1B4B', fontSize: '11px' }}>{admin.name}</strong><span style={{ display: 'block', marginTop: '3px', color: '#64748B', fontSize: '10px' }}>{admin.email}</span></div></div></td>
+                    <td style={{ padding: '11px 13px' }}><span style={{ padding: '4px 8px', borderRadius: '99px', color: admin.role === 'Business Admin' ? '#6D28D9' : '#1D4ED8', background: admin.role === 'Business Admin' ? '#F3E8FF' : '#DBEAFE', fontSize: '9px', fontWeight: 900 }}>{admin.role === 'Admin' ? 'Business Admin' : admin.role}</span></td>
+                    <td style={{ padding: '11px 13px', color: '#334155' }}>{admin.department || 'Administration'}</td><td style={{ padding: '11px 13px', color: '#334155' }}>{admin.designation || '—'}</td>
+                    <td style={{ padding: '11px 13px' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 8px', borderRadius: '99px', color: statusColor, background: `${statusColor}14`, fontSize: '9px', fontWeight: 900 }}><i style={{ width: '6px', height: '6px', borderRadius: '50%', background: statusColor }} />{status}</span></td>
+                    <td style={{ padding: '11px 13px', color: '#64748B', fontSize: '10px' }}>{admin.lastLogin ? new Date(admin.lastLogin).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'No sign-in yet'}</td>
+                    <td style={{ padding: '9px 13px' }}><div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}><button type="button" disabled={saving} title="Edit department and designation" onClick={() => { setEditingAdmin(admin); setAdminEditForm({ department: admin.department || '', designation: admin.designation || '' }); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 8px', border: '1px solid #C7D2FE', borderRadius: '7px', color: '#3730A3', background: '#EEF2FF', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}><Pencil size={11} />Edit</button><button type="button" disabled={saving} title="Reset admin password" onClick={() => { setResetTarget(admin); setResetPassword(''); setConfirmResetPassword(''); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 8px', border: '1px solid #DDD6FE', borderRadius: '7px', color: '#6D28D9', background: '#F5F3FF', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}><KeyRound size={11} />Password</button>{status === 'Approved' ? <button type="button" disabled={saving} onClick={() => void handleAdminActive(admin._id, false)} style={{ padding: '6px 8px', border: '1px solid #FECDD3', borderRadius: '7px', color: '#BE123C', background: '#FFF1F2', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}>Suspend</button> : <button type="button" disabled={saving} onClick={() => void handleAdminActive(admin._id, true)} style={{ padding: '6px 8px', border: '1px solid #A7F3D0', borderRadius: '7px', color: '#047857', background: '#ECFDF5', fontSize: '9px', fontWeight: 900, cursor: 'pointer' }}>Activate</button>}</div></td>
+                  </tr>; })}
+                    {visibleAdmins.length === 0 && <tr><td colSpan={7} style={{ padding: '34px 16px', textAlign: 'center' }}><div style={{ color: '#334155', fontSize: '12px', fontWeight: 900 }}>{admins.length ? 'No admins match these filters' : 'No business admins appointed yet'}</div><div style={{ marginTop: '5px', color: '#64748B', fontSize: '10px' }}>{admins.length ? 'Clear your search or select a different status.' : 'Appoint a trusted administrator to help manage your company.'}</div>{admins.length === 0 && <button type="button" onClick={() => { setNewAdmin({ name: '', email: '', password: '', mobile: '', department: 'Administration', role: 'Admin' }); setShowAddAdmin(true); }} style={{ marginTop: '11px', padding: '8px 11px', border: 0, borderRadius: '8px', color: '#FFF', background: '#4338CA', fontSize: '10px', fontWeight: 900, cursor: 'pointer' }}>Appoint first admin</button>}</td></tr>}
+                  </tbody>
+                </table></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}><span style={{ color: '#64748B', fontSize: '10px' }}>Showing {filteredAdmins.length ? (Math.min(adminPage, adminPageCount) - 1) * adminPageSize + 1 : 0}–{Math.min(adminPage, adminPageCount) * adminPageSize} of {filteredAdmins.length} administrators · live tenant data</span><div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}><button type="button" disabled={adminPage <= 1} onClick={() => setAdminPage((page) => Math.max(1, page - 1))} style={{ padding: '7px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', background: '#FFF', color: adminPage <= 1 ? '#94A3B8' : '#3730A3', fontSize: '10px', fontWeight: 800, cursor: adminPage <= 1 ? 'not-allowed' : 'pointer' }}>Previous</button><span style={{ minWidth: '52px', textAlign: 'center', color: '#475569', fontSize: '10px', fontWeight: 800 }}>{Math.min(adminPage, adminPageCount)} / {adminPageCount}</span><button type="button" disabled={adminPage >= adminPageCount} onClick={() => setAdminPage((page) => Math.min(adminPageCount, page + 1))} style={{ padding: '7px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', background: '#FFF', color: adminPage >= adminPageCount ? '#94A3B8' : '#3730A3', fontSize: '10px', fontWeight: 800, cursor: adminPage >= adminPageCount ? 'not-allowed' : 'pointer' }}>Next</button></div></div>
+              </section>
+              <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(285px,1fr))', gap: '13px' }}>
+                <article className="owner-chart" style={{ color: '#4F46E5', padding: '18px', borderRadius: '16px', border: '1px solid #C7D2FE', borderTop: '4px solid #4F46E5', background: 'linear-gradient(145deg,#FFF,#F5F3FF)', boxShadow: '0 8px 22px rgba(49,46,129,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '16px', fontWeight: 900 }}>Admin access status</h3><p style={{ margin: '4px 0 15px', color: '#64748B', fontSize: '11px' }}>Live account state · {admins.length} admins</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center', gap: '15px', minHeight: '144px' }}>
+                    <div className="owner-admin-donut" role="img" aria-label={`${activeAdminsCount} active, ${pendingAdminsCount} pending, ${suspendedAdminsCount} suspended and ${rejectedAdminsCount} rejected administrators`} style={{ width: '116px', height: '116px', display: 'grid', placeItems: 'center', borderRadius: '50%', background: adminStatusGradient, boxShadow: '0 9px 20px rgba(49,46,129,.14)' }}><div style={{ width: '75px', height: '75px', display: 'grid', placeContent: 'center', borderRadius: '50%', background: '#FFF', textAlign: 'center' }}><strong style={{ color: '#1E1B4B', fontSize: '23px' }}>{admins.length}</strong><span style={{ color: '#64748B', fontSize: '9px', fontWeight: 900 }}>ADMINS</span></div></div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>{adminStatusBreakdown.map((item) => <button key={item.label} type="button" onClick={() => { setAdminStatusFilter(item.label === 'Active' ? 'Approved' : item.label); setAdminPage(1); }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px', border: '1px solid #E2E8F0', borderRadius: '8px', background: '#FFFFFFD9', textAlign: 'left', cursor: 'pointer' }}><span style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#334155', fontSize: '12px', fontWeight: 800 }}><i style={{ width: '9px', height: '9px', borderRadius: '50%', background: item.color }} />{item.label}</span><span style={{ color: item.color, fontSize: '12px', fontWeight: 900 }}>{item.value} · {Math.round(item.value / Math.max(1, admins.length) * 100)}%</span></button>)}</div>
+                  </div>
+                </article>
+                <article className="owner-chart" style={{ color: '#0284C7', padding: '18px', borderRadius: '16px', border: '1px solid #BAE6FD', borderTop: '4px solid #0284C7', background: 'linear-gradient(145deg,#FFF,#F0F9FF)', boxShadow: '0 8px 22px rgba(2,132,199,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#0C4A6E', fontSize: '16px', fontWeight: 900 }}>Admin roles</h3><p style={{ margin: '4px 0 15px', color: '#64748B', fontSize: '11px' }}>Role distribution across this company</p>
+                  {adminRoleBreakdown.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '13px', paddingTop: '8px' }}>{adminRoleBreakdown.map((item, index) => { const colors = ['#2563EB', '#7C3AED', '#0D9488']; const color = colors[index % colors.length]; return <button type="button" key={item.role} onClick={() => { setAdminRoleFilter(item.role === 'Business Admin' ? 'Admin' : item.role); setAdminPage(1); }} style={{ padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}><span className="owner-admin-chart-label" style={{ color: '#334155', fontSize: '13px', fontWeight: 800 }}>{item.role}</span><span className="owner-admin-chart-meta" style={{ color, fontSize: '12px', fontWeight: 900 }}>{item.count} · {Math.round(item.count / Math.max(1, admins.length) * 100)}%</span></div><div style={{ height: '12px', overflow: 'hidden', borderRadius: '99px', background: '#DBEAFE' }}><div title={`${item.role}: ${item.count} admins`} style={{ width: `${item.count / Math.max(1, admins.length) * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}AA)`, transition: 'width .7s ease' }} /></div></button>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#0284C7', background: '#E0F2FE' }}><Shield size={19} /></div><strong style={{ color: '#0C4A6E', fontSize: '14px' }}>No admin roles to chart</strong><span style={{ marginTop: '5px', color: '#64748B', fontSize: '13px' }}>Appoint an admin to start role analysis.</span></div>}
+                  {admins.length > 0 && <div style={{ marginTop: '15px', padding: '9px 10px', borderRadius: '9px', color: '#075985', background: '#E0F2FE', fontSize: '12px', fontWeight: 800 }}>Total admin accounts · {admins.length}</div>}
+                </article>
+                <article className="owner-chart" style={{ color: '#D97706', padding: '18px', borderRadius: '16px', border: '1px solid #FED7AA', borderTop: '4px solid #D97706', background: 'linear-gradient(145deg,#FFF,#FFFBEB)', boxShadow: '0 8px 22px rgba(217,119,6,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#7C2D12', fontSize: '16px', fontWeight: 900 }}>Admin coverage by department</h3><p style={{ margin: '4px 0 15px', color: '#64748B', fontSize: '11px' }}>Compare administrator distribution by team</p>
+                  {adminDepartmentBreakdown.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '13px', paddingTop: '8px' }}>{adminDepartmentBreakdown.map((item, index) => { const colors = ['#D97706', '#059669', '#7C3AED', '#E11D48']; const color = colors[index % colors.length]; return <button type="button" key={item.department} onClick={() => { setAdminSearch(item.department); setAdminStatusFilter('All statuses'); setAdminRoleFilter('All roles'); setAdminPage(1); }} style={{ padding: 0, border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}><span className="owner-admin-chart-label" style={{ color: '#334155', fontSize: '13px', fontWeight: 800 }}>{item.department}</span><span className="owner-admin-chart-meta" style={{ color, fontSize: '12px', fontWeight: 900 }}>{item.count} admins</span></div><div style={{ height: '12px', overflow: 'hidden', borderRadius: '99px', background: '#FEF3C7' }}><div title={`${item.department}: ${item.count} admins`} style={{ width: `${item.count / Math.max(1, admins.length) * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}AA)`, transition: 'width .7s ease' }} /></div></button>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#B45309', background: '#FEF3C7' }}><Users size={19} /></div><strong style={{ color: '#7C2D12', fontSize: '14px' }}>No department coverage yet</strong><span style={{ marginTop: '5px', color: '#64748B', fontSize: '13px' }}>Department distribution appears when admins are assigned.</span></div>}
+                  {admins.length > 0 && <div style={{ marginTop: '15px', padding: '9px 10px', borderRadius: '9px', color: '#92400E', background: '#FEF3C7', fontSize: '12px', fontWeight: 800 }}>Departments represented · {adminDepartmentBreakdown.length}</div>}
+                </article>
+              </section>
             </div>
           )}
 
           {activeItem === 'company-profile' && (
-            <form onSubmit={handleSaveCompany} style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-              <input required placeholder="Company Name *" value={companyForm.name} onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="GSTIN" value={companyForm.gstin} onChange={(e) => setCompanyForm({ ...companyForm, gstin: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="Industry" value={companyForm.industry} onChange={(e) => setCompanyForm({ ...companyForm, industry: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="Official Email" value={companyForm.officialEmail} onChange={(e) => setCompanyForm({ ...companyForm, officialEmail: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="Official Mobile" value={companyForm.officialMobile} onChange={(e) => setCompanyForm({ ...companyForm, officialMobile: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="Website" value={companyForm.website} onChange={(e) => setCompanyForm({ ...companyForm, website: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
-              <input placeholder="Registered Address" value={companyForm.address} onChange={(e) => setCompanyForm({ ...companyForm, address: e.target.value })} style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', gridColumn: '1 / -1' }} />
-              <button type="submit" disabled={saving} style={{ padding: '10px 18px', borderRadius: '9px', border: 'none', background: '#4338CA', color: '#FFF', fontWeight: 800, cursor: 'pointer', justifySelf: 'start' }}>{saving ? 'Saving...' : 'Save Company Profile'}</button>
-            </form>
+            <div className="owner-company-profile-layout">
+              <form onSubmit={handleSaveCompany} style={{ display: 'grid', gap: '16px' }}>
+                <section style={{ padding: '23px', borderRadius: '18px', color: '#FFF', background: 'radial-gradient(circle at 90% 0%,rgba(34,211,238,.32),transparent 27%),linear-gradient(115deg,#1E1B4B,#3730A3 60%,#4F46E5)', boxShadow: '0 15px 30px rgba(49,46,129,.16)', animation: 'ownerFadeUp .45s ease both' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}><div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}><div style={{ width: '58px', height: '58px', flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '17px', border: '1px solid #FDE68A88', color: '#FDE68A', background: 'linear-gradient(145deg,#FFFFFF26,#FFFFFF0C)', boxShadow: '0 8px 20px #0B102A45', fontSize: '24px', fontWeight: 900 }}>{String(tenant.name || 'C').trim().charAt(0).toUpperCase()}</div><div><div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', color: '#C7D2FE', fontSize: '11px', fontWeight: 900, letterSpacing: '.1em' }}>BUSINESS IDENTITY <span style={{ padding: '4px 8px', borderRadius: '99px', color: '#FEF3C7', background: '#FDE68A22', letterSpacing: 0 }}>COMPANY PROFILE</span></div><h2 style={{ margin: '5px 0', fontSize: '29px', fontWeight: 900 }}>{tenant.name || 'Your company'}</h2><p style={{ margin: 0, color: '#E0E7FF', fontSize: '14px' }}>Company ID · {tenant.slug || String(tenant._id || '').slice(-8)} · Keep legal, contact and regional information accurate.</p></div></div><div style={{ minWidth: '215px', padding: '14px 16px', border: '1px solid #FFFFFF30', borderRadius: '14px', background: 'linear-gradient(145deg,#FFFFFF1D,#FFFFFF0C)', boxShadow: '0 8px 20px #0B102A30' }}><div style={{ display: 'flex', justifyContent: 'space-between', color: '#FFF', fontSize: '13px', fontWeight: 800 }}><span>Profile completeness</span><span style={{ color: '#FDE68A', fontSize: '15px' }}>{profileCompletion}%</span></div><div style={{ height: '9px', marginTop: '9px', overflow: 'hidden', borderRadius: '99px', background: '#FFFFFF35' }}><div style={{ width: `${profileCompletion}%`, height: '100%', borderRadius: '99px', background: 'linear-gradient(90deg,#34D399,#FDE047)', transition: 'width .35s ease' }} /></div><div style={{ marginTop: '7px', color: '#E0E7FF', fontSize: '11px' }}>{profileCompletionCount} of {profileCompletionFields.length} profile details completed</div></div></div>
+                </section>
+
+                <section style={{ padding: '22px', borderRadius: '17px', border: '1px solid #DCE4F3', background: 'linear-gradient(145deg,#FFF,#FAFBFF)', boxShadow: '0 9px 24px rgba(30,41,59,.045)', animation: 'ownerFadeUp .5s ease both' }}>
+                  <div style={{ marginBottom: '17px' }}><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '20px', fontWeight: 900 }}>Business identity</h3><p style={{ margin: '5px 0 0', color: '#64748B', fontSize: '14px' }}>Legal name, industry and tax registration.</p></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '15px' }}>
+                    {([
+                      ['Company name', 'name', 'text', 'Registered business name', true],
+                      ['Industry', 'industry', 'text', 'e.g. IT services', false],
+                      ['Legal structure', 'legalStructure', 'text', 'Private Limited, LLP, Partnership…', false],
+                      ['GSTIN', 'gstin', 'text', 'Goods and Services Tax ID', false],
+                      ['PAN', 'pan', 'text', 'Company PAN', false],
+                      ['Company registration no.', 'registrationNumber', 'text', 'CIN or local registration number', false],
+                    ] as const).map(([label, field, type, placeholder, required]) => <label key={field} style={{ display: 'grid', gap: '6px', color: '#334155', fontSize: '13px', fontWeight: 800 }}>{label}{required ? ' *' : ''}<input required={required} type={type} value={companyForm[field]} onChange={(event) => updateCompanyField(field, event.target.value)} placeholder={placeholder} style={{ width: '100%', boxSizing: 'border-box', padding: '12px 13px', borderRadius: '10px', border: '1px solid #CBD5E1', outlineColor: '#4F46E5', background: '#FFF', color: '#0F172A', fontSize: '15px', fontWeight: 500 }} /></label>)}
+                  </div>
+                </section>
+
+                <section style={{ padding: '22px', borderRadius: '17px', border: '1px solid #BAE6FD', background: 'linear-gradient(145deg,#FFF,#F0F9FF)', boxShadow: '0 9px 24px rgba(2,132,199,.04)', animation: 'ownerFadeUp .56s ease both' }}>
+                  <div style={{ marginBottom: '17px' }}><h3 style={{ margin: 0, color: '#0C4A6E', fontSize: '20px', fontWeight: 900 }}>Contact & registered address</h3><p style={{ margin: '5px 0 0', color: '#64748B', fontSize: '14px' }}>Where customers and business partners can reach you.</p></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '15px' }}>
+                    {([
+                      ['Official email', 'officialEmail', 'email', 'name@company.com'],
+                      ['Official phone', 'officialMobile', 'tel', '+91 98765 43210'],
+                      ['Website', 'website', 'url', 'https://company.com'],
+                      ['City', 'city', 'text', 'City'],
+                      ['State / region', 'state', 'text', 'State or region'],
+                      ['Postal code', 'postalCode', 'text', 'PIN / ZIP code'],
+                      ['Country', 'country', 'text', 'Country'],
+                    ] as const).map(([label, field, type, placeholder]) => <label key={field} style={{ display: 'grid', gap: '6px', color: '#334155', fontSize: '13px', fontWeight: 800 }}>{label}<input type={type} value={companyForm[field]} onChange={(event) => updateCompanyField(field, event.target.value)} placeholder={placeholder} style={{ width: '100%', boxSizing: 'border-box', padding: '12px 13px', borderRadius: '10px', border: '1px solid #CBD5E1', outlineColor: '#0284C7', background: '#FFF', color: '#0F172A', fontSize: '15px', fontWeight: 500 }} /></label>)}
+                    <label style={{ display: 'grid', gridColumn: '1 / -1', gap: '6px', color: '#334155', fontSize: '13px', fontWeight: 800 }}>Street address<textarea rows={2} value={companyForm.address} onChange={(event) => updateCompanyField('address', event.target.value)} placeholder="Building, street, area" style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', padding: '12px 13px', borderRadius: '10px', border: '1px solid #CBD5E1', outlineColor: '#0284C7', background: '#FFF', color: '#0F172A', fontFamily: 'inherit', fontSize: '15px', fontWeight: 500 }} /></label>
+                  </div>
+                </section>
+
+                <section style={{ padding: '22px', borderRadius: '17px', border: '1px solid #DDD6FE', background: 'linear-gradient(145deg,#FFF,#F5F3FF)', boxShadow: '0 9px 24px rgba(109,40,217,.04)', animation: 'ownerFadeUp .62s ease both' }}>
+                  <div style={{ marginBottom: '17px' }}><h3 style={{ margin: 0, color: '#4C1D95', fontSize: '20px', fontWeight: 900 }}>Regional preferences</h3><p style={{ margin: '5px 0 0', color: '#64748B', fontSize: '14px' }}>Used for currency display and date/time in your company workspace.</p></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '15px' }}>
+                    <label style={{ display: 'grid', gap: '6px', color: '#334155', fontSize: '13px', fontWeight: 800 }}>Reporting currency<select value={companyForm.currency} onChange={(event) => updateCompanyField('currency', event.target.value)} style={{ padding: '12px 13px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', color: '#0F172A', fontSize: '15px' }}>{[['INR','Indian Rupee (INR)'],['USD','US Dollar (USD)'],['EUR','Euro (EUR)'],['GBP','British Pound (GBP)'],['AED','UAE Dirham (AED)'],['SGD','Singapore Dollar (SGD)']].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                    <label style={{ display: 'grid', gap: '6px', color: '#334155', fontSize: '13px', fontWeight: 800 }}>Company timezone<select value={companyForm.timezone} onChange={(event) => updateCompanyField('timezone', event.target.value)} style={{ padding: '12px 13px', borderRadius: '10px', border: '1px solid #CBD5E1', background: '#FFF', color: '#0F172A', fontSize: '15px' }}>{[['Asia/Kolkata','India Standard Time (Kolkata)'],['UTC','Coordinated Universal Time (UTC)'],['Asia/Dubai','Gulf Standard Time (Dubai)'],['Asia/Singapore','Singapore Time'],['Europe/London','United Kingdom (London)'],['America/New_York','Eastern Time (New York)']].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                  </div>
+                </section>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', paddingBottom: '8px' }}><span style={{ marginRight: 'auto', color: '#64748B', fontSize: '13px' }}>{profileDirty ? 'Unsaved changes - save to update your company record' : 'All profile changes are saved'}</span><button type="button" onClick={() => void fetchDashboard()} disabled={saving || !profileDirty} style={{ padding: '12px 16px', border: '1px solid #CBD5E1', borderRadius: '10px', color: '#334155', background: '#FFF', fontSize: '14px', fontWeight: 800, cursor: 'pointer' }}>Discard</button><button type="submit" disabled={saving || !profileDirty} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 19px', border: 0, borderRadius: '10px', color: '#FFF', background: 'linear-gradient(110deg,#3730A3,#4F46E5)', boxShadow: '0 8px 18px rgba(67,56,202,.2)', fontSize: '15px', fontWeight: 900, cursor: saving ? 'wait' : 'pointer', opacity: saving ? .7 : 1 }}>{saving ? <><RefreshCw size={16} style={{ animation: 'ownerSpin .8s linear infinite' }} />Saving…</> : <><CheckCircle2 size={17} />Save company profile</>}</button></div>
+              </form>
+              <aside style={{ position: 'sticky', top: '18px', display: 'grid', gap: '12px', padding: '18px', borderRadius: '17px', border: '1px solid #DCE4F3', background: '#FFFFFFD9', boxShadow: '0 9px 24px rgba(30,41,59,.045)' }}>
+                <div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '18px', fontWeight: 900 }}>Company snapshot</h3><p style={{ margin: '5px 0 0', color: '#64748B', fontSize: '13px' }}>Current details from your tenant record.</p></div>
+                {[['COMPANY', tenant.name || 'Not set', '#4F46E5'],['COMPANY ID', tenant.slug || String(tenant._id || '').slice(-8) || '�', '#0284C7'],['PRIMARY OWNER', owner.name || owner.email || 'Owner account', '#7C3AED'],['PLAN � CURRENCY', String(tenant.plan || 'Enterprise') + ' � ' + (companyForm.currency || 'INR'), '#059669'],['REGISTERED LOCATION', [companyForm.city, companyForm.state, companyForm.country].filter(Boolean).join(', ') || 'Add your company address', '#D97706']].map(([label,value,color]) => <div key={label} style={{ padding: '12px', borderRadius: '11px', border: `1px solid ${color}25`, background: `linear-gradient(120deg,#FFF,${color}08)` }}><div style={{ color: '#64748B', fontSize: '11px', fontWeight: 900, letterSpacing: '.06em' }}>{label}</div><div style={{ marginTop: '4px', color: '#1E1B4B', fontSize: '15px', fontWeight: 800, overflowWrap: 'anywhere' }}>{value}</div></div>)}
+                <div style={{ padding: '12px', borderRadius: '11px', color: '#075985', background: '#F0F9FF', fontSize: '12px', lineHeight: 1.55 }}><strong style={{ display: 'block', marginBottom: '3px', color: '#0C4A6E' }}>Secure owner access</strong>Profile changes update this company�s tenant record through the owner API.{lastSyncedAt && <span style={{ display: 'block', marginTop: '6px', color: '#64748B' }}>Last synced {lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>}</div>
+              </aside>
+            </div>
           )}
 
           {activeItem === 'ownership-control' && (
-            <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Ownership & Company Master Key</h3>
-              <form onSubmit={handleSaveMasterKey} style={{ padding: '14px', background: '#EEF2FF', borderRadius: '12px', border: '1px solid #C7D2FE', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <label htmlFor="company-master-key" style={{ fontSize: '11px', fontWeight: 800, color: '#3730A3' }}>COMPANY MASTER KEY (Share with your Admins, Managers & Employees)</label>
-                <input id="company-master-key" type="text" required value={masterKey} onChange={(e) => setMasterKey(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: '9px', border: '1px solid #A5B4FC', background: '#FFF', color: '#1E1B4B', fontSize: '16px', fontWeight: 800 }} />
-                <button type="submit" disabled={saving} style={{ alignSelf: 'flex-start', padding: '9px 14px', borderRadius: '8px', border: 'none', background: '#4338CA', color: '#FFF', fontWeight: 800, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving...' : 'Update Company Master Key'}</button>
-              </form>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', fontSize: '13px' }}>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Primary Owner:</strong> {owner.name} ({owner.email})</div>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Company:</strong> {tenant.name}</div>
-                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '10px' }}><strong>Plan:</strong> {tenant.plan || 'Enterprise'}</div>
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <section style={{ position: 'relative', overflow: 'hidden', padding: '23px', borderRadius: '18px', color: '#FFF', background: 'radial-gradient(circle at 88% 0%,rgba(250,204,21,.32),transparent 25%),linear-gradient(120deg,#1E1B4B,#3730A3 58%,#4F46E5)', boxShadow: '0 16px 34px rgba(49,46,129,.18)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}><div style={{ width: '50px', height: '50px', flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '15px', color: '#FDE68A', background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.2)' }}><Crown size={25} /></div><div><div style={{ fontSize: '10px', fontWeight: 900, letterSpacing: '.12em', color: '#C7D2FE' }}>OWNER CONTROL CENTER</div><h2 style={{ margin: '3px 0', fontSize: '21px', fontWeight: 900 }}>Ownership & Partners</h2><div style={{ color: '#E0E7FF', fontSize: '12px' }}>Manage your company identity and the key used to onboard team members.</div></div></div>
+              </section>
+              <section className="owner-chart" style={{ color: '#4F46E5', display: 'grid', gridTemplateColumns: 'minmax(0,1.5fr) minmax(240px,.8fr)', gap: '18px', padding: '20px', borderRadius: '17px', border: '1px solid #C7D2FE', background: 'linear-gradient(145deg,#FFF 0%,#F5F3FF 100%)', boxShadow: '0 10px 26px rgba(49,46,129,.07)' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px' }}><div style={{ width: '38px', height: '38px', display: 'grid', placeItems: 'center', borderRadius: '12px', background: '#E0E7FF', color: '#4338CA' }}><KeyRound size={19} /></div><div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '15px', fontWeight: 900 }}>Company Master Key</h3><p style={{ margin: '3px 0 0', color: '#64748B', fontSize: '11px' }}>Credential for your admins, managers and employees.</p></div></div>
+                  <form onSubmit={handleSaveMasterKey} style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
+                    <label htmlFor="company-master-key" style={{ fontSize: '10px', fontWeight: 900, letterSpacing: '.06em', color: '#3730A3' }}>MASTER KEY</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 7px 5px 12px', borderRadius: '11px', border: '1px solid #C7D2FE', background: '#FFF', boxShadow: '0 3px 12px rgba(49,46,129,.04)' }}><input id="company-master-key" type={showMasterKey ? 'text' : 'password'} autoComplete="new-password" required value={masterKey} onChange={(e) => setMasterKey(e.target.value)} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '9px 0', border: 0, outline: 0, background: 'transparent', color: '#1E1B4B', fontSize: '15px', fontWeight: 800, letterSpacing: showMasterKey ? '.02em' : '.12em' }} /><button type="button" onClick={() => setShowMasterKey((shown) => !shown)} aria-label={showMasterKey ? 'Hide company master key' : 'Show company master key'} style={{ display: 'grid', placeItems: 'center', width: '36px', height: '34px', flexShrink: 0, border: 0, borderRadius: '8px', background: '#EEF2FF', color: '#4338CA', cursor: 'pointer' }}>{showMasterKey ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><span style={{ maxWidth: '370px', color: '#64748B', fontSize: '10.5px', lineHeight: 1.5 }}>Keep this key private. Changing it affects future team sign-ins that require company verification.</span><button type="submit" disabled={saving} style={{ padding: '10px 15px', borderRadius: '9px', border: 0, background: 'linear-gradient(135deg,#3730A3,#4F46E5)', color: '#FFF', fontSize: '12px', fontWeight: 900, boxShadow: '0 6px 14px rgba(79,70,229,.2)', cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving key…' : 'Update master key'}</button></div>
+                  </form>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', justifyContent: 'center' }}>
+                  {[
+                    { label: 'PRIMARY OWNER', value: owner.name || 'Owner', detail: owner.email || '', color: '#7C3AED', icon: <Crown size={16} /> },
+                    { label: 'COMPANY', value: tenant.name || 'Your company', detail: tenant.slug || '', color: '#0284C7', icon: <Shield size={16} /> },
+                    { label: 'PLAN', value: tenant.plan || 'Enterprise', detail: tenant.status || 'Active', color: '#059669', icon: <CheckCircle2 size={16} /> },
+                  ].map((item) => <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '11px 12px', borderRadius: '12px', border: `1px solid ${item.color}22`, background: '#FFFFFFCC' }}><div style={{ width: '32px', height: '32px', display: 'grid', placeItems: 'center', borderRadius: '10px', color: item.color, background: `${item.color}12` }}>{item.icon}</div><div style={{ minWidth: 0 }}><div style={{ color: '#64748B', fontSize: '9px', letterSpacing: '.06em', fontWeight: 900 }}>{item.label}</div><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#1E1B4B', fontSize: '12px', fontWeight: 900 }}>{item.value}</div><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748B', fontSize: '10px' }}>{item.detail}</div></div></div>)}
+                </div>
+              </section>
+              <section className="owner-control-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '11px' }}>
+                {[
+                  { label: 'COMPANY WORKFORCE', value: kpis.totalEmployees ?? staff.length, detail: `${kpis.activeEmployees ?? activeStaff.length} currently active`, color: '#4F46E5', bg: '#EEF2FF', group: 'organization', item: 'employee-oversight', icon: <Users size={18} /> },
+                  { label: 'BUSINESS ADMINS', value: admins.length, detail: 'Manage admin access', color: '#0284C7', bg: '#F0F9FF', group: 'ownership', item: 'admin-directory', icon: <Shield size={18} /> },
+                  { label: 'PENDING REVIEWS', value: pendingStaff.length + pendingQuotes.length, detail: `${pendingStaff.length} staff · ${pendingQuotes.length} quotations`, color: '#D97706', bg: '#FFFBEB', group: 'finance', item: 'approval-center', icon: <Clock3 size={18} /> },
+                  { label: 'COMPANY PROFILE', value: [tenant.gstin, tenant.industry, tenant.officialEmail, tenant.officialMobile, tenant.address].filter(Boolean).length, detail: '5 profile fields configured', color: '#059669', bg: '#ECFDF5', group: 'organization', item: 'company-profile', icon: <CheckCircle2 size={18} /> },
+                ].map((card) => <button className="owner-kpi" key={card.label} type="button" onClick={() => navigateOwner(card.group, card.item)} style={{ minWidth: 0, textAlign: 'left', padding: '14px', borderRadius: '14px', border: `1px solid ${card.color}33`, borderTop: `4px solid ${card.color}`, background: `linear-gradient(145deg,#FFF,${card.bg})`, color: '#1E1B4B', boxShadow: '0 7px 18px rgba(15,23,42,.045)', cursor: 'pointer' }}><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}><span style={{ color: '#64748B', fontSize: '9px', fontWeight: 900, letterSpacing: '.04em' }}>{card.label}</span><span style={{ color: card.color }}>{card.icon}</span></div><div style={{ marginTop: '7px', color: card.color, fontSize: '22px', fontWeight: 900 }}>{card.value}</div><div style={{ marginTop: '3px', color: '#475569', fontSize: '10px', fontWeight: 700 }}>{card.detail}</div></button>)}
+              </section>
+              <section className="owner-control-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(300px,.85fr)', gap: '14px' }}>
+                <article className="owner-chart" style={{ color: '#0D9488', padding: '19px', borderRadius: '16px', border: '1px solid #99F6E4', borderTop: '4px solid #0D9488', background: 'linear-gradient(145deg,#FFF,#F0FDFA)', boxShadow: '0 9px 24px rgba(13,148,136,.06)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: '12px', flexWrap: 'wrap' }}><div><div style={{ color: '#0F766E', fontSize: '9px', fontWeight: 900, letterSpacing: '.09em' }}>TENANT PROFILE</div><h3 style={{ margin: '4px 0', color: '#134E4A', fontSize: '15px', fontWeight: 900 }}>{tenant.name || 'Your company'}</h3><p style={{ margin: 0, color: '#64748B', fontSize: '10px' }}>Company information from the owner API</p></div><span style={{ padding: '6px 9px', borderRadius: '99px', color: '#047857', background: '#D1FAE5', fontSize: '9px', fontWeight: 900 }}><i style={{ display: 'inline-block', width: '7px', height: '7px', marginRight: '5px', borderRadius: '50%', background: '#10B981' }} />{tenant.status || 'Active'} tenant</span></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '9px', marginTop: '15px' }}>
+                    {[
+                      ['Industry', tenant.industry], ['GSTIN', tenant.gstin], ['Official email', tenant.officialEmail], ['Official phone', tenant.officialMobile], ['Website', tenant.website], ['Departments', (config.departments || []).length], ['Branches', (config.branches || []).length], ['Company ID', tenant.slug || tenant._id],
+                    ].map(([label, value]: any) => <div key={label} style={{ minWidth: 0, padding: '10px 11px', border: '1px solid #CCFBF1', borderRadius: '10px', background: '#FFFFFFC9' }}><div style={{ color: '#64748B', fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</div><div title={String(value || '')} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '4px', color: '#134E4A', fontSize: '11px', fontWeight: 800 }}>{value || 'Not configured'}</div></div>)}
+                  </div>
+                </article>
+                <article className="owner-chart" style={{ color: '#7C3AED', padding: '19px', borderRadius: '16px', border: '1px solid #DDD6FE', borderTop: '4px solid #7C3AED', background: 'linear-gradient(145deg,#FFF,#F5F3FF)', boxShadow: '0 9px 24px rgba(124,58,237,.06)' }}>
+                  <div style={{ color: '#6D28D9', fontSize: '9px', fontWeight: 900, letterSpacing: '.09em' }}>OWNER QUICK ACTIONS</div><h3 style={{ margin: '4px 0 13px', color: '#3B0764', fontSize: '15px', fontWeight: 900 }}>Company command shortcuts</h3>
+                  <div style={{ display: 'grid', gap: '8px' }}>{[
+                    { label: 'Review staff & team access', detail: `${staff.length} team accounts`, icon: <Users size={16} />, group: 'organization', item: 'employee-oversight', color: '#4F46E5' },
+                    { label: 'Manage business admins', detail: `${admins.length} admin accounts`, icon: <Shield size={16} />, group: 'ownership', item: 'admin-directory', color: '#0284C7' },
+                    { label: 'Review security & audit', detail: 'Company access activity', icon: <KeyRound size={16} />, group: 'governance', item: 'security-audit', color: '#D97706' },
+                    { label: 'Open owner analytics', detail: 'Performance & finance charts', icon: <BarChart3 size={16} />, group: 'overview', item: 'reports-bi', color: '#059669' },
+                  ].map((action) => <button key={action.item} type="button" onClick={() => navigateOwner(action.group, action.item)} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 11px', border: '1px solid #E9D5FF', borderRadius: '11px', background: '#FFFFFFD9', textAlign: 'left', cursor: 'pointer' }}><span style={{ width: '32px', height: '32px', flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '10px', color: action.color, background: `${action.color}12` }}>{action.icon}</span><span style={{ minWidth: 0, flex: 1 }}><strong style={{ display: 'block', color: '#312E81', fontSize: '10.5px' }}>{action.label}</strong><span style={{ display: 'block', marginTop: '3px', color: '#64748B', fontSize: '9px' }}>{action.detail}</span></span><ChevronRight size={15} color="#7C3AED" /></button>)}</div>
+                </article>
+              </section>
             </div>
           )}
 
           {activeItem === 'reports-bi' && (
-            <div style={{ background: '#FFF', padding: '20px', borderRadius: '14px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 900 }}>Company Reports & CSV Exports</h3>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="button" onClick={() => exportCsv(users, 'company-staff.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #4338CA', background: '#EEF2FF', color: '#3730A3', fontWeight: 700, cursor: 'pointer' }}>Export Staff ({users.length})</button>
-                <button type="button" onClick={() => exportCsv(customers, 'company-customers.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #0284C7', background: '#F0F9FF', color: '#0369A1', fontWeight: 700, cursor: 'pointer' }}>Export Customers ({customers.length})</button>
-                <button type="button" onClick={() => exportCsv(leads, 'company-leads.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #D97706', background: '#FFFBEB', color: '#B45309', fontWeight: 700, cursor: 'pointer' }}>Export Leads ({leads.length})</button>
-                <button type="button" onClick={() => exportCsv(deals, 'company-deals.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #059669', background: '#ECFDF5', color: '#047857', fontWeight: 700, cursor: 'pointer' }}>Export Deals ({deals.length})</button>
-                <button type="button" onClick={() => exportCsv(quotations, 'company-quotations.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #7C3AED', background: '#F5F3FF', color: '#6D28D9', fontWeight: 700, cursor: 'pointer' }}>Export Quotes ({quotations.length})</button>
-                <button type="button" onClick={() => exportCsv(invoices, 'company-invoices.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #4F46E5', background: '#EEF2FF', color: '#4338CA', fontWeight: 700, cursor: 'pointer' }}>Export Invoices ({invoices.length})</button>
-                <button type="button" onClick={() => exportCsv(payments, 'company-payments.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #059669', background: '#ECFDF5', color: '#047857', fontWeight: 700, cursor: 'pointer' }}>Export Payments ({payments.length})</button>
-                <button type="button" onClick={() => exportCsv(tickets, 'company-support-tickets.csv')} style={{ padding: '8px 14px', borderRadius: '9px', border: '1px solid #E11D48', background: '#FFF1F2', color: '#BE123C', fontWeight: 700, cursor: 'pointer' }}>Export Tickets ({tickets.length})</button>
+            <>
+              <section className="owner-report-hero" style={{ padding: '24px 26px', borderRadius: '18px', color: '#FFF', background: 'radial-gradient(circle at 82% 5%,rgba(129,140,248,.62),transparent 26%), linear-gradient(120deg, #1E1B4B 0%, #3730A3 58%, #4F46E5 100%)', boxShadow: '0 16px 36px rgba(49,46,129,.22)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+                <div><div style={{ color: '#C7D2FE', fontSize: '10px', fontWeight: 900, letterSpacing: '.12em' }}>OWNER INTELLIGENCE</div><h2 style={{ margin: '4px 0', fontSize: '21px', fontWeight: 900 }}>Reports & Analytics</h2><div style={{ color: '#E0E7FF', fontSize: '12px' }}>{tenant.name || 'Your company'} · live company data · synced {lastSyncedAt ? lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'just now'}</div></div>
+                <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select aria-label="Report date range" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} style={{ padding: '9px 12px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.25)', background: '#FFF', color: '#1E1B4B', fontWeight: 800, fontSize: '12px' }}>{['Today', 'Last 7 Days', 'Last 30 Days', 'This Month', 'This Quarter', 'This Year'].map((d) => <option key={d}>{d}</option>)}</select>
+                  <button type="button" onClick={() => exportCompanyData(data)} style={{ padding: '9px 13px', borderRadius: '9px', border: '1px solid rgba(255,255,255,.35)', background: 'rgba(255,255,255,.14)', color: '#FFF', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}><Download size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Download company backup</button>
+                </div>
+              </section>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '11px' }}>
+                {[
+                  { label: 'WON REVENUE', value: `₹${Number(periodWonRevenue).toLocaleString('en-IN')}`, detail: `${periodWonDeals.length} won deals`, color: '#059669', bg: '#ECFDF5' },
+                  { label: 'OPEN PIPELINE', value: `₹${Number(activePipelineValue).toLocaleString('en-IN')}`, detail: `${openDeals.length} active deals`, color: '#2563EB', bg: '#EFF6FF' },
+                  { label: 'CASH COLLECTED', value: `₹${Number(periodCollected).toLocaleString('en-IN')}`, detail: `${dateFilter} · verified payments`, color: '#7C3AED', bg: '#F5F3FF' },
+                  { label: 'NEW LEADS', value: periodLeads.length, detail: `${periodDeals.length} deals created`, color: '#D97706', bg: '#FFFBEB' },
+                  { label: 'OPEN SUPPORT', value: kpis.openTickets || 0, detail: `${pendingStaff.length} staff approvals`, color: '#E11D48', bg: '#FFF1F2' },
+                ].map((card) => <article className="owner-kpi" key={card.label} style={{ background: card.bg, padding: '14px 16px', borderRadius: '14px', border: `1px solid ${card.color}33`, borderTop: `4px solid ${card.color}`, boxShadow: '0 6px 18px rgba(15,23,42,.04)' }}><div style={{ fontSize: '10px', letterSpacing: '.05em', fontWeight: 900, color: '#64748B' }}>{card.label}</div><div style={{ marginTop: '5px', color: card.color, fontSize: '21px', fontWeight: 900 }}>{card.value}</div><div style={{ marginTop: '4px', color: '#475569', fontSize: '11px', fontWeight: 700 }}>{card.detail}</div></article>)}
               </div>
-            </div>
+
+              {overviewCharts}
+
+              <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                <article className="owner-chart" style={{ color: '#F97316', background: 'linear-gradient(145deg,#FFF,#FFF7ED)', border: '1px solid #FED7AA', borderTop: '4px solid #F97316', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(234,88,12,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#7C2D12', fontSize: '14px', fontWeight: 900 }}>Lead lifecycle</h3><p style={{ margin: '4px 0 14px', color: '#64748B', fontSize: '11px' }}>{dateFilter} · {periodLeads.length} leads · bar labels include estimated budget</p>
+                  {leadLifecycleCounts.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>{leadLifecycleCounts.map((item, index) => { const colors = ['#F97316', '#4F46E5', '#0D9488', '#7C3AED', '#059669', '#E11D48']; const color = colors[index % colors.length]; return <div key={item.stage}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '5px', color: '#334155', fontSize: '10px', fontWeight: 800 }}><span>{item.stage} · {item.count} ({Math.round(item.count / periodLeads.length * 100)}%)</span><span style={{ color }}>₹{Number(item.value).toLocaleString('en-IN')}</span></div><div style={{ height: '9px', background: '#FFEDD5', borderRadius: '99px', overflow: 'hidden' }}><div title={`${item.stage}: ${item.count} leads, estimated value ₹${Number(item.value).toLocaleString('en-IN')}`} style={{ width: `${item.count / periodLeads.length * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}AA)`, transition: 'width .7s ease' }} /></div></div>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#C2410C', background: '#FFEDD5' }}><Users size={20} /></div><strong style={{ color: '#7C2D12', fontSize: '12px' }}>No leads in {dateFilter.toLowerCase()}</strong><span style={{ maxWidth: '270px', marginTop: '4px', color: '#64748B', fontSize: '11px', lineHeight: 1.5 }}>This chart uses the selected date range. Change the range or add leads to view lifecycle and estimated-value distribution.</span><button type="button" onClick={() => navigateOwner('sales', 'sales-overview')}>Explore sales data <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+                </article>
+                <article className="owner-chart" style={{ color: '#DB2777', background: 'linear-gradient(145deg,#FFF,#FDF2F8)', border: '1px solid #FBCFE8', borderTop: '4px solid #DB2777', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(219,39,119,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#831843', fontSize: '14px', fontWeight: 900 }}>Receivables health</h3><p style={{ margin: '4px 0 14px', color: '#64748B', fontSize: '11px' }}>All company invoices · {invoices.length} records · status breakdown</p>
+                  {invoices.length ? <div style={{ display: 'grid', gridTemplateColumns: '112px 1fr', alignItems: 'center', gap: '16px', minHeight: '150px' }}>{(() => { const overdue = invoices.filter((invoice: any) => invoice.status === 'Overdue' || (Number(invoice.balanceDue || 0) > 0 && invoice.dueDate && new Date(invoice.dueDate) < new Date())).length; const settled = invoices.filter((invoice: any) => ['Paid', 'Credited', 'Cancelled'].includes(invoice.status) || Number(invoice.balanceDue || 0) <= 0).length; const open = Math.max(0, invoices.length - overdue - settled); const total = invoices.length; return <><div role="img" aria-label={`${settled} settled, ${open} open, ${overdue} overdue invoices`} style={{ width: '108px', height: '108px', borderRadius: '50%', background: `conic-gradient(#059669 0 ${settled / total * 100}%, #F59E0B ${settled / total * 100}% ${(settled + open) / total * 100}%, #E11D48 ${(settled + open) / total * 100}% 100%)`, display: 'grid', placeItems: 'center' }}><div style={{ width: '68px', height: '68px', borderRadius: '50%', background: '#FFF', display: 'grid', placeContent: 'center', textAlign: 'center' }}><strong style={{ color: '#1E1B4B', fontSize: '20px' }}>{total}</strong><span style={{ color: '#64748B', fontSize: '8px', fontWeight: 900 }}>INVOICES</span></div></div><div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>{[['Settled', settled, '#059669'], ['Outstanding', open, '#F59E0B'], ['Overdue', overdue, '#E11D48']].map(([label, count, color]: any) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#334155', fontSize: '11px', fontWeight: 800 }}><span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}><i style={{ width: '9px', height: '9px', borderRadius: '50%', background: color }} />{label}</span><span style={{ color }}>{count}</span></div>)}</div></>; })()}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#BE185D', background: '#FCE7F3' }}><Shield size={20} /></div><strong style={{ color: '#831843', fontSize: '12px' }}>Collections overview is ready</strong><span style={{ maxWidth: '270px', marginTop: '4px', color: '#64748B', fontSize: '11px', lineHeight: 1.5 }}>Settled, outstanding and overdue invoice counts will show once invoices are recorded.</span><button type="button" onClick={() => navigateOwner('finance', 'financial-overview')}>Open finance records <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+                  <div style={{ marginTop: '8px', padding: '9px 11px', borderRadius: '9px', background: '#FCE7F3', color: '#9D174D', fontSize: '11px', fontWeight: 800 }}>Outstanding balance · ₹{Number(invoices.reduce((sum: number, invoice: any) => sum + Math.max(0, Number(invoice.balanceDue || 0)), 0)).toLocaleString('en-IN')}</div>
+                  {invoiceStatusCounts.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>{invoiceStatusCounts.map((item) => <div key={item.status} style={{ display: 'grid', gridTemplateColumns: 'minmax(70px,1fr) auto auto', gap: '9px', alignItems: 'center', padding: '6px 8px', borderRadius: '8px', background: '#FFFFFFAA', color: '#475569', fontSize: '9px', fontWeight: 800 }}><span>{item.status}</span><span>{item.count} invoices</span><span style={{ color: '#BE185D' }}>Due ₹{Number(item.balance).toLocaleString('en-IN')}</span></div>)}</div>}
+                </article>
+              </section>
+
+              <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: '14px' }}>
+                <article className="owner-chart" style={{ color: '#0891B2', background: 'linear-gradient(145deg,#FFF,#ECFEFF)', border: '1px solid #A5F3FC', borderTop: '4px solid #0891B2', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(8,145,178,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#164E63', fontSize: '14px', fontWeight: 900 }}>Business activity trend</h3><p style={{ margin: '4px 0 8px', color: '#64748B', fontSize: '11px' }}>New leads, customers and deals · last six months</p>
+                  <svg viewBox="0 0 620 190" role="img" aria-label="Monthly leads, customers and deals created during the last six months" style={{ display: 'block', width: '100%', minHeight: '150px' }}>
+                    {[35, 75, 115, 155].map((y) => <line key={y} x1="28" y1={y} x2="605" y2={y} stroke="#CFFAFE" strokeDasharray="4 5" />)}
+                    {trendMonths.map((month, index) => <g key={`growth-${month.label}-${index}`}><text x={37 + index * 96} y="181" fill="#64748B" fontSize="10">{month.label}</text>{([['leads', '#F97316'], ['customers', '#0D9488'], ['deals', '#7C3AED']] as const).map(([series, color], seriesIndex) => { const value = month[series]; const height = value / growthMax * 112; return <g key={series}><rect x={34 + index * 96 + seriesIndex * 15} y={160 - height} width="11" height={Math.max(1, height)} rx="4" fill={color}><title>{`${month.label} ${series}: ${value}`}</title></rect></g>; })}</g>)}
+                  </svg>
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '8px', fontSize: '9px', fontWeight: 900 }}>{[['Leads', '#F97316'], ['Customers', '#0D9488'], ['Deals', '#7C3AED']].map(([label, color]: any) => <span key={label} style={{ color }}><i style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '3px', marginRight: '5px', background: color }} />{label}</span>)}</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '6px' }}>{trendMonths.map((month, index) => <div key={`growth-data-${index}`} style={{ padding: '7px', border: '1px solid #CFFAFE', borderRadius: '8px', background: '#FFFFFFB8' }}><strong style={{ display: 'block', marginBottom: '4px', color: '#164E63', fontSize: '9px' }}>{month.label}</strong><span style={{ color: '#C2410C', fontSize: '8px' }}>L {month.leads}</span><span style={{ marginLeft: '6px', color: '#0F766E', fontSize: '8px' }}>C {month.customers}</span><span style={{ marginLeft: '6px', color: '#6D28D9', fontSize: '8px' }}>D {month.deals}</span></div>)}</div>
+                </article>
+
+                <article className="owner-chart" style={{ color: '#7C3AED', background: 'linear-gradient(145deg,#FFF,#F5F3FF)', border: '1px solid #DDD6FE', borderTop: '4px solid #7C3AED', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(124,58,237,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#4C1D95', fontSize: '14px', fontWeight: 900 }}>Lead source mix</h3><p style={{ margin: '4px 0 14px', color: '#64748B', fontSize: '11px' }}>{dateFilter} · {periodLeads.length} leads · {leadSources.length} channels</p>
+                  {leadSources.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>{leadSources.map((item, index) => { const colors = ['#7C3AED', '#2563EB', '#F97316', '#0D9488', '#DB2777', '#059669']; const color = colors[index % colors.length]; return <div key={item.source}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '5px', color: '#334155', fontSize: '10px', fontWeight: 800 }}><span>{item.source} · {item.count} leads</span><span style={{ color }}>{Math.round(item.count / periodLeads.length * 100)}%</span></div><div style={{ height: '9px', background: '#EDE9FE', borderRadius: '99px', overflow: 'hidden' }}><div title={`${item.source}: ${item.count} leads`} style={{ width: `${item.count / periodLeads.length * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}99)`, transition: 'width .65s ease' }} /></div></div>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#6D28D9', background: '#EDE9FE' }}><Users size={20} /></div><strong style={{ color: '#4C1D95', fontSize: '12px' }}>No lead sources in this range</strong><span style={{ marginTop: '4px', color: '#64748B', fontSize: '11px' }}>Lead-source counts and percentages will appear when leads are created.</span><button type="button" onClick={() => navigateOwner('sales', 'sales-overview')}>Open sales data <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+                </article>
+
+                <article className="owner-chart" style={{ color: '#E11D48', background: 'linear-gradient(145deg,#FFF,#FFF1F2)', border: '1px solid #FECDD3', borderTop: '4px solid #E11D48', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(225,29,72,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#881337', fontSize: '14px', fontWeight: 900 }}>Support workload</h3><p style={{ margin: '4px 0 14px', color: '#64748B', fontSize: '11px' }}>{dateFilter} · {periodTickets.length} tickets · high priority shown in red</p>
+                  {ticketStatusCounts.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>{ticketStatusCounts.map((item, index) => { const colors = ['#E11D48', '#7C3AED', '#2563EB', '#0D9488', '#F59E0B', '#64748B']; const color = item.highPriority ? '#E11D48' : colors[index % colors.length]; const max = Math.max(1, ...ticketStatusCounts.map((entry) => entry.count)); return <div key={item.status}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '5px', color: '#334155', fontSize: '10px', fontWeight: 800 }}><span>{item.status}</span><span style={{ color }}>{item.count} tickets · {item.highPriority} high/critical</span></div><div style={{ height: '9px', background: '#FFE4E6', borderRadius: '99px', overflow: 'hidden' }}><div title={`${item.status}: ${item.count} tickets; ${item.highPriority} high or critical`} style={{ width: `${item.count / max * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}99)`, transition: 'width .65s ease' }} /></div></div>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#BE123C', background: '#FFE4E6' }}><Bell size={20} /></div><strong style={{ color: '#881337', fontSize: '12px' }}>No support tickets in this range</strong><span style={{ marginTop: '4px', color: '#64748B', fontSize: '11px' }}>Ticket status and priority counts will show here when support requests arrive.</span><button type="button" onClick={() => navigateOwner('sales', 'support-reputation')}>Open support data <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+                </article>
+
+                <article className="owner-chart" style={{ color: '#059669', background: 'linear-gradient(145deg,#FFF,#ECFDF5)', border: '1px solid #A7F3D0', borderTop: '4px solid #059669', borderRadius: '16px', padding: '17px', boxShadow: '0 8px 24px rgba(5,150,105,.06)' }}>
+                  <h3 style={{ margin: 0, color: '#064E3B', fontSize: '14px', fontWeight: 900 }}>Payment status & value</h3><p style={{ margin: '4px 0 14px', color: '#64748B', fontSize: '11px' }}>{dateFilter} · {periodPayments.length} payments · values in INR</p>
+                  {paymentStatusCounts.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>{paymentStatusCounts.map((item, index) => { const colors = ['#059669', '#F59E0B', '#2563EB', '#7C3AED', '#E11D48', '#64748B']; const color = colors[index % colors.length]; const max = Math.max(1, ...paymentStatusCounts.map((entry) => entry.value)); return <div key={item.status}><div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '5px', color: '#334155', fontSize: '10px', fontWeight: 800 }}><span>{item.status} · {item.count} payments</span><span style={{ color }}>₹{Number(item.value).toLocaleString('en-IN')}</span></div><div style={{ height: '9px', background: '#D1FAE5', borderRadius: '99px', overflow: 'hidden' }}><div title={`${item.status}: ${item.count} payments, ₹${Number(item.value).toLocaleString('en-IN')}`} style={{ width: `${item.value > 0 ? item.value / max * 100 : item.count ? 8 : 0}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${color},${color}99)`, transition: 'width .65s ease' }} /></div></div>; })}</div> : <div className="owner-empty"><div className="owner-empty-icon" style={{ color: '#047857', background: '#D1FAE5' }}><CheckCircle2 size={20} /></div><strong style={{ color: '#064E3B', fontSize: '12px' }}>No payments in this range</strong><span style={{ marginTop: '4px', color: '#64748B', fontSize: '11px' }}>Payment status, counts and value totals will populate as payments are recorded.</span><button type="button" onClick={() => navigateOwner('finance', 'financial-overview')}>Open finance data <ChevronRight size={12} style={{ verticalAlign: 'middle' }} /></button></div>}
+                </article>
+              </section>
+
+              <section style={{ background: '#FFF', padding: '18px', borderRadius: '15px', border: '1px solid #E2E8F0', boxShadow: '0 8px 24px rgba(30,41,59,.04)' }}>
+                <div style={{ marginBottom: '12px' }}><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '15px', fontWeight: 900 }}>Company Reports & CSV Exports</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '11px' }}>Download the current company scoped records from the database.</p></div>
+                <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
+                  {[
+                    ['Staff', users, 'company-staff.csv', '#4338CA', '#EEF2FF'], ['Customers', customers, 'company-customers.csv', '#0284C7', '#F0F9FF'], ['Leads', leads, 'company-leads.csv', '#D97706', '#FFFBEB'], ['Deals', deals, 'company-deals.csv', '#059669', '#ECFDF5'], ['Quotes', quotations, 'company-quotations.csv', '#7C3AED', '#F5F3FF'], ['Invoices', invoices, 'company-invoices.csv', '#4F46E5', '#EEF2FF'], ['Payments', payments, 'company-payments.csv', '#059669', '#ECFDF5'], ['Tickets', tickets, 'company-support-tickets.csv', '#E11D48', '#FFF1F2'],
+                  ].map(([label, rows, filename, color, bg]: any) => <button key={filename} type="button" onClick={() => exportCsv(rows, filename)} style={{ padding: '9px 13px', borderRadius: '9px', border: `1px solid ${color}`, background: bg, color, fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}>Export {label} ({rows.length})</button>)}
+                </div>
+              </section>
+            </>
           )}
 
           {activeItem === 'business-alerts' && alertCenterView}
 
           {!['company-overview', 'business-alerts', 'admin-directory', 'company-profile', 'ownership-control', 'reports-bi'].includes(activeItem) && currentOwnerView && (
-            <section style={{ background: '#FFF', padding: '20px', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 8px 24px rgba(30,41,59,0.04)' }}>
+            <section className="owner-data-console" style={{ background: 'linear-gradient(145deg,#FFFFFF,#FCFCFF)', padding: '22px', borderRadius: '18px', border: '1px solid #DCE4F3', boxShadow: '0 12px 32px rgba(30,41,59,0.06)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
                 <div><h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#1E1B4B' }}>{currentOwnerView.title}</h2><p style={{ margin: '5px 0 0', fontSize: '12px', color: '#64748B' }}>{tenant.name || 'Your company'} · {visibleOwnerRows.length} of {currentOwnerView.rows.length} records · live company data</p></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC' }}><Search size={14} color="#64748B" /><input aria-label="Search company records" value={recordSearch} onChange={(e) => setRecordSearch(e.target.value)} placeholder="Search records..." style={{ border: 0, outline: 0, background: 'transparent', fontSize: '12px', width: '170px' }} /></div>
+                  {activeItem === 'employee-oversight' && <button type="button" disabled={!staff.length} onClick={() => { setResetTarget(staff[0] || null); setResetPassword(''); setConfirmResetPassword(''); }} style={{ padding: '8px 11px', borderRadius: '9px', border: '1px solid #C4B5FD', background: '#F5F3FF', color: '#6D28D9', fontWeight: 900, fontSize: '11px', cursor: 'pointer' }}><KeyRound size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Reset staff password</button>}
                   <button type="button" onClick={() => exportCsv(visibleOwnerRows, `${activeItem}-company-data.csv`)} style={{ padding: '8px 11px', borderRadius: '9px', border: '1px solid #C7D2FE', background: '#EEF2FF', color: '#3730A3', fontWeight: 800, fontSize: '12px', cursor: 'pointer' }}><Download size={13} style={{ verticalAlign: 'middle', marginRight: '5px' }} />Export CSV</button>
                 </div>
               </div>
               {activeItem === 'branches-depts' && currentOwnerView.rows.length === 0 && <div style={{ padding: '14px', marginBottom: '12px', borderRadius: '10px', background: '#FFFBEB', color: '#92400E', fontSize: '12px' }}>No departments are configured in company settings yet. Department values currently assigned to staff are shown below.</div>}
+              {activeItem === 'branches-depts' && <section style={{ position: 'relative', overflow: 'hidden', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: '18px', margin: '0 0 15px', padding: '22px', border: '1px solid #C7D2FE', borderRadius: '17px', color: '#FFF', background: 'radial-gradient(circle at 88% 0%,rgba(250,204,21,.28),transparent 25%),linear-gradient(120deg,#1E1B4B 0%,#3730A3 56%,#4F46E5 100%)', boxShadow: '0 13px 28px rgba(49,46,129,.16)' }}><div><div style={{ color: '#FDE68A', fontSize: '11px', fontWeight: 900, letterSpacing: '.12em' }}>ORGANIZATION DIRECTORY</div><h3 style={{ margin: '6px 0', color: '#FFF', fontSize: '25px', fontWeight: 900 }}>Your company structure</h3><p style={{ margin: 0, color: '#E0E7FF', fontSize: '14px' }}>Explore locations, departments and teams configured for {tenant.name || 'your company'}.</p></div><div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '9px' }}>{[['BRANCHES', (config.branches || []).length, '#FDE68A'],['DEPARTMENTS', (config.departments || []).length, '#A5F3FC'],['TEAMS', (config.teams || []).length, '#BBF7D0']].map(([label,value,color]) => <div key={label} style={{ minWidth: '95px', padding: '11px 13px', border: '1px solid #FFFFFF30', borderRadius: '12px', background: '#FFFFFF15', textAlign: 'center' }}><div style={{ color, fontSize: '10px', fontWeight: 900, letterSpacing: '.05em' }}>{label}</div><div style={{ marginTop: '3px', color: '#FFF', fontSize: '23px', fontWeight: 900 }}>{value}</div></div>)}</div></section>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', margin: '0 0 12px' }}><div style={{ color: '#64748B', fontSize: '13px', fontWeight: 700 }}>Choose how to browse {visibleOwnerRows.length} company records</div><div role="group" aria-label="Record display mode" style={{ display: 'flex', gap: '3px', padding: '3px', border: '1px solid #C7D2FE', borderRadius: '10px', background: '#F5F3FF' }}><button type="button" aria-pressed={ownerDataDisplayMode === 'table'} onClick={() => setOwnerDataDisplayMode('table')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 12px', border: 0, borderRadius: '8px', color: ownerDataDisplayMode === 'table' ? '#FFF' : '#3730A3', background: ownerDataDisplayMode === 'table' ? 'linear-gradient(120deg,#30246D,#4F46E5)' : 'transparent', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}><Table2 size={15} />Table</button><button type="button" aria-pressed={ownerDataDisplayMode === 'cards'} onClick={() => setOwnerDataDisplayMode('cards')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 12px', border: 0, borderRadius: '8px', color: ownerDataDisplayMode === 'cards' ? '#FFF' : '#3730A3', background: ownerDataDisplayMode === 'cards' ? 'linear-gradient(120deg,#30246D,#4F46E5)' : 'transparent', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}><LayoutGrid size={15} />Cards</button></div></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '9px', marginBottom: '14px' }}>
-                {[
+                {(activeItem === 'branches-depts' ? [
+                  ['Branches', (config.branches || []).length, '#4F46E5', '#EEF2FF'], ['Departments', (config.departments || []).length, '#0284C7', '#F0F9FF'], ['Teams', (config.teams || []).length, '#059669', '#ECFDF5'], ['Company staff', staff.length, '#7C3AED', '#F5F3FF'], ['Configured records', currentOwnerView.rows.length, '#D97706', '#FFFBEB'],
+                ] : [
                   ['Company staff', staff.length, '#4338CA', '#EEF2FF'], ['Customers', customers.length, '#0284C7', '#F0F9FF'], ['Sales leads', leads.length, '#D97706', '#FFFBEB'], ['Deals', deals.length, '#059669', '#ECFDF5'], ['Open tickets', kpis.openTickets || 0, '#E11D48', '#FFF1F2'],
-                ].map(([label, value, color, bg]: any) => <div key={label} style={{ padding: '10px 12px', borderRadius: '10px', background: bg, borderLeft: `3px solid ${color}` }}><div style={{ fontSize: '10px', color: '#64748B', fontWeight: 800, textTransform: 'uppercase' }}>{label}</div><div style={{ fontSize: '19px', fontWeight: 900, color, marginTop: '3px' }}>{value}</div></div>)}
+                ]).map(([label, value, color, bg]: any) => <div key={label} style={{ padding: '12px 14px', borderRadius: '12px', background: `linear-gradient(145deg,#FFF,${bg})`, border: `1px solid ${color}20`, borderLeft: `4px solid ${color}`, boxShadow: '0 5px 14px rgba(15,23,42,.035)' }}><div style={{ fontSize: '11px', color: '#64748B', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</div><div style={{ fontSize: '22px', fontWeight: 900, color, marginTop: '4px' }}>{value}</div></div>)}
               </div>
-              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '11px' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '620px' }}>
-                <thead><tr style={{ textAlign: 'left', background: '#F1F5F9', color: '#475569' }}>{Object.keys(currentOwnerView.rows[0] || { Info: 'No records' }).map((key) => <th key={key} style={{ padding: '11px 12px', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '.04em' }}>{key}</th>)}</tr></thead>
-                <tbody>{visibleOwnerRows.map((row: any, index: number) => <tr key={`${row._id || row.Reference || row.Ticket || row.Name || index}`} style={{ borderTop: '1px solid #E2E8F0', background: index % 2 ? '#FCFCFF' : '#FFF' }}>{Object.values(row).map((value: any, cell: number) => <td key={cell} style={{ padding: '10px 12px', color: '#334155', maxWidth: '300px', overflowWrap: 'anywhere' }}>{value === null || value === undefined || value === '' ? '—' : typeof value === 'object' ? (value instanceof Date ? value.toLocaleDateString() : JSON.stringify(value)) : String(value)}</td>)}</tr>)}
-                  {visibleOwnerRows.length === 0 && <tr><td colSpan={Object.keys(currentOwnerView.rows[0] || { Info: '' }).length} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>{recordSearch ? 'No records match your search.' : 'No company records available yet.'}</td></tr>}</tbody>
-              </table></div>
+              {activeItem === 'roles-authority' && <div style={{ display: 'grid', gap: '14px', marginBottom: '18px', animation: 'ownerFadeUp .45s ease both' }}>
+                <section style={{ padding: '19px', borderRadius: '16px', color: '#FFF', background: 'radial-gradient(circle at 92% 0%,rgba(34,211,238,.27),transparent 28%),linear-gradient(115deg,#1E1B4B,#3730A3 60%,#4F46E5)', boxShadow: '0 12px 26px rgba(49,46,129,.14)' }}>
+                  <div style={{ color: '#C7D2FE', fontSize: '11px', fontWeight: 900, letterSpacing: '.1em' }}>SALES ORGANIZATION</div><h3 style={{ margin: '4px 0', fontSize: '22px', fontWeight: 900 }}>Manager & team breakdown</h3><div style={{ color: '#E0E7FF', fontSize: '14px' }}>See each manager’s assigned Sales Executives and unassigned staff at a glance.</div>
+                </section>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: '10px' }}>
+                  {[
+                    ['SALES MANAGERS', salesManagers.length, '#4F46E5', '#EEF2FF'],
+                    ['SALES EXECUTIVES', salesExecutives.length, '#0284C7', '#F0F9FF'],
+                    ['ASSIGNED TO MANAGERS', assignedExecutiveIds.size, '#059669', '#ECFDF5'],
+                    ['UNASSIGNED / UNMATCHED', unassignedSalesExecutives.length, '#D97706', '#FFFBEB'],
+                  ].map(([label, value, color, bg]: any) => <article key={label} style={{ padding: '13px 15px', border: `1px solid ${color}30`, borderTop: `3px solid ${color}`, borderRadius: '12px', background: `linear-gradient(145deg,#FFF,${bg})`, boxShadow: '0 5px 15px rgba(15,23,42,.04)' }}><div style={{ color: '#64748B', fontSize: '11px', fontWeight: 900 }}>{label}</div><div style={{ marginTop: '4px', color, fontSize: '24px', fontWeight: 900 }}>{value}</div></article>)}
+                </div>
+                <section style={{ padding: '18px', borderRadius: '15px', border: '1px solid #DCE4F3', background: 'linear-gradient(145deg,#FFF,#F8FAFF)', boxShadow: '0 7px 19px rgba(30,41,59,.04)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', gap: '10px', flexWrap: 'wrap', marginBottom: '13px' }}><div><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '19px', fontWeight: 900 }}>Teams by manager</h3><p style={{ margin: '4px 0 0', color: '#64748B', fontSize: '13px' }}>Choose table or card view. Manager totals and assigned Sales Executives use live company records.</p></div><div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '9px' }}><span style={{ padding: '7px 11px', borderRadius: '99px', color: '#3730A3', background: '#EEF2FF', fontSize: '12px', fontWeight: 900 }}>{salesManagers.length} managers · {salesExecutives.length} executives</span><div role="group" aria-label="Team display mode" style={{ display: 'flex', gap: '3px', padding: '3px', border: '1px solid #C7D2FE', borderRadius: '10px', background: '#F5F3FF' }}><button type="button" aria-pressed={teamDisplayMode === 'table'} onClick={() => setTeamDisplayMode('table')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 11px', border: 0, borderRadius: '8px', color: teamDisplayMode === 'table' ? '#FFF' : '#3730A3', background: teamDisplayMode === 'table' ? 'linear-gradient(120deg,#3730A3,#4F46E5)' : 'transparent', boxShadow: teamDisplayMode === 'table' ? '0 3px 8px #4338CA35' : 'none', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}><Table2 size={15} />Table</button><button type="button" aria-pressed={teamDisplayMode === 'cards'} onClick={() => setTeamDisplayMode('cards')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 11px', border: 0, borderRadius: '8px', color: teamDisplayMode === 'cards' ? '#FFF' : '#3730A3', background: teamDisplayMode === 'cards' ? 'linear-gradient(120deg,#3730A3,#4F46E5)' : 'transparent', boxShadow: teamDisplayMode === 'cards' ? '0 3px 8px #4338CA35' : 'none', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}><LayoutGrid size={15} />Cards</button></div></div></div>
+                  {teamDisplayMode === 'table' && <div style={{ overflowX: 'auto', border: '1px solid #DCE4F3', borderRadius: '12px', boxShadow: '0 5px 16px rgba(15,23,42,.035)' }}><table style={{ width: '100%', minWidth: '790px', borderCollapse: 'collapse', fontSize: '13px' }}><thead><tr style={{ textAlign: 'left', color: '#334155', background: 'linear-gradient(90deg,#EDE9FE,#EFF6FF)' }}>{['Manager', 'Department', 'Sales executives', 'Team size', 'Status'].map((heading) => <th key={heading} style={{ padding: '13px 14px', fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.05em' }}>{heading}</th>)}</tr></thead><tbody>{managerTeams.filter(({ manager, executives }: any) => !recordSearch || `${manager.name} ${manager.email} ${manager.department} ${executives.map((employee: any) => `${employee.name} ${employee.email} ${employee.employeeId}`).join(' ')}`.toLowerCase().includes(recordSearch.toLowerCase())).map(({ manager, executives }: any, index: number) => <tr key={manager._id} style={{ borderTop: '1px solid #E2E8F0', background: index % 2 ? '#FCFCFF' : '#FFF' }}><td style={{ padding: '14px', minWidth: '190px' }}><strong style={{ display: 'block', color: '#1E1B4B', fontSize: '14px' }}>{manager.name}</strong><span style={{ display: 'block', marginTop: '3px', color: '#64748B', fontSize: '12px' }}>{manager.employeeId || 'Sales Manager'} · {manager.email}</span></td><td style={{ padding: '14px', color: '#334155' }}>{manager.department || 'Sales'}</td><td style={{ padding: '10px 14px', minWidth: '290px' }}>{executives.length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>{executives.map((employee: any) => <span key={employee._id} title={`${employee.employeeId || 'No employee ID'} · ${employee.email}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 9px', border: '1px solid #BAE6FD', borderRadius: '8px', color: '#075985', background: '#F0F9FF', fontSize: '12px', fontWeight: 800 }}>{employee.name}<small style={{ color: '#64748B', fontSize: '10px' }}>{employee.employeeId || ''}</small></span>)}</div> : <span style={{ color: '#94A3B8', fontSize: '12px' }}>No executives assigned</span>}</td><td style={{ padding: '14px' }}><span style={{ display: 'inline-flex', minWidth: '34px', justifyContent: 'center', padding: '5px 9px', borderRadius: '99px', color: '#3730A3', background: '#EEF2FF', fontSize: '13px', fontWeight: 900 }}>{executives.length}</span></td><td style={{ padding: '14px' }}><span style={{ padding: '5px 9px', borderRadius: '99px', color: manager.isActive === false ? '#BE123C' : manager.accountStatus === 'Pending' ? '#B45309' : '#047857', background: manager.isActive === false ? '#FFF1F2' : manager.accountStatus === 'Pending' ? '#FFFBEB' : '#ECFDF5', fontSize: '11px', fontWeight: 900 }}>{manager.isActive === false ? 'Suspended' : manager.accountStatus || 'Approved'}</span></td></tr>)}{unassignedSalesExecutives.length > 0 && (!recordSearch || unassignedSalesExecutives.some((employee: any) => `${employee.name} ${employee.email} ${employee.employeeId} ${employee.reportingManagerName || ''}`.toLowerCase().includes(recordSearch.toLowerCase()))) && <tr style={{ borderTop: '2px solid #FCD34D', background: '#FFFBEB' }}><td style={{ padding: '14px', color: '#92400E', fontWeight: 900 }}>Unassigned / unmatched</td><td style={{ padding: '14px', color: '#92400E', fontSize: '12px' }}>Needs manager review</td><td style={{ padding: '10px 14px' }}><div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>{unassignedSalesExecutives.filter((employee: any) => !recordSearch || `${employee.name} ${employee.email} ${employee.employeeId} ${employee.reportingManagerName || ''}`.toLowerCase().includes(recordSearch.toLowerCase())).map((employee: any) => <span key={employee._id} title={`${employee.email} · recorded manager: ${employee.reportingManagerName || 'none'}`} style={{ padding: '6px 9px', border: '1px solid #FCD34D', borderRadius: '8px', color: '#92400E', background: '#FFF', fontSize: '12px', fontWeight: 800 }}>{employee.name}</span>)}</div></td><td style={{ padding: '14px' }}><span style={{ padding: '5px 9px', borderRadius: '99px', color: '#B45309', background: '#FEF3C7', fontSize: '13px', fontWeight: 900 }}>{unassignedSalesExecutives.length}</span></td><td style={{ padding: '14px', color: '#92400E', fontSize: '12px' }}>Review assignment</td></tr>}{managerTeams.length === 0 && unassignedSalesExecutives.length === 0 && <tr><td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>No Sales Manager or Sales Executive records are available.</td></tr>}</tbody></table></div>}
+                  {teamDisplayMode === 'cards' && (managerTeams.length > 0 ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(310px,1fr))', gap: '11px' }}>{managerTeams.filter(({ manager, executives }: any) => !recordSearch || `${manager.name} ${manager.email} ${manager.department} ${executives.map((employee: any) => `${employee.name} ${employee.email} ${employee.employeeId}`).join(' ')}`.toLowerCase().includes(recordSearch.toLowerCase())).map(({ manager, executives }: any, index: number) => {
+                    const teamColor = ['#4F46E5', '#0891B2', '#7C3AED', '#059669'][index % 4];
+                    const maxTeamSize = Math.max(1, ...managerTeams.map((team: any) => team.executives.length));
+                    return <details key={manager._id} style={{ overflow: 'hidden', border: `1px solid ${teamColor}35`, borderRadius: '12px', background: '#FFF', boxShadow: '0 4px 12px rgba(15,23,42,.035)' }}>
+                      <summary style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '12px', alignItems: 'center', padding: '14px', cursor: 'pointer', listStyle: 'none' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}><div style={{ width: '40px', height: '40px', flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '12px', color: teamColor, background: `${teamColor}15`, fontSize: '16px', fontWeight: 900 }}>{String(manager.name || 'M').trim().charAt(0).toUpperCase()}</div><div style={{ minWidth: 0 }}><div style={{ color: '#1E1B4B', fontSize: '15px', fontWeight: 900, overflowWrap: 'anywhere' }}>{manager.name}</div><div style={{ marginTop: '3px', color: '#64748B', fontSize: '12px' }}>{manager.department || 'Sales'} · {manager.employeeId || 'Manager'}</div></div></div>
+                        <div style={{ minWidth: '90px', textAlign: 'right' }}><strong style={{ display: 'block', color: teamColor, fontSize: '21px', lineHeight: 1.1 }}>{executives.length}</strong><span style={{ color: '#64748B', fontSize: '11px', fontWeight: 800 }}>{executives.length === 1 ? 'executive' : 'executives'}</span></div>
+                        <div style={{ gridColumn: '1 / -1', height: '7px', overflow: 'hidden', borderRadius: '99px', background: '#E2E8F0' }}><div style={{ width: `${executives.length / maxTeamSize * 100}%`, height: '100%', borderRadius: '99px', background: `linear-gradient(90deg,${teamColor},${teamColor}AA)`, transition: 'width .5s ease' }} /></div>
+                      </summary>
+                      <div style={{ padding: '0 14px 13px', borderTop: '1px solid #EEF2F7' }}>{executives.length ? <div style={{ display: 'grid', gap: '7px', paddingTop: '10px' }}>{executives.map((employee: any) => <div key={employee._id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: '8px', padding: '9px 10px', borderRadius: '9px', background: '#F8FAFC' }}><div style={{ minWidth: 0 }}><strong style={{ display: 'block', color: '#1E293B', fontSize: '13px' }}>{employee.name}</strong><span style={{ display: 'block', marginTop: '2px', color: '#64748B', fontSize: '11px', overflowWrap: 'anywhere' }}>{employee.employeeId || 'No employee ID'} · {employee.email}</span></div><span style={{ padding: '4px 7px', borderRadius: '99px', color: employee.isActive === false ? '#BE123C' : employee.accountStatus === 'Pending' ? '#B45309' : '#047857', background: employee.isActive === false ? '#FFF1F2' : employee.accountStatus === 'Pending' ? '#FFFBEB' : '#ECFDF5', fontSize: '10px', fontWeight: 900 }}>{employee.isActive === false ? 'Suspended' : employee.accountStatus || 'Approved'}</span></div>)}</div> : <div style={{ paddingTop: '12px', color: '#64748B', fontSize: '13px' }}>No Sales Executives are currently assigned to this manager.</div>}</div>
+                    </details>;
+                  })}</div> : <div style={{ padding: '22px', borderRadius: '11px', border: '1px dashed #CBD5E1', color: '#64748B', background: '#F8FAFC', textAlign: 'center', fontSize: '14px' }}>No Sales Managers are listed in this company yet.</div>)}
+                  {teamDisplayMode === 'cards' && unassignedSalesExecutives.length > 0 && (!recordSearch || unassignedSalesExecutives.some((employee: any) => `${employee.name} ${employee.email} ${employee.employeeId} ${employee.reportingManagerName || ''}`.toLowerCase().includes(recordSearch.toLowerCase()))) && <details style={{ marginTop: '11px', overflow: 'hidden', border: '1px solid #FCD34D', borderRadius: '12px', background: '#FFFBEB' }}><summary style={{ padding: '13px 15px', color: '#92400E', cursor: 'pointer', fontSize: '14px', fontWeight: 900 }}>{unassignedSalesExecutives.length} Sales Executive{unassignedSalesExecutives.length === 1 ? '' : 's'} without a matching company manager · expand to review</summary><div style={{ display: 'grid', gap: '7px', padding: '0 13px 13px' }}>{unassignedSalesExecutives.filter((employee: any) => !recordSearch || `${employee.name} ${employee.email} ${employee.employeeId} ${employee.reportingManagerName || ''}`.toLowerCase().includes(recordSearch.toLowerCase())).map((employee: any) => <div key={employee._id} style={{ padding: '10px', borderRadius: '9px', background: '#FFF' }}><strong style={{ color: '#1E293B', fontSize: '13px' }}>{employee.name}</strong><div style={{ marginTop: '3px', color: '#64748B', fontSize: '11px' }}>{employee.employeeId || 'No employee ID'} · {employee.email}</div>{employee.reportingManagerName && <div style={{ marginTop: '4px', color: '#92400E', fontSize: '11px' }}>Recorded manager name: {employee.reportingManagerName} (not matched to a manager in this company)</div>}</div>)}</div></details>}
+                  <p style={{ margin: '12px 0 0', color: '#64748B', fontSize: '11px', lineHeight: 1.5 }}>Teams use the reporting manager ID/name on live company employee records. Missing or unmatched managers are shown separately for review.</p>
+                </section>
+              </div>}
+              {ownerDataDisplayMode === 'table' ? <div style={{ overflowX: 'auto', border: '1px solid #DCE4F3', borderRadius: '13px', boxShadow: '0 8px 22px rgba(30,41,59,.055)' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', minWidth: '680px' }}>
+                <thead><tr style={{ textAlign: 'left', background: 'linear-gradient(90deg,#EEF2FF,#F8FAFC)', color: '#475569' }}>{ownerColumns.map((key) => <th key={key} style={{ padding: '12px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '.07em' }}>{key}</th>)}{['approval-center', 'employee-oversight'].includes(activeItem) && <th style={{ padding: '12px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '.07em' }}>Owner actions</th>}</tr></thead>
+                <tbody>{visibleOwnerRows.map((row: any, index: number) => <tr key={`${row._id || row.Reference || row.Ticket || row.Name || index}`} style={{ borderTop: '1px solid #E2E8F0', background: index % 2 ? '#FCFCFF' : '#FFF' }}>{ownerColumns.map((key, cell) => { const value = row[key]; const isDate = /Date|On$/.test(key) && value; return <td key={cell} style={{ padding: '11px 12px', color: '#334155', maxWidth: '300px', overflowWrap: 'anywhere' }}>{value === null || value === undefined || value === '' ? '—' : isDate ? new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : typeof value === 'object' ? (value instanceof Date ? value.toLocaleDateString('en-IN') : JSON.stringify(value)) : String(value)}</td>; })}{activeItem === 'approval-center' && <td style={{ padding: '9px 12px', whiteSpace: 'nowrap' }}><div style={{ display: 'flex', gap: '6px' }}><button type="button" disabled={saving} onClick={() => void handleOwnerApproval(row, 'approve')} style={{ padding: '6px 9px', border: '1px solid #86EFAC', borderRadius: '7px', color: '#166534', background: '#F0FDF4', fontSize: '10px', fontWeight: 900, cursor: 'pointer' }}>Approve</button><button type="button" disabled={saving} onClick={() => void handleOwnerApproval(row, 'reject')} style={{ padding: '6px 9px', border: '1px solid #FDA4AF', borderRadius: '7px', color: '#BE123C', background: '#FFF1F2', fontSize: '10px', fontWeight: 900, cursor: 'pointer' }}>Reject</button></div></td>}{activeItem === 'employee-oversight' && <td style={{ padding: '9px 12px', whiteSpace: 'nowrap' }}>{row.Status === 'Pending' || row.Status === 'Rejected' || row.Status === 'Suspended' ? <button type="button" disabled={saving} onClick={() => void handleAdminActive(row._id, true)} style={{ padding: '6px 9px', border: '1px solid #86EFAC', borderRadius: '7px', color: '#166534', background: '#F0FDF4', fontSize: '10px', fontWeight: 900, cursor: 'pointer' }}>Approve access</button> : <button type="button" disabled={saving} onClick={() => void handleAdminActive(row._id, false)} style={{ padding: '6px 9px', border: '1px solid #FDA4AF', borderRadius: '7px', color: '#BE123C', background: '#FFF1F2', fontSize: '10px', fontWeight: 900, cursor: 'pointer' }}>Suspend</button>}</td>}</tr>)}
+                  {visibleOwnerRows.length === 0 && <tr><td colSpan={ownerColumns.length + (['approval-center', 'employee-oversight'].includes(activeItem) ? 1 : 0)} style={{ textAlign: 'center', padding: '28px', color: '#64748B' }}>{recordSearch ? 'No records match your search.' : activeItem === 'approval-center' ? 'You are all caught up. No approvals need your attention.' : 'No company records available yet.'}</td></tr>}</tbody>
+              </table></div> : <div className="owner-record-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(275px,1fr))', gap: '13px' }}>{visibleOwnerRows.map((row: any, index: number) => { const title = row.Name || row.Item || row.Ticket || row.Reference || row.Type || `Company record ${index + 1}`; const tone = row.Type === 'Branch' ? { color: '#4338CA', bg: '#EEF2FF' } : row.Type === 'Department' ? { color: '#0284C7', bg: '#F0F9FF' } : row.Type === 'Team' ? { color: '#059669', bg: '#ECFDF5' } : { color: '#7C3AED', bg: '#F5F3FF' }; return <article key={`${row._id || row.Reference || row.Ticket || title}-${index}`} className="owner-record-card" style={{ overflow: 'hidden', border: `1px solid ${tone.color}32`, borderTop: `4px solid ${tone.color}`, borderRadius: '14px', background: 'linear-gradient(145deg,#FFFFFF,#FBFCFF)', boxShadow: '0 7px 18px rgba(30,41,59,.055)' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', padding: '15px 16px 12px', borderBottom: '1px solid #EEF2F7' }}><div style={{ minWidth: 0 }}><span style={{ display: 'inline-block', marginBottom: '7px', padding: '4px 8px', borderRadius: '99px', color: tone.color, background: tone.bg, fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.04em' }}>{row.Type || row.Role || 'Company record'}</span><h3 style={{ margin: 0, color: '#1E1B4B', fontSize: '17px', fontWeight: 900, overflowWrap: 'anywhere' }}>{title}</h3></div>{row.Status && <span style={{ flexShrink: 0, padding: '5px 9px', borderRadius: '99px', color: /active|approved|paid|resolved/i.test(String(row.Status)) ? '#047857' : /pending|open|overdue/i.test(String(row.Status)) ? '#B45309' : '#475569', background: /active|approved|paid|resolved/i.test(String(row.Status)) ? '#ECFDF5' : /pending|open|overdue/i.test(String(row.Status)) ? '#FFFBEB' : '#F1F5F9', fontSize: '11px', fontWeight: 900 }}>{row.Status}</span>}</div><div style={{ display: 'grid', gap: '9px', padding: '13px 16px 15px' }}>{ownerColumns.filter((key) => !['Name', 'Item', 'Ticket', 'Reference', 'Type', 'Status'].includes(key) && row[key] !== undefined && row[key] !== '').map((key) => <div key={key} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px,.65fr) minmax(0,1fr)', gap: '12px', alignItems: 'start' }}><span style={{ color: '#64748B', fontSize: '11px', fontWeight: 800 }}>{key}</span><span style={{ color: '#25304A', fontSize: '13px', fontWeight: 700, overflowWrap: 'anywhere' }}>{/Date|On$/.test(key) && row[key] ? new Date(row[key]).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : typeof row[key] === 'object' ? JSON.stringify(row[key]) : String(row[key])}</span></div>)}{activeItem === 'approval-center' && <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}><button type="button" disabled={saving} onClick={() => void handleOwnerApproval(row, 'approve')} style={{ padding: '8px 11px', border: '1px solid #86EFAC', borderRadius: '8px', color: '#166534', background: '#F0FDF4', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}>Approve</button><button type="button" disabled={saving} onClick={() => void handleOwnerApproval(row, 'reject')} style={{ padding: '8px 11px', border: '1px solid #FDA4AF', borderRadius: '8px', color: '#BE123C', background: '#FFF1F2', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}>Reject</button></div>}{activeItem === 'employee-oversight' && <button type="button" disabled={saving} onClick={() => void handleAdminActive(row._id, row.Status !== 'Approved')} style={{ justifySelf: 'start', marginTop: '4px', padding: '8px 11px', border: '1px solid #C7D2FE', borderRadius: '8px', color: '#3730A3', background: '#EEF2FF', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}>{row.Status === 'Approved' ? 'Suspend access' : 'Approve access'}</button>}</div></article>; })}{visibleOwnerRows.length === 0 && <div className="owner-empty" style={{ gridColumn: '1 / -1' }}>{recordSearch ? 'No records match your search.' : 'No company records available yet.'}</div>}</div>}
               <div style={{ marginTop: '10px', fontSize: '11px', color: '#64748B' }}>This view contains records belonging to {tenant.name || 'your company'} only. Use Sync to fetch the latest database data.</div>
             </section>
           )}
         </main>
       </div>
+
+      {editingAdmin && (
+        <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditingAdmin(null); }} style={{ position: 'fixed', inset: 0, zIndex: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', background: 'rgba(15,23,42,.6)', backdropFilter: 'blur(5px)' }}>
+          <form onSubmit={handleSaveAdminProfile} style={{ width: '100%', maxWidth: '450px', overflow: 'hidden', borderRadius: '17px', background: '#FFF', boxShadow: '0 24px 58px rgba(30,27,75,.3)' }}>
+            <div style={{ padding: '17px 20px', color: '#FFF', background: 'linear-gradient(120deg,#1E1B4B,#4338CA)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><div><div style={{ color: '#C7D2FE', fontSize: '9px', fontWeight: 900, letterSpacing: '.1em' }}>ADMIN DIRECTORY</div><h3 style={{ margin: '3px 0 0', fontSize: '15px', fontWeight: 900 }}>Edit administrator profile</h3></div><button type="button" disabled={saving} onClick={() => setEditingAdmin(null)} aria-label="Close editor" style={{ width: '30px', height: '30px', border: 0, borderRadius: '8px', color: '#FFF', background: 'rgba(255,255,255,.14)', fontSize: '18px', cursor: 'pointer' }}>×</button></div>
+            <div style={{ padding: '19px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}><div style={{ padding: '10px 12px', borderRadius: '9px', background: '#F1F5F9' }}><strong style={{ display: 'block', color: '#1E1B4B', fontSize: '11px' }}>{editingAdmin.name}</strong><span style={{ color: '#64748B', fontSize: '10px' }}>{editingAdmin.email} · {editingAdmin.role}</span></div>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#475569', fontSize: '10px', fontWeight: 900 }}>DEPARTMENT<input value={adminEditForm.department} onChange={(event) => setAdminEditForm((form) => ({ ...form, department: event.target.value }))} placeholder="e.g. Administration" style={{ padding: '10px 11px', border: '1px solid #CBD5E1', borderRadius: '9px', color: '#1E1B4B', fontSize: '12px' }} /></label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#475569', fontSize: '10px', fontWeight: 900 }}>DESIGNATION<input value={adminEditForm.designation} onChange={(event) => setAdminEditForm((form) => ({ ...form, designation: event.target.value }))} placeholder="e.g. Business Administrator" style={{ padding: '10px 11px', border: '1px solid #CBD5E1', borderRadius: '9px', color: '#1E1B4B', fontSize: '12px' }} /></label>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '3px' }}><button type="button" disabled={saving} onClick={() => setEditingAdmin(null)} style={{ padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', color: '#475569', background: '#FFF', fontSize: '10px', fontWeight: 800, cursor: 'pointer' }}>Cancel</button><button type="submit" disabled={saving} style={{ padding: '9px 13px', border: 0, borderRadius: '8px', color: '#FFF', background: 'linear-gradient(135deg,#3730A3,#4F46E5)', fontSize: '10px', fontWeight: 900, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving…' : 'Save admin profile'}</button></div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {resetTarget && (
+        <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setResetTarget(null); }} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.62)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '16px' }}>
+          <form onSubmit={handleResetStaffPassword} style={{ width: '100%', maxWidth: '470px', overflow: 'hidden', borderRadius: '18px', background: '#FFF', boxShadow: '0 24px 60px rgba(30,27,75,.32)' }}>
+            <div style={{ padding: '18px 21px', color: '#FFF', background: 'linear-gradient(120deg,#1E1B4B,#4338CA)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}><div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}><div style={{ width: '38px', height: '38px', borderRadius: '11px', display: 'grid', placeItems: 'center', color: '#DDD6FE', background: 'rgba(255,255,255,.15)' }}><KeyRound size={19} /></div><div><h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900 }}>Reset staff password</h3><div style={{ marginTop: '3px', color: '#C7D2FE', fontSize: '10.5px' }}>Company scoped owner action</div></div></div><button type="button" disabled={saving} onClick={() => setResetTarget(null)} aria-label="Close password reset" style={{ width: '30px', height: '30px', border: 0, borderRadius: '8px', color: '#FFF', background: 'rgba(255,255,255,.14)', fontSize: '18px', cursor: 'pointer' }}>×</button></div>
+            <div style={{ padding: '19px 21px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#475569', fontSize: '10px', fontWeight: 900 }}>STAFF ACCOUNT<select required value={resetTarget._id} onChange={(event) => { const selected = staff.find((user: any) => user._id === event.target.value); if (selected) setResetTarget(selected); }} style={{ width: '100%', boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC', color: '#1E1B4B', fontSize: '12px', fontWeight: 700 }}>{staff.map((user: any) => <option key={user._id} value={user._id}>{user.name} · {user.role} · {user.email}</option>)}</select></label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#475569', fontSize: '10px', fontWeight: 900 }}>NEW PASSWORD<input required type="password" autoComplete="new-password" minLength={10} value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} placeholder="At least 10 characters" style={{ width: '100%', boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC', color: '#1E1B4B', fontSize: '13px' }} /></label>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#475569', fontSize: '10px', fontWeight: 900 }}>CONFIRM NEW PASSWORD<input required type="password" autoComplete="new-password" minLength={10} value={confirmResetPassword} onChange={(event) => setConfirmResetPassword(event.target.value)} placeholder="Enter it again" style={{ width: '100%', boxSizing: 'border-box', padding: '10px 11px', border: '1px solid #CBD5E1', borderRadius: '9px', background: '#F8FAFC', color: '#1E1B4B', fontSize: '13px' }} /></label>
+              <div style={{ padding: '10px 12px', borderRadius: '9px', color: '#475569', background: '#F1F5F9', fontSize: '10.5px', lineHeight: 1.55 }}>Use at least 10 characters with uppercase, lowercase, a number and a symbol. The staff member must sign in using this new password and the current company master key.</div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '3px' }}><button type="button" disabled={saving} onClick={() => setResetTarget(null)} style={{ padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', color: '#475569', background: '#FFF', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}>Cancel</button><button type="submit" disabled={saving || !resetTarget} style={{ padding: '9px 13px', border: 0, borderRadius: '8px', color: '#FFF', background: 'linear-gradient(135deg,#3730A3,#4F46E5)', fontSize: '11px', fontWeight: 900, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Resetting…' : 'Save new password'}</button></div>
+            </div>
+          </form>
+        </div>
+      )}
 
       {showAddAdmin && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '16px' }}>
