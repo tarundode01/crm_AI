@@ -84,6 +84,91 @@ exports.getOwnerDashboard = async (req, res) => {
   }
 };
 
+const leadOwnerFields = ['customerName', 'companyName', 'phone', 'alternatePhone', 'email', 'location', 'address', 'website', 'designation', 'source', 'campaignName', 'productInterestedIn', 'estimatedBudget', 'quantity', 'expectedTimeline', 'businessRequirements', 'specialInstructions', 'priority', 'lifecycleStage', 'activityOutcome', 'lostReason', 'nextFollowUpAt'];
+const dealOwnerFields = ['dealName', 'customerName', 'companyName', 'productService', 'dealValue', 'probability', 'stage', 'expectedClosingDate', 'nextAction', 'lostReason'];
+
+exports.createOwnerSalesRecord = async (req, res) => {
+  try {
+    const { recordType, ...payload } = req.body;
+    const tenantId = req.tenantId;
+    if (recordType === 'lead') {
+      if (!String(payload.customerName || '').trim() || !String(payload.phone || '').trim()) return res.status(400).json({ success: false, message: 'Lead name and phone are required.' });
+      const count = await SalesLead.countDocuments({ tenantId });
+      const lead = await SalesLead.create({
+        tenantId, leadId: `LD-${count + 1001}`, customerName: payload.customerName.trim(), companyName: payload.companyName,
+        phone: String(payload.phone).trim(), email: payload.email, source: payload.source || 'Manual Entry',
+        productInterestedIn: payload.productInterestedIn || 'Enterprise CRM Suite', estimatedBudget: Number(payload.estimatedBudget) || 0,
+        priority: payload.priority || 'Medium', lifecycleStage: payload.lifecycleStage || 'New', assignedTo: null,
+        assignedToName: 'Unassigned', timeline: [{ type: 'Created', title: 'Lead created by business owner', actorName: req.user.name }],
+      });
+      return res.status(201).json({ success: true, data: lead });
+    }
+    if (recordType === 'deal') {
+      if (!String(payload.dealName || '').trim() || !String(payload.customerName || '').trim() || !String(payload.productService || '').trim()) return res.status(400).json({ success: false, message: 'Deal name, customer, and product/service are required.' });
+      const count = await SalesDeal.countDocuments({ tenantId });
+      const deal = await SalesDeal.create({
+        tenantId, dealId: `DEAL-${count + 3001}`, dealName: payload.dealName.trim(), customerName: payload.customerName.trim(),
+        companyName: payload.companyName, productService: payload.productService.trim(), dealValue: Number(payload.dealValue) || 0,
+        stage: payload.stage || 'New Opportunity', expectedClosingDate: payload.expectedClosingDate || undefined,
+        nextAction: payload.nextAction, owner: req.user._id, ownerName: req.user.name,
+        stageHistory: [{ fromStage: 'Created', toStage: payload.stage || 'New Opportunity', actorName: req.user.name, note: 'Created by business owner' }],
+      });
+      return res.status(201).json({ success: true, data: deal });
+    }
+    return res.status(400).json({ success: false, message: 'Choose a valid sales record type.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.updateOwnerSalesRecord = async (req, res) => {
+  try {
+    const { recordType, ...payload } = req.body;
+    const Model = recordType === 'lead' ? SalesLead : recordType === 'deal' ? SalesDeal : null;
+    if (!Model) return res.status(400).json({ success: false, message: 'Choose a valid sales record type.' });
+    const fields = recordType === 'lead' ? leadOwnerFields : dealOwnerFields;
+    const updates = Object.fromEntries(fields.filter((field) => payload[field] !== undefined).map((field) => [field, payload[field]]));
+    if (updates.email !== undefined) updates.email = String(updates.email).trim().toLowerCase();
+    if (updates.dealValue !== undefined) updates.dealValue = Number(updates.dealValue) || 0;
+    if (updates.estimatedBudget !== undefined) updates.estimatedBudget = Number(updates.estimatedBudget) || 0;
+    if (recordType === 'deal' && updates.stage) {
+      const current = await SalesDeal.findOne({ _id: req.params.recordId, tenantId: req.tenantId });
+      if (!current) return res.status(404).json({ success: false, message: 'Sales record not found in your company.' });
+      if (updates.stage !== current.stage) current.stageHistory.push({ fromStage: current.stage, toStage: updates.stage, actorName: req.user.name, note: 'Updated by business owner' });
+      if (updates.dealValue !== undefined && updates.dealValue !== current.dealValue) current.valueHistory.push({ previousValue: current.dealValue, newValue: updates.dealValue, updatedBy: req.user.name });
+      Object.assign(current, updates);
+      const probabilityByStage = { 'New Opportunity': 15, Qualification: 30, 'Requirement Analysis': 45, Proposal: 60, Negotiation: 75, 'Verbal Confirmation': 90, Won: 100, Lost: 0 };
+      if (updates.probability === undefined) current.probability = probabilityByStage[current.stage] ?? current.probability;
+      if (current.stage === 'Won' && !current.wonAt) current.wonAt = new Date();
+      if (current.stage === 'Lost' && !current.lostAt) current.lostAt = new Date();
+      await current.save();
+      return res.status(200).json({ success: true, data: current });
+    }
+    const updated = await Model.findOneAndUpdate({ _id: req.params.recordId, tenantId: req.tenantId }, { $set: updates }, { new: true, runValidators: true });
+    if (!updated) return res.status(404).json({ success: false, message: 'Sales record not found in your company.' });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteOwnerSalesRecord = async (req, res) => {
+  try {
+    const { recordType, confirmation } = req.body;
+    const Model = recordType === 'lead' ? SalesLead : recordType === 'deal' ? SalesDeal : null;
+    if (!Model) return res.status(400).json({ success: false, message: 'Choose a valid sales record type.' });
+    if (confirmation !== 'DELETE') return res.status(400).json({ success: false, message: 'Type DELETE to confirm permanent removal.' });
+    if (recordType === 'lead' && await SalesDeal.exists({ tenantId: req.tenantId, linkedLead: req.params.recordId })) {
+      return res.status(409).json({ success: false, message: 'This lead is linked to a deal. Remove or relink the deal before deleting this lead.' });
+    }
+    const deleted = await Model.findOneAndDelete({ _id: req.params.recordId, tenantId: req.tenantId });
+    if (!deleted) return res.status(404).json({ success: false, message: 'Sales record not found in your company.' });
+    return res.status(200).json({ success: true, message: `${recordType === 'lead' ? 'Lead' : 'Deal'} removed.` });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 exports.appointBusinessAdmin = async (req, res) => {
   try {
     const tenantId = req.tenantId;
