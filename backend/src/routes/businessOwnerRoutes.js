@@ -5,6 +5,8 @@ const {
   getOwnerDashboard,
   appointBusinessAdmin,
   updateAdminByOwner,
+  updateStaffByOwner,
+  deleteStaffByOwner,
   resetStaffPasswordByOwner,
   updateCompanyByOwner,
 } = require('../controllers/businessOwnerController');
@@ -15,6 +17,8 @@ router.get('/dashboard', getOwnerDashboard);
 router.post('/admins', appointBusinessAdmin);
 router.patch('/admins/:userId/password', resetStaffPasswordByOwner);
 router.patch('/admins/:userId', updateAdminByOwner);
+router.patch('/staff/:userId', updateStaffByOwner);
+router.delete('/staff/:userId', deleteStaffByOwner);
 router.put('/company', updateCompanyByOwner);
 
 module.exports = router;

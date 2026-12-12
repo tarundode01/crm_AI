@@ -134,6 +134,94 @@ exports.updateAdminByOwner = async (req, res) => {
   }
 };
 
+const OWNER_MANAGEABLE_ROLES = ['Admin', 'Business Admin', 'Sales Manager', 'Sales Executive', 'Support Executive', 'Accounts User'];
+const OWNER_MANAGEABLE_PERMISSIONS = ['view', 'create', 'edit', 'delete', 'export', 'import', 'assign', 'transfer', 'approve', 'verify', 'archive', 'restore'];
+const OWNER_PROTECTED_ROLES = ['Owner', 'Business Owner', 'Super Admin', 'Customer Portal User'];
+
+exports.updateStaffByOwner = async (req, res) => {
+  try {
+    const staff = await User.findOne({ _id: req.params.userId, tenantId: req.tenantId });
+    if (!staff || OWNER_PROTECTED_ROLES.includes(staff.role)) {
+      return res.status(404).json({ success: false, message: 'Staff account not found in your company.' });
+    }
+
+    const body = req.body || {};
+    const update = {};
+    const stringFields = ['name', 'mobile', 'employeeId', 'department', 'designation', 'reportingManagerName', 'availabilityStatus', 'avatar'];
+    for (const field of stringFields) {
+      if (body[field] !== undefined) update[field] = typeof body[field] === 'string' ? body[field].trim() : body[field];
+    }
+    if (body.name !== undefined && !update.name) {
+      return res.status(400).json({ success: false, message: 'Employee name cannot be empty.' });
+    }
+    if (body.email !== undefined) {
+      const email = String(body.email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, message: 'Enter a valid work email address.' });
+      }
+      const duplicate = await User.findOne({ tenantId: req.tenantId, email, _id: { $ne: staff._id } }).select('_id').lean();
+      if (duplicate) return res.status(409).json({ success: false, message: 'That email is already used by another account in this company.' });
+      update.email = email;
+    }
+    if (body.role !== undefined) {
+      if (!OWNER_MANAGEABLE_ROLES.includes(body.role)) {
+        return res.status(400).json({ success: false, message: 'Choose a valid company staff role.' });
+      }
+      update.role = body.role;
+    }
+    if (body.permissions !== undefined) {
+      if (!Array.isArray(body.permissions) || body.permissions.some((permission) => !OWNER_MANAGEABLE_PERMISSIONS.includes(permission))) {
+        return res.status(400).json({ success: false, message: 'One or more permissions are invalid.' });
+      }
+      update.permissions = [...new Set(body.permissions)];
+    }
+    if (body.monthlySalesTarget !== undefined) {
+      const target = Number(body.monthlySalesTarget);
+      if (!Number.isFinite(target) || target < 0) return res.status(400).json({ success: false, message: 'Monthly target must be zero or a positive number.' });
+      update.monthlySalesTarget = target;
+    }
+    if (body.joiningDate !== undefined) {
+      const joiningDate = new Date(body.joiningDate);
+      if (Number.isNaN(joiningDate.getTime())) return res.status(400).json({ success: false, message: 'Enter a valid joining date.' });
+      update.joiningDate = joiningDate;
+    }
+    if (body.accountStatus !== undefined) {
+      if (!['Pending', 'Approved', 'Rejected'].includes(body.accountStatus)) return res.status(400).json({ success: false, message: 'Choose a valid account status.' });
+      update.accountStatus = body.accountStatus;
+    }
+    if (body.isActive !== undefined) {
+      if (typeof body.isActive !== 'boolean') return res.status(400).json({ success: false, message: 'Active state must be true or false.' });
+      update.isActive = body.isActive;
+    }
+
+    Object.assign(staff, update);
+    await staff.save();
+    const safeStaff = await User.findOne({ _id: staff._id, tenantId: req.tenantId }).select('-password -activeSessions').lean();
+    return res.status(200).json({ success: true, message: 'Staff profile updated.', data: safeStaff });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ success: false, message: 'That email or employee ID is already in use.' });
+    if (err.name === 'ValidationError') return res.status(400).json({ success: false, message: err.message });
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.deleteStaffByOwner = async (req, res) => {
+  try {
+    const staff = await User.findOne({ _id: req.params.userId, tenantId: req.tenantId });
+    if (!staff || OWNER_PROTECTED_ROLES.includes(staff.role)) {
+      return res.status(404).json({ success: false, message: 'Staff account not found in your company.' });
+    }
+    const confirmationEmail = String(req.body?.confirmationEmail || '').trim().toLowerCase();
+    if (!confirmationEmail || confirmationEmail !== staff.email.toLowerCase()) {
+      return res.status(400).json({ success: false, message: 'Enter the staff member’s exact email to confirm permanent deletion.' });
+    }
+    await User.deleteOne({ _id: staff._id, tenantId: req.tenantId });
+    return res.status(200).json({ success: true, message: `Staff account ${staff.email} was permanently deleted.` });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 exports.resetStaffPasswordByOwner = async (req, res) => {
   try {
     const password = String(req.body.password || '');
